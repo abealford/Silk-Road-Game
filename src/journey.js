@@ -18,7 +18,12 @@
   const pick = a => a[Math.floor(rnd() * a.length)];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  function dateOf(day) { let d = Math.floor(day) + 151, y = 1272; for (;;) { const yl = 365; if (d < yl) break; d -= yl; y++; } let m = 0; while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return `${d + 1} ${MONTHS[m]} ${y}`; }
+  // Caravan 0.3: the compressed calendar. Four 20-day seasons make an 80-day year; day 0 is the first day of summer 1272.
+  const YEAR = 80, SEASON_LEN = 20, YD0 = 20, SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
+  const yearDay = day => ((Math.floor(day) + YD0) % YEAR + YEAR) % YEAR;
+  const yearOf = day => 1272 + Math.floor((Math.floor(day) + YD0 - YEAR / 4) / YEAR); // a year turns at the start of spring
+  function dateOf(day) { const yd = yearDay(day), se = SEASON_ORDER[Math.floor(yd / SEASON_LEN)], part = ['Early', 'Mid', 'Late'][Math.min(2, Math.floor((yd % SEASON_LEN) / (SEASON_LEN / 3)))]; return `${part} ${se}, ${yearOf(day)}`; }
+  function dateOfOld(day) { let d = Math.floor(day) + 151, y = 1272; for (;;) { const yl = 365; if (d < yl) break; d -= yl; y++; } let m = 0; while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return `${d + 1} ${MONTHS[m]} ${y}`; }
 
   // ---------------- state ----------------
   function newState(cid) {
@@ -119,7 +124,7 @@
     const q = W.pathQuery(H.player.x, H.player.z); if (q.i < 0 || q.d > 40) return '';
     const e = W.edges[W.P.E[q.i]]; if (!e) return ''; const f = (q.i - e.start) / Math.max(1, e.n - 1);
     let toB = e.b !== S.lastCity; if (e.a !== S.lastCity && e.b !== S.lastCity) { const hd = H.player.yaw; const dx = W.P.X[Math.min(e.start + e.n - 1, q.i + 3)] - W.P.X[q.i], dz = W.P.Z[Math.min(e.start + e.n - 1, q.i + 3)] - W.P.Z[q.i]; toB = (-Math.sin(hd) * dx - Math.cos(hd) * dz) > 0; }
-    const km = e.km * (toB ? 1 - f : f); const to = W.cityById[toB ? e.b : e.a]; const days = km / speedKm();
+    const km = e.km * (toB ? 1 - f : f); const to = W.cityById[toB ? e.b : e.a]; const days = H.edgeDays ? H.edgeDays(e, to.id) * (toB ? 1 - f : f) : km / speedKm();
     return `<div class="mx-row">→ <b>${to.name.replace(/ \(.*\)/, '')}</b> ${fmt(mi(km))} mi · <b>${days < 1 ? 'under a day' : fmt(Math.ceil(days)) + (Math.ceil(days) === 1 ? ' day' : ' days')}</b> left</div>`;
   }
   function updateHud(force) {
@@ -127,12 +132,12 @@
     hudT -= 1; if (hudT > 0 && !force) return; hudT = 10;
     const fd = S.food / S.people(), fo = fodderUse() > 0 ? S.fodder / fodderUse() : 999, wa = S.water / waterUse();
     const c = H.getCity();
-    hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· ${lcName(SEASONS[seasonNow()].name)} · day ${fmt(S.day)}</i></div>
+    hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· day ${fmt(Math.floor(S.day) + 1)}</i></div>
       <div class="mx-row">${coinsHtml(S.coins)} ${CURRENCY} <span class="mx-rep" title="Reputation">★ ${Math.round(S.rep)}</span>${S.paiza ? '<span class="mx-paiza" title="Silver paiza">PAIZA</span>' : ''}${facBadge()}</div>
       <div class="mx-row">Cargo <b>${fmt1(load())}</b> / ${capacity()} loads${load() > capacity() ? ' <span class="bad">overloaded</span>' : ''}</div>
       <div class="mx-row">${bar('Food', S.food, fd, 8)} ${unl('water') ? bar('Water', S.water, wa, 6) : ''} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 8) : ''}</div>${c ? '' : tripHtml()}
       ${c && followers.length ? `<div class="mx-row mx-dim">Your caravan waits at the caravanserai by the gate.</div>` : ''}
-      <div class="mx-row mx-dim">Speed ${mi(speedKm())} mi/day · strength ${strength()} · ${S.people()} ${S.people() > 1 ? 'people' : 'person'}${animalCount() ? ', ' + animalCount() + ' animals' : ''}</div>
+      <div class="mx-row mx-dim">${H.paceText ? H.paceText() : `Speed ${mi(speedKm())} mi/day`} · strength ${strength()} · ${S.people()} ${S.people() > 1 ? 'people' : 'person'}${animalCount() ? ', ' + animalCount() + ' animals' : ''}</div>
       ${(S.contracts || []).length ? `<div class="mx-row">Contracts: ${S.contracts.map(k => `${lcName(GOOD[k.g].name)} → ${W.cityById[k.to].name.replace(/ \(.*\)/, '')} <i class="mx-dim">(${Math.max(0, Math.ceil(k.due - S.day))}d)</i>`).join(', ')}</div>` : ''}
       <div class="mx-row mx-keys"><b>E</b> interact · <b>J</b> journal · <b>C</b> caravan${c ? ' · <b>R</b> restock' : ''} · <b>P</b> pause</div>`;
   }
@@ -157,8 +162,7 @@
     if (H.getCity()) return; // time stands still while you stroll around town
     const km = step * kmPerUnitHere(); // distance covered on the road
     S.kmTotal += km;
-    const days = km / speedKm();
-    passDays(days, terrainAt(H.player.x, H.player.z));
+    if (!H.dayClock) { const days = km / speedKm(); passDays(days, terrainAt(H.player.x, H.player.z)); } // Caravan 0.3: the day clock passes time (caravan.js)
     S.kmRoll += km; S.cool = Math.max(0, S.cool - km);
     if (S.kmRoll > 55) { S.kmRoll = 0; maybeEvent(); }
   };
@@ -168,10 +172,10 @@
     const e = W.edges[W.P.E[q.i]]; if (ekmu[e.id]) return ekmu[e.id];
     const A = W.cityById[e.a], Bc = W.cityById[e.b]; return ekmu[e.id] = e.km / Math.max(e.len * 0.35, e.len - A.R - Bc.R - 6);
   }
-  function passDays(days, t) {
+  function passDays(days, t, opt) {
     if (days <= 0) return;
     const before = Math.floor(S.day); S.day += days; ECON.decaySat(S, days);
-    S.food -= S.people() * days * seasonMul('food', t); S.fodder -= fodderUse() * days * seasonMul('fodder', t);
+    if (!(opt && opt.noFood)) { S.food -= S.people() * days * seasonMul('food', t); S.fodder -= fodderUse() * days * seasonMul('fodder', t); } // Caravan 0.3: on the road you eat at camp
     if (t && t.arid) S.water -= waterUse() * days * t.arid * seasonMul('water', t);
     if (S.food < 0) S.food = 0; if (S.fodder < 0) S.fodder = 0; if (S.water < 0) S.water = 0;
     if (H.adm && H.adm.infSupplies) { S.food = Math.max(S.food, S.people() * 10); S.water = Math.max(S.water, waterUse() * 10); S.fodder = Math.max(S.fodder, fodderUse() * 10); } // v20 admin
@@ -186,7 +190,8 @@
     // hunger, thirst, fodder
     // v14: three days' grace before running out starts to hurt
     const GR = 3;
-    if (S.food <= 0.01) { S.hunger++; const g = S.hunger - GR;
+    const ate = S.cv && S.cv.ate; if (S.cv) S.cv.ate = null; // Caravan 0.3: what the camp's supper and fodder came to
+    if (ate ? !ate.food : S.food <= 0.01) { S.hunger++; const g = S.hunger - GR;
       if (S.hunger === 1) H.showToast('Out of food', `Your people are going hungry. You have ${GR} days of grace to reach a town or buy food before the caravan suffers.`, 'Supplies');
       else if (g === 0) H.showToast('Starving', 'The grace is over: your people are starving. Hired men will start to desert.', 'Supplies');
       if (g > 0 && g % 3 === 0) desert(); if (g >= 9) return collapse('Starvation has broken your caravan.'); } else S.hunger = 0;
@@ -194,7 +199,7 @@
       if (S.thirst === 1) H.showToast('Out of water', `There is no water left. You can push on for ${GR} days before the desert takes its toll.`, 'Supplies');
       else if (g === 0) H.showToast('Dying of thirst', 'The grace is over. Animals will begin to die.', 'Supplies');
       if (g >= 2) loseAnimalQuiet(); if (g >= 4) return collapse('Without water, your caravan collapses in the desert.'); } else if (S.water > 0) S.thirst = 0;
-    if (fodderUse() > 0 && S.fodder <= 0.01) { S.weak++; const g = S.weak - GR;
+    if (fodderUse() > 0 && (ate ? !ate.fodder : S.fodder <= 0.01)) { S.weak++; const g = S.weak - GR;
       if (S.weak === 1) H.showToast('Out of fodder', `Your animals have no fodder. They can manage ${GR} days before they weaken.`, 'Supplies');
       if (g > 0 && g % 3 === 0) loseAnimalQuiet(); } else S.weak = 0;
     dropOverflow();
@@ -386,7 +391,7 @@
     if (v.role === 'guild') return head(title, sub) + renderGuild(c);
     // v22.3: the town square splits the old stable-master: the smith sells arms and upgrades, the stables animals, carts and men
     if (v.role === 'smith') return head(title, sub) + renderOutfitter(c, ['arms', 'speed', 'special']);
-    if (v.role === 'innkeeper') return head(title, sub) + (unl('news') ? renderTownNews(c) : '<p class="mx-dim">"Travellers come and go. Ask me again when you know the road a little better."</p>');
+    if (v.role === 'innkeeper') return head(title, sub) + (H.innHtml ? H.innHtml(c) : '') + (unl('news') ? renderTownNews(c) : '<p class="mx-dim">"Travellers come and go. Ask me again when you know the road a little better."</p>');
     if (v.role === 'broker') return head(title, sub) + '<p class="mx-dim">The broker knows who needs goods carried, and where. (More from him in a later build.)</p>' + renderContracts(c);
     return head(title, sub) + renderOutfitter(c, v.kit ? ['animals', 'wheels', 'hire'] : null);
   }
@@ -419,7 +424,7 @@
     const days = g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)); const D = days * 1.1;
     return { days, t, food: Math.ceil(D * S.people() * seasonMul('food', t)), water: Math.ceil(D * waterUse() * aridFrac(e) * seasonMul('water', t)), fodder: Math.ceil(D * fodderUse() * seasonMul('fodder', t)) };
   }
-  function roadDays(c, g) { const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]); return { days: g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)), arid: aridFrac(e) * seasonMul('water', t), closed: passClosed(e) }; }
+  function roadDays(c, g) { const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]); return { days: H.edgeDays ? H.edgeDays(e, g.other) : g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)), arid: aridFrac(e) * seasonMul('water', t), closed: passClosed(e) }; }
   function longestRoadDays(c) { const cc = W.cityById[c.id]; let m = 0; for (const g of cc.gates) m = Math.max(m, roadDays(cc, g).days * 1.1); return m; }
   function restockNeeds(days, arid) { return { food: Math.ceil(days * S.people()), water: Math.ceil(days * waterUse() * (arid === undefined ? 1 : arid)), fodder: Math.ceil(days * fodderUse()) }; }
   function restockCost(c, need) { let cost = 0, free = freeSpace(), short = false; const buy = {}; for (const k of ['water', 'food', 'fodder']) { const want = Math.max(0, (need[k] || 0) - Math.floor(S[k])); buy[k] = Math.min(want, Math.floor(free / SUPPLY_W[k] + 1e-6)); if (buy[k] < want) short = true; free -= buy[k] * SUPPLY_W[k]; cost += buy[k] * ECON.supplyPrice(k, c.id); } return { buy, cost, short }; }
@@ -645,6 +650,7 @@
 
   // ---------------- actions ----------------
   function act(a, d) {
+    if (H.extraAct && H.extraAct(a, d)) { render(); updateHud(true); return; } // Caravan 0.3: the inn
     const c = W.cityById[nearestCityId()]; const q = panelState.qty || 1;
     const spend = n => { S.coins -= n; };
     if (guildAct(a, d, c)) { render(); updateHud(true); return; }
@@ -933,7 +939,7 @@
       else if (it.t === 'a') { obj = makeAnimal(it.k === 'horse' ? 'horse' : it.k, true); gap = AN[it.k].len + 1.6; }
       else if (it.t === 'c') { obj = makeCart(it.k); gap = it.k === 'wagon' ? 6.5 : 5.5; }
       else { obj = makeAnimal('donkey', false, 2); obj.scale.setScalar(.55); obj.children[0].material = H.objMat; gap = 2; }
-      H.scene.add(obj); followers.push({ obj, dist: dist + gap * .5 }); dist += gap;
+      H.scene.add(obj); followers.push({ obj, dist: dist + gap * .5, t: it.t, kind: it.k }); dist += gap;
     }
     if (S.hero && window.HERO && followers.length) { const bn = HERO.makeBanner(S.hero, 1.6); const f0 = followers[0].obj; bn.position.set(.35, f0.userData.kind === 'animal' ? (AN.donkey.leg + .9) : 1.0, -.2); f0.add(bn); }
     resetTrail(); placeFollowers(0);
@@ -959,6 +965,7 @@
   // v20: inside a city's walls the caravan waits at the caravanserai, so each follower vanishes at the gate and walks out again behind you
   function insideWalls(x, z) { const nc = W.nearestCity(x, z); return nc.d < nc.c.R + 1; }
   function placeFollowers(moved) {
+    if (H.holdFollowers && H.holdFollowers(followers, moved)) return; // Caravan 0.3: at camp the animals stand at the picket line
     for (const f of followers) {
       const [x, z, yaw] = trailAt(f.dist); const o = f.obj; o.position.set(x, W.walkHeight(x, z) - .02, z);
       o.visible = !insideWalls(x, z);
@@ -1114,6 +1121,7 @@
     const sv = mode === 'continue' ? loadSave() : null;
     S = decorate(migrate(sv || campInitState(H.charId, Object.assign({}, H.campOpts || {}, { mode: 'open' })))); // Caravan 0.1: the old story is switched off; every journey is an open journey
     if (sv || S.lastCity !== 'constantinople') H.placeAtCity(S.lastCity);
+    if (H.onJourneyStart) H.onJourneyStart(S, !!sv);
     for (const v of S.visited) H.visited.add(v);
     if (!S.mkt) { S.mkt = []; for (let k = 0; k < 5; k++) spawnMarketEvent(true); }
     applyMount(); rebuildCaravan(); initRoadCaravans();
@@ -1131,7 +1139,7 @@
     panel.className = 'mx-panel'; const C = charOf(S); const city = W.cityById[S.lastCity] || W.cityById[C.start];
     if (S.oldStory) { delete S.oldStory; }
     const kit = [`${fmt(S.coins)} ${CURRENCY}`].concat(Object.entries(S.pack).map(([k, n]) => `${n} ${lcName(PACK[k].name)}${n > 1 ? 's' : ''}`), Object.entries(S.hires).map(([k, n]) => `${n} ${lcName(HIRES[k].name)}`), S.paiza ? ['a silver paiza'] : [], S.cargo.letter ? ['the Sultan\'s sealed letter'] : []).join(', ');
-    const hero = S.hero && window.HERO; const story = hero ? `A young Venetian merchant, about twenty, on your own account at last. You start in the Venetian quarter of Constantinople, with every road, stable, guild and harbour open to you. There is no story in the open journey: set your own course, or try for an audience with the Great Khan.` : C.story;
+    const hero = S.hero && window.HERO; const story = hero ? `A young Venetian merchant, about twenty, on your own account at last. You start in Acre, the last Crusader port, on foot with one pack mule, and the road inland runs to Damascus and Aleppo. Every road, stable, guild and harbour is open to you. There is no story in the open journey: set your own course, or try for an audience with the Great Khan.` : C.story;
     panel.innerHTML = `<div class="mx-win mx-intro"><div class="mx-introhead">${hero ? HERO.portrait(S.hero, 110) : portraitSVG(S.char, 110)}<div><div class="mx-eyebrow">${city.name} · June 1272</div><div class="mx-wt">${hero ? S.hero.first + ' ' + S.hero.last : C.name}</div><div class="mx-dim"><i>${hero ? 'A Venetian merchant' : C.title}</i></div></div>${hero ? `<div style="margin-left:auto">${HERO.sealSVG(S.hero, 64)}</div>` : ''}</div><div class="mx-orn"></div>
       <p>${story}</p>
       <p><b>Your goal: ${C.goal.short}.</b> ${C.goal.text}${C.goal.type === 'deadline' ? ` <b>Deadline: day ${engineerDeadline()} (${dateOf(engineerDeadline())}).</b>` : ''}</p>
@@ -1148,8 +1156,10 @@
   // =====================================================================
   const MONTH_NAMES = MONTHS;
   const DAY0 = 151; // the journey starts on 1 June 1272
-  function monthOf(day) { let d = (Math.floor(day) + DAY0) % 365; let m = 0; while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return m; }
-  function monthFloat(day) { let d = ((day + DAY0) % 365 + 365) % 365; let m = 0; while (m < 11 && d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return m + d / MDAYS[m]; }
+  // Caravan 0.3: months are a twelfth of the 80-day year (spring = March–May), so the old month-based rules (passes, monsoon, heat) keep working
+  function monthFloat(day) { const yd = (((day + YD0) % YEAR) + YEAR) % YEAR; return (yd / YEAR * 12 + 2) % 12; }
+  function monthOf(day) { return Math.floor(monthFloat(Math.floor(day) + 0.5)) % 12; }
+  function monthFloatOld(day) { let d = ((day + DAY0) % 365 + 365) % 365; let m = 0; while (m < 11 && d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return m + d / MDAYS[m]; }
   const SEASONS = { winter: { name: 'Winter', icon: '❄' }, spring: { name: 'Spring', icon: '❀' }, summer: { name: 'Summer', icon: '☀' }, autumn: { name: 'Autumn', icon: '❦' } };
   function seasonOfMonth(m) { return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
   function seasonNow() { return seasonOfMonth(monthOf(S.day)); }
@@ -1357,8 +1367,8 @@
   }
   // ---------- calendar ----------
   function renderCalendar() {
-    const m = monthOf(S.day); const y = 1272 + Math.floor((Math.floor(S.day) + DAY0) / 365);
-    let h = `<p>It is <b>${MONTH_NAMES[m]} ${y}</b>, ${lcName(SEASONS[seasonOfMonth(m)].name)} ${SEASONS[seasonOfMonth(m)].icon}. Seasons change the roads:</p><div class="mx-cal">`;
+    const m = monthOf(S.day); const y = yearOf(S.day);
+    let h = `<p>It is <b>${dateOf(S.day)}</b> (${MONTH_NAMES[m]}) ${SEASONS[seasonOfMonth(m)].icon}. A season lasts 20 days and a year 80; each month below is about a week of travel. Seasons change the roads:</p><div class="mx-cal">`;
     for (let k = 0; k < 12; k++) { const se = seasonOfMonth(k); const fx = []; if ([11, 0, 1, 2].includes(k)) fx.push('passes closed'); if (k >= 5 && k <= 8) fx.push('monsoon'); if (k >= 5 && k <= 7) fx.push('desert heat'); if ([11, 0, 1].includes(k)) fx.push('northern cold');
       h += `<div class="mx-cm ${se}${k === m ? ' now' : ''}"><b>${MONTH_NAMES[k].slice(0, 3)}</b><span>${SEASONS[se].icon}</span><i>${fx.join(', ')}</i></div>`; }
     h += '</div><ul class="mx-list"><li><b>Winter (December–March):</b> snow closes the Pamir, Hindu Kush, Tian Shan and Tibetan passes. North of the Caspian and on the steppe, animals need 40% more fodder and people 20% more food, and travel is slower.</li><li><b>Summer (June–August):</b> crossing deserts takes 60% more water, and dry country 30% more.</li><li><b>Monsoon (June–September):</b> roads in India and Southeast Asia are 25% slower.</li><li>The crossroads and restock panels warn about all of these.</li></ul>';
@@ -1389,7 +1399,9 @@
 
   // ---------------- new games and chapter saves ----------------
   function campInitState(cid, o) {
-    if (!o || o.mode !== 'story') { const st = newState(cid); if (o && o.hero) st.hero = o.hero; return st; }
+    if (!o || o.mode !== 'story') { const st = newState(cid); if (o && o.hero) st.hero = o.hero;
+      if (st.hero || cid === 'venetian') Object.assign(st, { lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre'), pack: { mule: 1 }, food: 12, water: 6, fodder: 8 }); // Caravan 0.3: Chapter 1's road starts in Acre, on foot with one pack mule
+      return st; }
     if (o.chapter) { try { const all = JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); const j = all[o.chapter]; if (j) { const s = JSON.parse(j); s.camp.fresh = true; return s; } } catch (e) { } }
     const st = newState('venetian');
     // your own purse is small: the goods you carry are Matteo's, his to sell and yours to learn on
@@ -2122,7 +2134,8 @@
     wars: () => wars(), activeWars: () => activeWars(), warDef: id => warDef(id), spawnMarketEvent: q => spawnMarketEvent(q), RARE, PORTS, closeUI: () => closeUI(), openUI: n => openUI(n), resetTrail: () => resetTrail(),
     restart: () => restart(), seasonNow: () => seasonNow(), facState: () => FS(), chapters: () => { try { return JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); } catch (e) { return {}; } }, CAMP_KEY, SAVE_KEY,
     ev: k => ev(k), finish: () => finish(), heroName, makePerson: (...a) => makePerson(...a), makeAnimal: (...a) => makeAnimal(...a), animate: (...a) => animate(...a), textSprite: t => textSprite(t), vendors: id => (vendorSets.get(id) || {}).vendors || [], render: () => render(), set ui(v) { ui = v; },
-    rebuild: () => { rebuildCaravan(); updateHud(true); }, showWin: (t, x) => showWin(t, x), inCity, scuolaContracts: id => scuolaContracts(W.cityById[id]), ROMAN };
+    rebuild: () => { rebuildCaravan(); updateHud(true); }, get followers() { return followers; }, terrainAt: (x, z) => terrainAt(x, z), fodderUse: () => fodderUse(), waterUse: () => waterUse(), seasonMul: (k, t) => seasonMul(k, t), monthOf: d => monthOf(d), recordPrices: id => recordPrices(id),
+    passDaysOpt: (n, opt) => passDays(n, terrainAt(H.player.x, H.player.z), opt), paceFactor: () => speedKm() / BASE_SPEED, mi: x => mi(x), coinsHtml: n => coinsHtml(n), lcName: x => lcName(x), resetTrailBehind: () => resetTrail(), seasonOfMonth: m => seasonOfMonth(m), monthFloat: d => monthFloat(d), yearDay: d => yearDay(d), passClosed: e => passClosed(e), showWin: (t, x) => showWin(t, x), inCity, scuolaContracts: id => scuolaContracts(W.cityById[id]), ROMAN };
 
   // ---------------- per-frame ----------------
   let slowT = 0;

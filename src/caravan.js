@@ -1,0 +1,717 @@
+// ============================================================
+//  Caravan 0.3: THE DAY AND THE CAMP
+//  - a daylight clock (90 s of walking, a 20 s golden hour, a short dusk) that stops inside city walls
+//  - the caravan's pace (8 units/s, slowed by the road's grade, lameness and chill)
+//  - caravanserais along the roads: historical ones where we know them, the gaps filled about a day apart
+//  - a hands-on camp every night: the spot, the animals, firewood and fire, supper, the tent, rations,
+//    the watch, the stars, hosts in villages and nomad camps, the night's events, and a save at dawn
+//  - a room at the inn in cities (leave at dawn)
+// ============================================================
+(() => {
+  const H = window.HOOKS;
+  const DAY = 90, GOLD = 20, GRACE = 8, PACE = 8;      // seconds of daylight, golden hour, dusk grace; base pace (units/s)
+  const T_DAWN = 0.012, T_DUSK = 0.5;                  // the sun's clock (0 = dawn, 0.5 = sunset)
+  const WATCH_LATE = 12, STRAY_LATE = 20, TEND_LATE = 6;
+  const SERAI_SIZE = 20;
+  const rnd = Math.random;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const emit = (n, d) => { if (window.SOUND) SOUND.emit(n, d); };
+  let W = null;
+  const J = () => H.J;
+  const S = () => (H.J ? H.J.S : null);
+  const isJ = () => !!(H.J && H.J.MODE === 'journey' && H.J.S);
+  const cur = () => (typeof CURRENCY !== 'undefined' ? CURRENCY : 'dirhams');
+  const nm = id => W.cityById[id].name.replace(/ \(.*\)/, '');
+
+  // ---------------------------------------------------------------- state
+  function ensureCv(s) {
+    if (!s.cv) s.cv = { t: 4, lame: 0, chill: 0, wood: 2, hints: {}, nights: 0 };
+    const c = s.cv; if (c.wood === undefined) c.wood = 2; if (!c.hints) c.hints = {}; if (!c.nights) c.nights = 0;
+    return c;
+  }
+  const CV = () => ensureCv(S());
+  function hint(id, title, text) { const c = CV(); if (c.hints[id]) return; c.hints[id] = 1; H.showToast(title, text, 'Caravan 0.3'); }
+
+  // ---------------------------------------------------------------- pace and grade
+  const gradeFactor = g => g > 0 ? 1 / (1 + 5 * g) : (-g < 0.05 ? 1 : 1 / (1 + 2 * (-g - 0.05)));
+  let gradeS = 0, paceF = 1, paceFT = 0, paceNow = 1;
+  function statusMul() { const c = CV(); return (c.lame ? 0.85 : 1) * (c.chill >= 2 ? 0.7 : c.chill ? 0.85 : 1); }
+  function updatePace(dt) {
+    paceFT -= dt; if (paceFT < 0) { paceFT = 1; try { paceF = clamp(J().paceFactor(), 0.3, 1.6); } catch (e) { paceF = 1; } }
+    const p = H.player; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    let mz = 0; if (H.keys.KeyW || H.keys.ArrowUp) mz += 1; if (H.keys.KeyS || H.keys.ArrowDown) mz -= 1; if (!mz && p.auto) mz = 1;
+    let g = 0; if (mz) { const h1 = W.walkHeight(p.x + fx * mz * 4, p.z + fz * mz * 4), h0 = W.walkHeight(p.x - fx * mz * 4, p.z - fz * mz * 4); g = (h1 - h0) / 8; }
+    gradeS += (g - gradeS) * Math.min(1, dt * 4);
+    paceNow = gradeFactor(gradeS) * paceF * statusMul();
+  }
+  H.speedMul = () => {
+    if (!isJ()) return 1;
+    if (camp) return 0.5;
+    if (H.getCity()) return 1.25; // strolling in town: the clock is stopped anyway
+    return paceNow;
+  };
+  H.paceText = () => {
+    const c = CV(); const pct = Math.round(paceNow * 100); const g = Math.round(gradeS * 100);
+    const why = []; if (g >= 3) why.push(`climbing ${g}%`); else if (g <= -6) why.push(`steep descent`); if (c.lame) why.push('lame animal'); if (c.chill) why.push(c.chill >= 2 ? 'badly chilled' : 'chilled');
+    return `Pace <b>${pct}%</b>${why.length ? ' <i>(' + why.join(', ') + ')</i>' : ''}`;
+  };
+  // seconds of travel along an edge (outside the two cities), both ways, at the base pace with grades
+  const edgeSec = {};
+  function edgeSeconds(e) {
+    if (edgeSec[e.id]) return edgeSec[e.id];
+    const P = W.P, A = W.cityById[e.a], Bc = W.cityById[e.b]; let ab = 0, ba = 0; const st = 3;
+    for (let j = 0; j + st < e.n; j += st) {
+      const i = e.start + j, k = i + st; const mx = (P.X[i] + P.X[k]) / 2, mz = (P.Z[i] + P.Z[k]) / 2;
+      if (Math.hypot(mx - A.x, mz - A.z) < A.R || Math.hypot(mx - Bc.x, mz - Bc.z) < Bc.R) continue;
+      const ds = Math.hypot(P.X[k] - P.X[i], P.Z[k] - P.Z[i]) || 1e-6; const g = (P.H[k] - P.H[i]) / ds;
+      ab += ds / (PACE * gradeFactor(g)); ba += ds / (PACE * gradeFactor(-g));
+    }
+    return edgeSec[e.id] = { ab, ba };
+  }
+  H.edgeDays = (e, toId) => { const s = edgeSeconds(e); const sec = toId === e.a ? s.ba : s.ab; return sec / (DAY * clamp(paceF * statusMul(), 0.3, 2)); };
+
+  // ---------------------------------------------------------------- the clock
+  H.dayClock = true;
+  let camp = null, fading = false, sleepT = null, dawnT = 0;
+  H.clockT = () => {
+    if (!isJ() || (J().voy)) return null;
+    if (camp) return camp.nightT;
+    if (sleepT !== null) return sleepT;
+    const c = CV();
+    if (c.t <= DAY) return T_DAWN + (T_DUSK - T_DAWN) * clamp(c.t / DAY, 0, 1);
+    return T_DUSK + 0.028 * clamp((c.t - DAY) / GRACE, 0, 1);
+  };
+  let dayAcc = 0;
+  function flushDays() { if (dayAcc > 0) { J().passDaysOpt(dayAcc, { noFood: true }); dayAcc = 0; } }
+  function clockTick(dt) {
+    const c = CV();
+    if (H.getCity()) { flushDays(); if (c.t > 6) hint('city', 'Time stands still in town', 'Inside the walls the day waits for you: you leave at the hour you arrived. Take a room from the innkeeper to sleep and set out at dawn.'); return; }
+    if (H.frozen && H.frozen()) return;
+    if (document.getElementById('pause') && document.getElementById('pause').classList.contains('show')) return;
+    const rate = H.player.moving ? 1 : 0.35; const before = c.t; c.t += dt * rate; dayAcc += dt * rate / DAY * 0.6;
+    if (dayAcc > 0.01) flushDays();
+    if (before < 3 && c.t >= 3) hint('day', 'The day is a clock', `You have about ${DAY} seconds of walking from dawn to dusk (standing still, the sun moves slower). The bar at the top shows the day. When the light turns gold, find a place to stop: you must camp every night.`);
+    if (before < DAY - GOLD && c.t >= DAY - GOLD) { emit('day.goldenHour', { day: Math.floor(S().day) }); H.showToast('Golden hour', 'The light turns gold. Reach shelter, or choose a place to camp (G).', 'The day'); }
+    if (before < DAY && c.t >= DAY) { emit('day.dusk', { day: Math.floor(S().day) }); H.showToast('Dusk', 'The sun is down. Make camp now (G), or the night will stop you where you stand.', 'The day'); }
+    if (c.t >= DAY + GRACE) { emit('day.nightfall', { day: Math.floor(S().day) }); startCamp({ forced: true }); }
+  }
+
+  // ---------------------------------------------------------------- calendar and cold
+  function seasonNow() { try { return J().seasonNow(); } catch (e) { return 'summer'; } }
+  function altBand(h) { return h < 60 ? 0 : h < 150 ? 1 : h < 250 ? 2 : 3; }
+  function nearPass(x, z, r) { for (const p of (W.passes || [])) if (Math.hypot(p.x - x, p.z - z) < r) return p; return null; }
+  const COLD_NAMES = ['Mild', 'Cool', 'Cold', 'Bitter', 'Freezing', 'Freezing'];
+  function coldAt(x, z) {
+    const h = W.height(x, z); const t = J().terrainAt(x, z); const se = seasonNow();
+    let c = altBand(h) + (se === 'winter' ? 2 : se === 'summer' ? 0 : 1);
+    if ((t.desert || t.steppe || t.tibet) && se !== 'summer') c += 1;
+    if (t.lat < 27) c -= 1;
+    if (nearPass(x, z, 160)) c += 1;
+    return clamp(c, 0, 5);
+  }
+
+  // ---------------------------------------------------------------- the spot
+  function densAt(x, z) { const ll = W.toLL(x, z); return W.bio.dens[W.bioIndex(ll[0], ll[1])] || 0; }
+  function nearWater(x, z) {
+    const rq = W.riverQuery(x, z); if (rq.i >= 0 && rq.d < rq.hw + 70) return true;
+    for (const L of W.lakes) if (Math.hypot(L.x - x, L.z - z) < Math.max(L.rxw, L.ryw) + 60) return true;
+    return false;
+  }
+  function nearestVillage(x, z, r) { let best = null, bd = r; for (const v of W.villages) { if (v.type === 'farm') continue; const d = Math.hypot(v.x - x, v.z - z); if (d < bd) { bd = d; best = v; } } return best; }
+  function spotAt(x, z) {
+    const h0 = W.height(x, z); let ring = 0; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ring += W.height(x + Math.cos(a) * 30, z + Math.sin(a) * 30); } ring /= 8;
+    const dens = densAt(x, z); const water = nearWater(x, z); const t = J().terrainAt(x, z);
+    const hollow = ring - h0 > 2, crest = h0 - ring > 2.5; const pass = nearPass(x, z, 160);
+    return { water, wood: dens > 0.22 || (water && dens > 0.08), scrub: dens > 0.06, sheltered: hollow || dens > 0.35, hidden: hollow || dens > 0.45, high: crest || !!pass, pass, dens, grass: !t.arid && !t.desert && altBand(h0) < 3, t, h: h0 };
+  }
+  function spotLine(sp) {
+    const m = (ok, txt) => `<span class="${ok ? 'cv-ok' : 'cv-no'}">${ok ? '✓' : '✗'} ${txt}</span>`;
+    return [m(sp.water, 'water'), m(sp.wood, 'firewood'), m(sp.sheltered, 'sheltered'), m(sp.hidden, 'hidden'), m(sp.high, sp.pass ? 'high (exposed saddle)' : 'high ground')].join(' ');
+  }
+
+  // ---------------------------------------------------------------- caravanserais
+  // Historical ones on (or next to) the game's roads; anything farther than 90 units from a road is skipped.
+  const HIST = [
+    { lon: 35.565, lat: 32.95, name: 'Khan Jubb Yusuf', blurb: 'Joseph\'s Well, a station on the post road from the coast to Damascus. Travellers are shown the pit where, the story goes, Joseph\'s brothers threw him.' },
+    { lon: 36.72, lat: 34.73, name: 'Khan of Homs', blurb: 'Homs on the Orontes, ruled by Ayyubid princes until 1263 and now a Mamluk town: a day\'s stage north of Damascus for a laden caravan.' },
+    { lon: 36.75, lat: 35.13, name: 'Khan of Hama', blurb: 'Hama, where the great waterwheels of the Orontes creak day and night under the citadel of the Ayyubid prince al-Mansur, a Mamluk vassal.' },
+    { lon: 36.68, lat: 35.65, name: 'Khan of Ma\'arrat al-Nu\'man', blurb: 'The town of the blind poet al-Ma\'arri, the last stage before Aleppo.' },
+    { lon: 32.79, lat: 37.96, name: 'Zazadin Han', blurb: 'A Seljuk caravanserai of the 1230s on the road east of Konya, built of stone taken from older ruins.' },
+    { lon: 33.17, lat: 38.13, name: 'Obruk Han', blurb: 'A Seljuk han beside a deep crater lake on the Konya–Aksaray road.' },
+    { lon: 34.24, lat: 38.37, name: 'Ağzıkara Han', blurb: 'A Seljuk caravanserai finished in the 1230s, with a covered hall for winter and a courtyard for summer.' },
+    { lon: 35.87, lat: 38.94, name: 'Sultan Han (Kayseri)', blurb: 'Sultan Kayqubad\'s royal caravanserai of the 1230s on the Kayseri–Sivas road. Lodging, a mosque and a bath, free for three days, they say.' },
+    { lon: 60.66, lat: 36.27, name: 'Ribat-i Sharaf', blurb: 'A royal Seljuk caravanserai of 1114, rebuilt in 1154, alone in the empty country on the Merv road.' },
+  ];
+  const WORD = { arab: 'Khan', yemen: 'Khan', egypt: 'Khan', rum: 'Han', byz: 'Roadside inn', persian: 'Caravanserai', central: 'Caravanserai', armenian: 'Caravanserai', georgian: 'Caravanserai', tarim: 'Caravanserai', chinese: 'Post station', song: 'Post station', mongol: 'Yam station', steppe: 'Yam station', tibet: 'Rest house', indian: 'Sarai' };
+  const DAYW = ['', 'a day', 'two days', 'three days', 'four days', 'five days', 'six days'];
+  const serais = [];
+  H.extraLandmarks = () => {
+    W = H.W; const P = W.P; const out = []; const anchors = {};
+    const sampleNear = (lon, lat, maxD) => { const [tx, tz] = W.toWorld(lon, lat); let bi = -1, bd = maxD * maxD; for (let i = 0; i < P.n; i++) { const d = (P.X[i] - tx) ** 2 + (P.Z[i] - tz) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+    const tooNearCity = (x, z, pad) => W.cities.some(c => Math.hypot(x - c.x, z - c.z) < c.R + pad);
+    const sideOf = i => { // the flatter, drier side of the road
+      const e = W.edges[P.E[i]]; const i1 = Math.min(e.start + e.n - 1, i + 2), i0 = Math.max(e.start, i - 2); let ux = P.X[i1] - P.X[i0], uz = P.Z[i1] - P.Z[i0]; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+      let best = 0, bs = 1e9; for (const sd of [1, -1]) { const cx = P.X[i] - uz * sd * 20, cz = P.Z[i] + ux * sd * 20; const h = W.rawHeight(cx, cz); if (W.RAW.sea > 0.05 || W.RAW.lake > 0.05 || h < 0.8) continue; const rq = W.riverQuery(cx, cz); if (rq.i >= 0 && rq.d < rq.hw + 16) continue; let sc = Math.abs(h - P.H[i]); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; sc += Math.abs(W.rawHeight(cx + Math.cos(a) * 11, cz + Math.sin(a) * 11) - h) * 0.5; } if (W.roadDist && W.roadDist(cx, cz) < 14) sc += 50; if (sc < bs) { bs = sc; best = sd; } }
+      return bs < 18 ? best : 0;
+    };
+    const ok = i => { const x = P.X[i], z = P.Z[i]; if (tooNearCity(x, z, 150)) return 0; if (W.bridgeAt(x, z) > -1e8) return 0; if (nearPass(x, z, 50)) return 0; return sideOf(i); };
+    for (const h of HIST) {
+      let i = sampleNear(h.lon, h.lat, 90); if (i < 0) continue; const e = W.edges[P.E[i]];
+      let sd = ok(i); for (let k = 1; !sd && k < 40; k++) for (const s of [k * 6, -k * 6]) { const j = i + s; if (j >= e.start && j < e.start + e.n && (sd = ok(j))) { i = j; break; } }
+      if (!sd) continue;
+      out.push({ type: 'caravanserai', p: { size: SERAI_SIZE, rooms: true }, name: h.name, blurb: h.blurb, pi: i, side: sd, hist: true, lon: h.lon, lat: h.lat });
+      (anchors[e.id] = anchors[e.id] || []).push(i);
+    }
+    for (const lm of LANDMARKS) if (lm.type === 'caravanserai' && lm.lon !== undefined) { const i = sampleNear(lm.lon, lm.lat, 200); if (i >= 0) (anchors[W.edges[P.E[i]].id] = anchors[W.edges[P.E[i]].id] || []).push(i); }
+    // fill the gaps: no stretch of road longer than about 1.15 days without a city or a caravanserai
+    for (const e of W.edges) {
+      const A = W.cityById[e.a], Bc = W.cityById[e.b]; const cum = new Float32Array(e.n); let s = 0;
+      for (let j = 1; j < e.n; j++) { const i = e.start + j; const ds = Math.hypot(P.X[i] - P.X[i - 1], P.Z[i] - P.Z[i - 1]); const g = (P.H[i] - P.H[i - 1]) / (ds || 1e-6); const mx = P.X[i], mz = P.Z[i]; const inside = Math.hypot(mx - A.x, mz - A.z) < A.R || Math.hypot(mx - Bc.x, mz - Bc.z) < Bc.R; if (!inside) s += ds / (PACE * 0.5 * (gradeFactor(g) + gradeFactor(-g))); cum[j] = s; }
+      const marks = [0].concat((anchors[e.id] || []).map(i => i - e.start).sort((a, b) => a - b), [e.n - 1]);
+      for (let k = 0; k + 1 < marks.length; k++) {
+        const j0 = marks[k], j1 = marks[k + 1]; const gap = cum[j1] - cum[j0]; if (gap < DAY * 1.15) continue;
+        const n = Math.ceil(gap / (DAY * 0.95)) - 1;
+        for (let q = 1; q <= n; q++) {
+          const target = cum[j0] + gap * q / (n + 1); let j = j0; while (j < j1 && cum[j] < target) j++;
+          let sd = 0, jj = j; for (let t = 0; !sd && t < 60; t++) for (const o of [t * 5, -t * 5]) { const c = j + o; if (c > j0 + 10 && c < j1 - 10 && (sd = ok(e.start + c))) { jj = c; break; } }
+          if (!sd) continue;
+          const i = e.start + jj; const x = P.X[i], z = P.Z[i]; const nc = W.nearestCity(x, z).c; const word = WORD[nc.culture] || 'Caravanserai';
+          const fromA = cum[jj], fromB = cum[e.n - 1] - cum[jj]; const ref = fromA <= fromB ? A : Bc; const dd = clamp(Math.round(Math.min(fromA, fromB) / DAY), 1, 6);
+          out.push({ type: 'caravanserai', p: { size: SERAI_SIZE, rooms: true }, name: `${word}, ${DAYW[dd]} out of ${nm(ref.id)}`, blurb: `A walled ${word === 'Caravanserai' || word === 'Khan' || word === 'Han' ? 'courtyard' : 'station'} on the road between ${nm(e.a)} and ${nm(e.b)}: water, fodder, a fire and a gate that shuts at night.`, pi: i, side: sd, word });
+        }
+      }
+    }
+    return out;
+  };
+  H.onSerai = (site, i) => {
+    const lm = site.lm; const s = (lm.p && lm.p.size) || 14;
+    serais.push({ x: site.x, z: site.z, ry: site.ry, size: s, name: lm.name, blurb: lm.blurb, hist: !!lm.hist || !lm.word, site, pi: i, rooms: !!(lm.p && lm.p.rooms) });
+  };
+  function seraiNear(x, z, r) { let best = null, bd = r; for (const sr of serais) { const d = Math.hypot(sr.x - x, sr.z - z); if (d < bd) { bd = d; best = sr; } } return best; }
+  const seraiLocal = (sr, lx, lz) => { const c = Math.cos(sr.ry), s = Math.sin(sr.ry); return [sr.x + lx * c + lz * s, sr.z - lx * s + lz * c]; };
+  H.allowExtra = (x, z) => {
+    if (camp && Math.hypot(x - camp.x, z - camp.z) < camp.R) return true;
+    for (const sr of serais) if (Math.abs(sr.x - x) < sr.size && Math.abs(sr.z - z) < sr.size && Math.hypot(sr.x - x, sr.z - z) < sr.size / 2 + 1.5) return true;
+    return false;
+  };
+  { const o = H.allowed; H.allowed = (x, z) => { if (camp && Math.hypot(x - camp.x, z - camp.z) > camp.R) return false; return o ? o(x, z) : true; }; }
+
+  // ---------------------------------------------------------------- DOM
+  let clockEl, promptEl, ov, panel, fadeEl, styleDone = false;
+  function buildDom() {
+    if (clockEl) return;
+    if (!styleDone) { styleDone = true; const st = document.createElement('style'); st.textContent = `
+      .cv-clock { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:rgba(30,20,10,.6); color:#f6ead0; padding:6px 14px 7px; border-radius:3px; font-size:14px; min-width:330px; text-align:center; text-shadow:0 1px 2px rgba(0,0,0,.5); pointer-events:none; }
+      .cv-clock .cv-d { font-family:"Cinzel", Georgia, serif; font-size:14px; letter-spacing:.03em; }
+      .cv-bar { position:relative; height:7px; margin:5px 0 4px; background:rgba(255,240,210,.14); border-radius:4px; overflow:hidden; }
+      .cv-bar i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,#9fc4e0,#f3e3a6 55%,#f0b04a); border-radius:4px; }
+      .cv-bar u { position:absolute; top:0; bottom:0; left:${(DAY - GOLD) / (DAY + GRACE) * 100}%; width:${GOLD / (DAY + GRACE) * 100}%; background:rgba(240,150,40,.28); }
+      .cv-bar s { position:absolute; top:0; bottom:0; left:${DAY / (DAY + GRACE) * 100}%; right:0; background:rgba(60,40,90,.5); }
+      .cv-sub { font-size:13px; opacity:.92; } .cv-sub b { color:#ffd98a; } .cv-chip { display:inline-block; margin:2px 3px 0; padding:0 6px; border-radius:2px; background:rgba(160,60,30,.55); font-size:12.5px; }
+      .cv-ok { color:#bfe59a; margin:0 4px; white-space:nowrap; } .cv-no { color:#c9b49a; opacity:.75; margin:0 4px; white-space:nowrap; }
+      .cv-spot { margin-top:3px; font-size:12.5px; }
+      .cv-fade { position:fixed; inset:0; background:#05040a; opacity:0; pointer-events:none; transition:opacity .6s; z-index:24; } .cv-fade.on { opacity:1; }
+      .cv-panel h3 { margin:0 0 4px; font-family:"Cinzel", Georgia, serif; font-size:20px; } .cv-panel .cv-st { margin:8px 0; padding:6px 10px; background:rgba(166,124,67,.12); border-left:3px solid #a67c43; }
+      .cv-panel .cv-acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; } .cv-panel .cv-acts button { font-size:15px; padding:5px 11px; }
+      .cv-panel .cv-acts button.on { background:#e8d3a2; border-color:#7a4a20; font-weight:600; } .cv-panel .cv-dim { opacity:.7; font-size:14px; }
+      .cv-panel ul { margin:6px 0; padding-left:20px; } .cv-panel li { margin:3px 0; } .cv-warn { color:#9a4a10; } .cv-bad { color:#a02a10; } .cv-good { color:#3a6a1a; }
+      .mx-panel.cv-night { background:#1a1626; color:#efe6d4; border-color:#6a5a8a; } .mx-panel.cv-night h3 { color:#f4dca0; } .mx-panel.cv-night .cv-st { background:rgba(255,255,255,.06); border-color:#8a7aaa; } .mx-panel.cv-night button { background:#2c2640 !important; color:#f4e8d0 !important; border-color:#8a7aaa !important; }
+    `; document.head.appendChild(st); }
+    clockEl = document.createElement('div'); clockEl.className = 'cv-clock'; document.getElementById('hud').appendChild(clockEl);
+    promptEl = document.createElement('div'); promptEl.className = 'mx-prompt'; promptEl.style.bottom = '26%'; document.getElementById('hud').appendChild(promptEl);
+    ov = document.createElement('div'); ov.className = 'mx-ov'; panel = document.createElement('div'); panel.className = 'mx-panel cv-panel'; ov.appendChild(panel); document.body.appendChild(ov);
+    ov.addEventListener('click', e => { const t = e.target.closest('[data-cv]'); if (t && !t.disabled) act(t.dataset.cv, t.dataset.arg); });
+    fadeEl = document.createElement('div'); fadeEl.className = 'cv-fade'; document.body.appendChild(fadeEl);
+  }
+  let cvUI = null; // open panel: item id, 'presleep', 'night', 'inn'
+  { const o = H.frozen; H.frozen = () => (o ? o() : false) || !!cvUI || fading; }
+  { const o = H.uiOpen; H.uiOpen = () => (o ? o() : false) || !!cvUI; }
+  { const o = H.canJump; H.canJump = () => (o ? o() : true) && !cvUI && !fading; }
+  function openPanel(id) { cvUI = id; for (const k in H.keys) H.keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); H.setPauseWanted(false); ov.classList.add('show'); render(); emit('ui.open:camp-' + id); }
+  function closePanel() { cvUI = null; ov.classList.remove('show'); panel.innerHTML = ''; panel.classList.remove('cv-night'); H.setPauseWanted(true); H.tryLock(); emit('ui.close'); }
+  function fade(on, ms = 650) { fading = true; fadeEl.classList.toggle('on', on); return new Promise(r => setTimeout(() => { fading = on && fading; if (!on) fading = false; r(); }, ms)); }
+
+  // ---------------------------------------------------------------- HUD
+  let hudT = 0, spotT = 0, spotCache = null;
+  function phaseName(t) { return t < 12 ? 'Dawn' : t < 32 ? 'Morning' : t < 50 ? 'Midday' : t < DAY - GOLD ? 'Afternoon' : t < DAY ? 'Golden hour' : 'Dusk'; }
+  function updateClock(dt) {
+    hudT -= dt; if (hudT > 0) return; hudT = 0.25;
+    const s = S(), c = CV(); const inCity = H.getCity();
+    const chips = []; if (c.lame) chips.push('lame animal'); if (c.chill) chips.push(c.chill >= 2 ? 'badly chilled' : 'chilled');
+    let sub = '';
+    if (camp) sub = `${campTitle()} · <b>${COLD_NAMES[camp.cold]}</b> night · walk up to things and press <b>E</b> · <b>R</b> routine camp`;
+    else if (inCity) sub = `In ${nm(inCity.id)}: time stands still · the innkeeper has rooms (leave at dawn)`;
+    else { const left = Math.max(0, DAY - c.t); sub = c.t < DAY ? `${phaseName(c.t)} · <b>${Math.ceil(left)} s</b> of daylight left` : `<b>Dusk</b>: make camp (<b>G</b>)`; }
+    let spot = '';
+    if (!camp && !inCity && c.t > DAY - GOLD - 10) {
+      spotT -= 0.25; if (spotT <= 0 || !spotCache) { spotT = 1; const sr = seraiNear(H.player.x, H.player.z, 70); if (sr) spotCache = { serai: sr }; else { const v = nearestVillage(H.player.x, H.player.z, 260); spotCache = { sp: spotAt(H.player.x, H.player.z), v, cold: coldAt(H.player.x, H.player.z) }; } }
+      spot = spotCache.serai ? `<div class="cv-spot">🏰 <b>${spotCache.serai.name}</b> is close: press <b>E</b> at its gate to stay the night</div>` : `<div class="cv-spot">Camp here (<b>G</b>)${spotCache.v ? ` · ${spotCache.v.type === 'nomad' ? 'nomad tents' : 'a village'} nearby` : ''} · tonight <b>${COLD_NAMES[spotCache.cold]}</b><br>${spotLine(spotCache.sp)}</div>`;
+    }
+    const pct = clamp(c.t / (DAY + GRACE), 0, 1) * 100;
+    clockEl.innerHTML = `<div class="cv-d">Day ${Math.floor(s.day) + 1} · ${J().dateOf(s.day)}</div>${camp ? '' : `<div class="cv-bar"><u></u><s></s><i style="width:${pct}%"></i></div>`}<div class="cv-sub">${sub}</div>${chips.length ? chips.map(t => `<span class="cv-chip">${t}</span>`).join('') : ''}${spot}`;
+  }
+
+  // ---------------------------------------------------------------- camp: building it
+  const MAT = {};
+  function flameMats() {
+    if (MAT.f) return MAT;
+    MAT.f = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.92, depthWrite: false });
+    MAT.f2 = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthWrite: false });
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,190,90,1)'); gr.addColorStop(.35, 'rgba(255,140,50,.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(cv); MAT.glow = new THREE.SpriteMaterial({ map: tx, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+    return MAT;
+  }
+  function geoMesh(fn) { const b = new H.B.Builder(); b.ao = false; fn(b); const m = new THREE.Mesh(b.geometry(), H.objMat); m.castShadow = true; m.receiveShadow = true; return m; }
+  function at(o, x, z, ry, lift = 0) { o.position.set(x, W.walkHeight(x, z) - 0.03 + lift, z); if (ry !== undefined) o.rotation.y = ry; return o; }
+  function campTitle() { return camp.type === 'serai' ? camp.serai.name : camp.type === 'village' ? 'Camp by the village' : camp.type === 'nomad' ? 'Camp by the nomad tents' : 'Wild camp'; }
+  function hostCulture() { const c = W.nearestCity(camp.x, camp.z).c; return c.culture === 'steppe' ? 'mongol' : c.culture; }
+  function addItem(id, x, z, r, label) { camp.items.push({ id, x, z, r, label }); }
+  function buildFire(x, z) {
+    const g = new THREE.Group(); at(g, x, z);
+    g.add(geoMesh(b => { for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; b.ico(Math.cos(a) * .75, .1, Math.sin(a) * .75, .2, 0x7a746a, .8); } for (let k = 0; k < 3; k++) b.cyl(0, .12, 0, .06, .07, 1.1, 0x5a3a22, 5, k * 1.05, Math.PI / 2 - .35); b.cyl(0, 0, 0, .55, .6, .05, 0x2a2420, 8); }));
+    const M = flameMats(); const fl = new THREE.Group(); fl.position.y = .15;
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(.38, 1.05, 7).translate(0, .52, 0), M.f); const c2 = new THREE.Mesh(new THREE.ConeGeometry(.2, .7, 6).translate(0, .35, 0), M.f2); fl.add(c1, c2);
+    const glow = new THREE.Sprite(M.glow); glow.scale.set(4.2, 4.2, 1); glow.position.y = .6; fl.add(glow);
+    fl.visible = false; g.add(fl); g.userData.flame = fl; return g;
+  }
+  function buildTent(x, z, ry) {
+    const g = new THREE.Group(); at(g, x, z, ry);
+    const tent = geoMesh(b => { b.gable(0, 0, 0, 2.4, 1.7, 2.9, 0xcdbb92); b.box(0, 0, 1.46, .9, 1.2, .04, 0x5a4026); for (const sz of [-1.45, 1.45]) b.cyl(0, 0, sz, .04, .04, 1.8, 0x5a3a22, 4); b.box(0, .02, 0, 2.6, .04, 3.1, 0x8a7a5a); });
+    const roll = geoMesh(b => { b.cyl(0, .2, 0, .22, .22, 1.2, 0xcdbb92, 8, 0, 0, Math.PI / 2); b.box(-.3, .06, 0, .06, .3, .06, 0x5a3a22); });
+    roll.position.set(1.6, 0, 1.4); tent.visible = false; g.add(tent, roll); g.userData.tent = tent; g.userData.roll = roll; return g;
+  }
+  function buildPacks(x, z, ry) { const g = new THREE.Group(); at(g, x, z, ry); g.add(geoMesh(b => { b.box(-.4, 0, 0, .7, .45, .5, 0xb0402c); b.box(.35, 0, .1, .6, .4, .5, 0x2f6f8f); b.sphere(0, .55, -.1, .35, 0xc8b890, 6, .8); b.box(.05, .42, .25, .8, .3, .45, 0xd09a2a); b.cyl(.9, 0, -.3, .2, .24, .5, 0x8a5a3a, 7); })); return g; }
+  function buildWatch(x, z, ry) { const g = new THREE.Group(); at(g, x, z, ry); g.add(geoMesh(b => { b.cyl(0, 0, 0, .035, .04, 2.3, 0x6a4a2a, 4); b.cone(0, 2.3, 0, .06, .3, 0x9a9aa0, 4); b.ico(.5, .2, .2, .38, 0x8a847a, .6); })); return g; }
+  function buildPicket(x, z, ry, len) { const g = new THREE.Group(); at(g, x, z, ry); g.add(geoMesh(b => { for (const s of [-1, 1]) b.cyl(s * len / 2, 0, 0, .06, .07, 1.2, 0x5a3a22, 4); b.box(0, 1.05, 0, len, .03, .03, 0x8a7a5a); })); return g; }
+  function buildWood(x, z, n) { const g = new THREE.Group(); at(g, x, z); g.add(geoMesh(b => { for (let k = 0; k < Math.max(1, n * 2); k++) b.cyl((k % 3 - 1) * .18, .1 + Math.floor(k / 3) * .17, 0, .07, .08, .9, 0x6a4a2a, 5, 0, Math.PI / 2, 0); })); return g; }
+
+  function campFrame(x, z, sideHint) {
+    // the camp sits beside the road (the road stays walkable), oriented along it
+    const q = W.pathQuery(x, z); const P = W.P;
+    if (q.i < 0) return { cx: x, cz: z, ux: 1, uz: 0, nx: 0, nz: 1 };
+    const e = W.edges[P.E[q.i]]; const i1 = Math.min(e.start + e.n - 1, q.i + 3), i0 = Math.max(e.start, q.i - 3); let ux = P.X[i1] - P.X[i0], uz = P.Z[i1] - P.Z[i0]; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const rx = P.X[q.i], rz = P.Z[q.i]; let side = Math.sign((x - rx) * -uz + (z - rz) * ux) || 1;
+    const score = sd => { const cx = rx - uz * sd * 11, cz = rz + ux * sd * 11; const h = W.height(cx, cz); let v = 0; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; v += Math.abs(W.height(cx + Math.cos(a) * 7, cz + Math.sin(a) * 7) - h); } const rq = W.riverQuery(cx, cz); if (rq.i >= 0 && rq.d < rq.hw + 9) v += 100; if (W.OUT.sea > .3 || W.OUT.lake > .3) v += 100; return v; };
+    if (score(-side) + 4 < score(side)) side = -side; if (sideHint) side = sideHint;
+    const nx = -uz * side, nz = ux * side; const cx = rx + nx * 11, cz = rz + nz * 11;
+    return { cx, cz, ux, uz, nx, nz, rx, rz };
+  }
+
+  async function startCamp(opt = {}) {
+    if (camp || fading || !isJ() || H.getCity() || J().voy) return;
+    if (J().ui) { if (opt.forced) setTimeout(() => startCamp(opt), 1500); return; } // an event card is open: camp when it closes
+    if (cvUI) closePanel();
+    const c = CV(); flushDays();
+    const p = H.player; const sr = opt.serai || seraiNear(p.x, p.z, opt.forced ? 70 : 40);
+    await fade(true);
+    const fol = J().followers || [];
+    camp = { type: 'wild', items: [], group: new THREE.Group(), st: { unloaded: false, animal: null, fed: false, wood: false, fire: 'none', cooked: false, tent: false, rations: 'normal', watch: 'none', tended: false, stars: false, talked: false, host: false, paid: false, water: false }, nightT: 0.522, early: Math.max(0, DAY - GOLD - c.t), fol, R: 10.5 };
+    H.scene.add(camp.group);
+    if (sr) {
+      camp.type = 'serai'; camp.serai = sr; camp.x = sr.x; camp.z = sr.z; camp.R = sr.size / 2 - 0.8; camp.spot = { water: true, wood: true, sheltered: true, hidden: true, high: false, grass: false };
+      if (H.buildNear) H.buildNear(300);
+      const L = (lx, lz) => seraiLocal(sr, lx, lz); const s = sr.size, inner = s / 2 - 4.4;
+      const [fx, fz] = L(2.6, -1.8); camp.fire = buildFire(fx, fz); camp.group.add(camp.fire); camp.fire.userData.flame.visible = true; camp.st.fire = 'full'; camp.communal = true;
+      const [bx, bz] = L(-inner, -1.5); camp.tent = buildTent(bx, bz, sr.ry + Math.PI / 2); camp.tent.userData.roll.visible = false; camp.group.add(camp.tent); // your bedroll in the arcade
+      { const bed = geoMesh(b => { b.box(0, 0, 0, .9, .14, 2, 0x8a2a1e); b.box(0, .14, -.8, .7, .16, .35, 0xd8c8a8); }); at(bed, bx, bz, sr.ry, .5); camp.group.add(bed); }
+      const [kx, kz] = L(-2.4, s / 2 - 2.6); const keeper = J().makePerson(hostCulture(), 'plain'); at(keeper, kx, kz, sr.ry + Math.PI); camp.group.add(keeper); { const lb = J().textSprite('Khan-keeper'); lb.position.set(0, 2.25, 0); keeper.add(lb); }
+      for (let k = 0; k < 2; k++) { const [mx, mz] = L(2.6 + (k ? 1.6 : -1.5), -1.8 + (k ? .9 : -1)); const m = J().makePerson(k ? 'persian' : hostCulture(), 'plain'); at(m, mx, mz, Math.atan2(fx - mx, fz - mz)); camp.group.add(m); if (!k) { const lb = J().textSprite('Merchants'); lb.position.set(0, 2.25, 0); m.add(lb); } }
+      for (let k = 0; k < 2; k++) { const [ax, az] = L(inner - .5, -3 + k * 2.6); const a = J().makeAnimal(k ? 'camel' : 'donkey', false); at(a, ax, az, sr.ry + Math.PI / 2); camp.group.add(a); }
+      addItem('fire', fx, fz, 2.4, 'Sit at the fire'); addItem('bed', bx, bz, 2.4, 'Your place in the arcade'); addItem('keeper', kx, kz, 2.4, 'Talk to the khan-keeper'); { const [mx, mz] = L(1.1, -2.8); addItem('merchants', mx, mz, 2.2, 'Swap news with the merchants'); }
+      const [wx, wz] = L(0, 0); addItem('well', wx, wz, 2.2, 'Draw water at the well');
+      const [px0, pz0] = L(-inner + 1.3, 1.2); camp.picket = { x: px0, z: pz0, ux: Math.sin(sr.ry), uz: Math.cos(sr.ry) }; // along the arcade, out of the way
+      { const pk = buildPicket(px0 + camp.picket.ux * 1.6, pz0 + camp.picket.uz * 1.6, Math.atan2(camp.picket.ux, camp.picket.uz) + Math.PI / 2, 4.6); camp.group.add(pk); }
+      const [sx, sz] = L(0, s / 2 - 2.8); p.x = sx; p.z = sz; p.yaw = sr.ry; // stand inside the gate, looking in
+      const [pkx, pkz] = L(-inner + 3, -4); addItem('packs', pkx, pkz, 2.2, 'Your packs and provisions'); camp.packs = buildPacks(pkx, pkz, sr.ry); camp.group.add(camp.packs);
+      emit('serai.enter', { name: sr.name }); emit('camp.start:serai', { name: sr.name });
+    } else {
+      const fr = campFrame(p.x, p.z); camp.x = fr.cx; camp.z = fr.cz; const { ux, uz, nx, nz } = fr; camp.fr = fr;
+      const v = nearestVillage(p.x, p.z, 260); if (v) camp.type = v.type === 'nomad' ? 'nomad' : 'village'; camp.village = v;
+      camp.spot = spotAt(camp.x, camp.z);
+      const P = (a, n) => [camp.x + ux * a + nx * n, camp.z + uz * a + nz * n];
+      const [fx, fz] = P(0, 0); camp.fire = buildFire(fx, fz); camp.group.add(camp.fire); addItem('fire', fx, fz, 2.3, 'The fire pit');
+      const [tx, tz] = P(0.5, 4.6); camp.tent = buildTent(tx, tz, Math.atan2(-nx, -nz)); camp.group.add(camp.tent); addItem('tent', tx, tz, 2.6, 'Your tent');
+      const [kx, kz] = P(3.2, 2.2); camp.packs = buildPacks(kx, kz, Math.atan2(ux, uz)); camp.group.add(camp.packs); addItem('packs', kx, kz, 2.2, 'Packs and provisions');
+      const [wx, wz] = P(2.4, -4.2); camp.group.add(buildWatch(wx, wz, 0)); addItem('watch', wx, wz, 2.2, 'The watch');
+      const [qx, qz] = P(-5.5, 1); camp.picket = { x: qx, z: qz, ux, uz }; camp.group.add(buildPicket(qx - ux * 1.6, qz - uz * 1.6, Math.atan2(ux, uz) + Math.PI / 2, 4.6));
+      if (camp.type !== 'wild') {
+        const [hx, hz] = P(-2.2, -3.2); const host = J().makePerson(camp.type === 'nomad' ? 'mongol' : hostCulture(), 'plain'); at(host, hx, hz, Math.atan2(fx - hx, fz - hz)); camp.group.add(host);
+        const lb = J().textSprite(camp.type === 'nomad' ? 'Nomad elder' : 'Village headman'); lb.position.set(0, 2.25, 0); host.add(lb); addItem('host', hx, hz, 2.4, camp.type === 'nomad' ? 'Greet the nomad elder' : 'Greet the village headman');
+        const [h2x, h2z] = P(-3.4, -2.2); const boy = J().makePerson(camp.type === 'nomad' ? 'mongol' : hostCulture(), 'plain'); boy.scale.setScalar(.8); at(boy, h2x, h2z, Math.atan2(fx - h2x, fz - h2z)); camp.group.add(boy);
+      }
+      const [sx, sz] = P(0, -2.8); p.x = sx; p.z = sz; p.yaw = Math.atan2(-(fx - sx), -(fz - sz));
+      emit('camp.start:' + camp.type, { spot: camp.spot });
+    }
+    camp.cold = coldAt(camp.x, camp.z);
+    // the animals walk to the picket line
+    const an = fol.filter(f => f.t === 'a'); an.forEach((f, k) => { const o = f.obj; const px = camp.picket.x + camp.picket.ux * (k * 2.3), pz = camp.picket.z + camp.picket.uz * (k * 2.3); at(o, px, pz, Math.atan2(camp.picket.ux, camp.picket.uz) + Math.PI / 2); o.visible = true; f.campX = px; f.campZ = pz; });
+    if (an.length) { addItem('animal', camp.picket.x + camp.picket.ux * (an.length - 1) * 1.15, camp.picket.z + camp.picket.uz * (an.length - 1) * 1.15, 2.6 + an.length * .8, an.length > 1 ? 'Your animals' : `Your ${J().lcName(PACK[an[0].kind].name)}`); camp.st.animal = an[0].kind; }
+    fol.filter(f => f.t !== 'a').forEach((f, k) => { const a = (k + 1) * 1.1; const o = f.obj; const px = camp.x + Math.cos(a) * 3, pz = camp.z + Math.sin(a) * 3; at(o, px, pz, Math.atan2(camp.x - px, camp.z - pz)); o.visible = true; f.campX = px; f.campZ = pz; });
+    if (S().hires.guard) camp.st.watch = 'guard'; else if (S().up.dog) camp.st.watch = 'dog';
+    if (camp.type === 'serai') camp.st.wood = true;
+    p.y = W.walkHeight(p.x, p.z) + 1.7; p.pitch = -0.05;
+    if (H.updateChunks) H.updateChunks();
+    c.campPos = { x: camp.x, z: camp.z };
+    await fade(false);
+    const early = camp.early > 5 ? ` You stopped with ${Math.round(camp.early)} seconds of daylight unused.` : '';
+    if (camp.type === 'serai') H.showToast(camp.serai.name, `You turn in through the gate. Inside: a well, the communal fire, merchants from the road and the khan-keeper. Pay for your lodging, see to your animal and find your place in the arcade.${early}`, 'Caravanserai');
+    else if (opt.forced) H.showToast('Night falls', `It is too dark to go on: you make camp where you stand. ${camp.type === 'wild' ? 'See to the animals, the fire, the tent and the watch.' : camp.type === 'village' ? 'Villagers have seen your fire-pit; their headman comes down to the road.' : 'Riders from the nomad tents come to look at you.'} Press R for a routine camp.`, 'Camp');
+    else H.showToast('You make camp', `${camp.type === 'wild' ? 'A wild camp.' : camp.type === 'village' ? 'A village is close by; its headman comes down to the road.' : 'Nomad tents are close by; an elder rides over.'} Walk up to the animals, the fire pit, the tent, the packs and the watch and press E. Press R for a routine camp.${early}`, 'Camp');
+    hint('camp', 'Making camp', 'Every choice here has a reason: unload and hobble or graze the animals; gather wood and light a fire (warmth, cooking, wolves, but it can be seen); pitch the tent (storms, cold); set rations and the watch. Look up at the night sky and press E to read the stars. Sleep in the tent when you are ready.');
+  }
+
+  // ---------------------------------------------------------------- camp: the frame
+  let nearItem = null, promptT = 0;
+  function campTick(dt) {
+    camp.nightT = Math.min(0.585, camp.nightT + dt / 140);
+    const fl = camp.fire && camp.fire.userData.flame; if (fl && fl.visible) { const k = camp.st.fire === 'small' ? 0.6 : 1; const f = 1 + Math.sin(performance.now() / 90) * 0.08 + Math.sin(performance.now() / 37) * 0.05; fl.scale.set(k * f, k * (1 + Math.sin(performance.now() / 61) * 0.12), k * f); }
+    promptT -= dt; if (promptT > 0) return; promptT = 0.12;
+    const p = H.player; nearItem = null; let bd = 1e9;
+    for (const it of camp.items) { const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < it.r && d < bd) { bd = d; nearItem = it; } }
+    if (!nearItem && p.pitch > 0.5) nearItem = { id: 'stars', label: 'Read the stars' };
+    if (cvUI || fading) { promptEl.classList.remove('show'); return; }
+    if (nearItem) { promptEl.innerHTML = `<b>E</b> &nbsp;${nearItem.label}${nearItem.id === 'stars' ? '' : ' · <b>R</b> routine camp'}`; promptEl.classList.add('show'); }
+    else { promptEl.innerHTML = `Look around the camp · <b>R</b> routine camp${CV().hints.stars ? '' : ' · look up to read the stars'}`; promptEl.classList.add('show'); }
+  }
+  H.holdFollowers = (fol) => {
+    if (!camp) return false;
+    for (const f of fol) if (f.campX !== undefined) { const o = f.obj; o.position.set(f.campX, W.walkHeight(f.campX, f.campZ) - .02, f.campZ); o.visible = true; J().animate(o, 0, 1 / 60); }
+    return true;
+  };
+  H.extraLights = () => camp && camp.fire && camp.fire.userData.flame.visible ? [[camp.fire.position.x, camp.fire.position.y + (camp.st.fire === 'small' ? .5 : 1.1), camp.fire.position.z]] : [];
+  H.extraSmoke = () => camp && camp.fire && camp.fire.userData.flame.visible ? [[camp.fire.position.x, camp.fire.position.y + 1.2, camp.fire.position.z, camp.st.fire === 'small' ? 0.25 : 0.6]] : [];
+
+  // ---------------------------------------------------------------- serai and road prompts (daytime)
+  let roadPromptT = 0, roadNear = null;
+  function roadTick(dt) {
+    roadPromptT -= dt; if (roadPromptT > 0) return; roadPromptT = 0.2;
+    roadNear = null; const p = H.player;
+    if (!H.getCity() && !(J().ui)) { const sr = seraiNear(p.x, p.z, 30); if (sr) roadNear = sr; }
+    if (roadNear && !cvUI && !fading) { const c = CV(); const left = DAY - c.t; promptEl.innerHTML = `<b>E</b> &nbsp;Stay the night at ${roadNear.name}${left > GOLD + 15 ? ` <span style="opacity:.75">(${Math.round(left)} s of daylight left)</span>` : ''}`; promptEl.classList.add('show'); }
+    else promptEl.classList.remove('show');
+  }
+
+  // ---------------------------------------------------------------- panels
+  const btn = (a, label, arg, on, dis) => `<button data-cv="${a}"${arg !== undefined ? ` data-arg="${arg}"` : ''} class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}>${label}</button>`;
+  const head = (t, sub) => `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h3>${t}</h3><div class="cv-dim">${sub || ''}</div></div><button data-cv="close">✕</button></div>`;
+  function people() { return S().people(); }
+  function animalsN() { return S().packCount(); }
+  function foodNeed() { const r = camp && camp.st.rations === 'half' ? 0.5 : camp && camp.st.rations === 'none' ? 0 : 1; return people() * r * J().seasonMul('food', J().terrainAt(camp ? camp.x : H.player.x, camp ? camp.z : H.player.z)); }
+  function fodderNeed() { return J().fodderUse() * J().seasonMul('fodder', J().terrainAt(camp.x, camp.z)); }
+  function warmth() {
+    const st = camp.st; let w = 0;
+    if (camp.type === 'serai') w += 3; else if (st.host) w += 2;
+    w += st.fire === 'full' ? 2 : st.fire === 'small' ? 1 : 0;
+    if (camp.type !== 'serai' && !st.host) w += st.tent ? 1 : 0;
+    if (st.cooked) w += 1; if (camp.spot.sheltered && camp.type === 'wild') w += 1;
+    return w;
+  }
+  function seraiFee() { return Math.ceil(people() * 2 + animalsN() * 1); }
+  function hostFee() { return camp.type === 'nomad' ? Math.max(4, Math.ceil(people() * 3)) : Math.max(2, Math.ceil(people() * 1.5)); }
+  function localPrice(k) { const cid = W.nearestCity(camp.x, camp.z).c.id; return +(ECON.supplyPrice(k, cid) * (camp.type === 'serai' ? 1.3 : 1.15)).toFixed(2); }
+  function coldLine() { const w = warmth(), d = camp.cold - w; return `Tonight will be <b>${COLD_NAMES[camp.cold]}</b>. Your warmth: <b>${w}</b> ${d >= 3 ? '<span class="cv-bad">(dangerously cold)</span>' : d >= 1 ? '<span class="cv-warn">(you will be chilled)</span>' : '<span class="cv-good">(enough)</span>'}.`; }
+  function render() {
+    if (!cvUI) return; const s = S(), st = camp ? camp.st : null; let h = '';
+    const C = cvUI;
+    if (C === 'animal') {
+      const kinds = S().packKinds(); const desc = Object.entries(kinds).map(([k, n]) => `${n} ${J().lcName(PACK[k].name)}${n > 1 ? 's' : ''}`).join(', ');
+      const fn = fodderNeed();
+      h = head('Your animals', desc) + `<div class="cv-st">${st.unloaded ? 'Unloaded' : '<span class="cv-warn">Still loaded: packs left on overnight gall the back</span>'} · ${st.graze ? 'turned loose to graze' : st.hobble ? 'hobbled for the night' : '<span class="cv-warn">not hobbled</span>'} · ${st.fed || st.graze || (camp.type === 'serai' && st.paid) ? 'fed' : '<span class="cv-warn">not fed</span>'}${CV().lame ? ' · <span class="cv-bad">lame</span>' + (st.tended ? ' (tended)' : '') : ''}</div>
+        <p class="cv-dim">Fodder: ${fmt(s.fodder)} (they need ${Math.round(fn * 10) / 10} tonight). ${camp.spot.grass ? 'There is grazing here: loose animals feed themselves, but they may stray in the night.' : 'Nothing much grows here to graze on.'}</p>
+        <div class="cv-acts">${btn('unload', st.unloaded ? 'Unloaded ✓' : 'Unload the packs', undefined, st.unloaded, st.unloaded)}
+        ${camp.type === 'serai' ? (st.paid ? '<span class="cv-dim" style="align-self:center">Stabled: the khan-keeper\'s boys bring fodder and water.</span>' : '<span class="cv-dim" style="align-self:center">Pay the khan-keeper and his boys will feed and water them.</span>') :
+        `${btn('hobble', 'Hobble them', undefined, st.hobble)}${btn('graze', 'Turn them loose to graze', undefined, st.graze, !camp.spot.grass)}${btn('feed', st.fed ? 'Fed ✓' : `Give fodder (${Math.round(fn * 10) / 10})`, undefined, st.fed, st.fed || st.graze || s.fodder < fn * 0.99)}`}
+        ${CV().lame ? btn('tend', st.tended ? 'Tended ✓' : 'Tend the lame leg (rise a little late)', undefined, st.tended, st.tended) : ''}</div>`;
+    } else if (C === 'fire') {
+      const comm = camp.communal; const wd = CV().wood;
+      h = head(comm ? 'The communal fire' : 'The fire pit', comm ? 'Travellers share the fire in the middle of the courtyard.' : `Firewood: ${wd} bundle${wd === 1 ? '' : 's'}`) + `<div class="cv-st">${coldLine()}</div>`;
+      if (comm) h += `<p>The fire is kept by the khan-keeper. You can cook on it.</p><div class="cv-acts">${btn('cook', st.cooked ? 'Supper cooked ✓' : 'Cook a hot supper', undefined, st.cooked, st.cooked || s.food < 0.5)}</div>`;
+      else h += `<p class="cv-dim">A full fire keeps you warm, cooks supper and keeps wolves off, but it can be seen for miles. A small fire screened by stones gives some warmth and is hard to see. ${camp.spot.wood ? 'There is wood to gather here.' : camp.spot.scrub ? 'Only scrub and thorn here: gathering gives a little.' : 'There is nothing to burn here: you need carried wood.'}</p>
+        <div class="cv-acts">${btn('gather', st.wood ? 'Gathered ✓' : 'Gather firewood', undefined, st.wood, st.wood || !camp.spot.scrub)}${btn('fire', 'Light a full fire', 'full', st.fire === 'full', st.fire === 'none' && wd < 1)}${btn('fire', 'Keep a small screened fire', 'small', st.fire === 'small', st.fire === 'none' && wd < 1)}${btn('fire', 'No fire', 'none', st.fire === 'none')}${btn('cook', st.cooked ? 'Supper cooked ✓' : 'Cook a hot supper', undefined, st.cooked, st.cooked || st.fire === 'none' || s.food < 0.5)}</div>`;
+    } else if (C === 'tent' || C === 'bed') {
+      h = head(C === 'bed' ? 'Your place in the arcade' : 'Your tent', C === 'bed' ? 'A raised platform under the arches, out of the wind.' : (st.tent ? 'Pitched.' : 'Still rolled up by the packs.')) + `<div class="cv-st">${coldLine()}</div>`;
+      h += `<div class="cv-acts">${C === 'tent' ? btn('pitch', st.tent ? 'Pitched ✓' : 'Pitch the tent', undefined, st.tent, st.tent) : ''}${btn('plan', 'Plan tomorrow\'s road (map)')}${btn('presleep', 'Sleep')}</div>`;
+    } else if (C === 'packs') {
+      const fn = foodNeed(); const t = J().terrainAt(camp.x, camp.z);
+      h = head('Packs and provisions', `${fmt(s.food)} food · ${fmt(s.water)} water · ${fmt(s.fodder)} fodder · ${CV().wood} firewood`) + `<p>Rations for ${people()} ${people() > 1 ? 'people' : 'person'} tonight:</p>
+        <div class="cv-acts">${btn('rations', `Full rations (${Math.round(people() * 10) / 10} food)`, 'normal', st.rations === 'normal')}${btn('rations', 'Half rations (slower to shake off a chill)', 'half', st.rations === 'half')}${btn('rations', 'Go without', 'none', st.rations === 'none')}</div>
+        <p class="cv-dim">${camp.spot.water ? 'There is water close by.' : t.arid ? 'This is dry country: you drink what you carry.' : 'Streams and wells are never far in green country.'}</p>
+        <div class="cv-acts">${camp.spot.water || camp.type === 'serai' ? btn('water', st.water ? 'Skins filled ✓' : 'Fill the waterskins', undefined, st.water, st.water) : ''}</div>`;
+      if (fn > s.food) h += `<p class="cv-bad">You do not have enough food for these rations.</p>`;
+    } else if (C === 'watch') {
+      const g = s.hires.guard, dog = s.up.dog;
+      h = head('The watch', 'Who stays awake?') + `<p class="cv-dim">A watch catches thieves, keeps strayed animals in sight and gives warning. Keeping the first watch yourself means a short night: you rise about ${WATCH_LATE} seconds of daylight late.</p>
+        <div class="cv-acts">${btn('watch', 'Everyone sleeps', 'none', st.watch === 'none')}${btn('watch', 'Keep the first watch yourself', 'self', st.watch === 'self')}${g ? btn('watch', 'Your guard keeps watch', 'guard', st.watch === 'guard') : ''}${dog ? btn('watch', 'The dog sleeps by the packs', 'dog', st.watch === 'dog') : ''}</div>`;
+    } else if (C === 'host') {
+      const fee = hostFee(), nomad = camp.type === 'nomad';
+      h = head(nomad ? 'The nomad elder' : 'The village headman', nomad ? 'A guest who brings a gift is under the camp\'s protection.' : 'Travellers are welcome, for a small consideration.') + `<div class="cv-st">${st.host ? (nomad ? 'You are a guest of the ordu tonight: a place in a felt tent, their dogs on watch.' : 'You sleep by the headman\'s hearth; the village dogs keep thieves off.') : (nomad ? `Offer a gift of ${fee} ${cur()} (silver, salt or cloth) to sleep in their tents.` : `For ${fee} ${cur()} you may sleep by the headman's hearth.`)}</div>
+        <div class="cv-acts">${btn('host', st.host ? 'Accepted ✓' : `Accept (${fee} ${cur()})`, undefined, st.host, st.host || s.coins < fee)}${btn('buy', `Buy 5 food (${fmt(localPrice('food') * 5)})`, 'food')}${animalsN() ? btn('buy', `Buy 5 fodder (${fmt(localPrice('fodder') * 5)})`, 'fodder') : ''}${btn('buy', 'Buy 2 firewood (2)', 'wood')}${btn('news', st.talked ? 'News heard ✓' : 'Ask for news of the road', undefined, st.talked, st.talked)}</div>`;
+    } else if (C === 'keeper') {
+      const fee = seraiFee();
+      h = head('The khan-keeper', camp.serai.name) + `<div class="cv-st">${st.paid ? 'Paid: a place in the arcade, fodder and water for your animals, the gate barred at night.' : `Lodging for ${people()} ${people() > 1 ? 'people' : 'person'} and ${animalsN()} animal${animalsN() === 1 ? '' : 's'}: <b>${fee} ${cur()}</b>, fodder and water included.`}</div>
+        <div class="cv-acts">${btn('pay', st.paid ? 'Paid ✓' : `Pay ${fee} ${cur()}`, undefined, st.paid, st.paid || s.coins < fee)}${btn('buy', `Buy 5 food (${fmt(localPrice('food') * 5)})`, 'food')}${animalsN() ? btn('buy', `Buy 5 fodder (${fmt(localPrice('fodder') * 5)})`, 'fodder') : ''}${btn('buy', 'Buy 2 firewood (2)', 'wood')}</div>
+        <p class="cv-dim">${camp.serai.blurb}</p>`;
+    } else if (C === 'merchants') {
+      h = head('Merchants at the fire', 'Caravans from both directions share the courtyard.') + `<p>${st.talked ? 'You have heard what they know tonight.' : 'Ask what they have seen on the road and in the markets.'}</p><div class="cv-acts">${btn('news', st.talked ? 'News heard ✓' : 'Swap news', undefined, st.talked, st.talked)}</div>${camp.newsHtml || ''}`;
+    } else if (C === 'well') {
+      h = head('The well', 'Cool water under a wooden frame.') + `<div class="cv-acts">${btn('water', st.water ? 'Skins filled ✓' : 'Fill the waterskins', undefined, st.water, st.water)}</div>`;
+    } else if (C === 'stars') {
+      h = head('The stars', 'You find the Pole Star and the turning sky.') + (camp.starsHtml || '');
+    } else if (C === 'presleep') {
+      const warn = preSleepWarnings();
+      h = head('Before you sleep', campTitle()) + `<div class="cv-st">${coldLine()}</div>${warn.length ? `<ul>${warn.map(w => `<li class="cv-warn">${w}</li>`).join('')}</ul>` : '<p class="cv-good">The camp is in order.</p>'}<div class="cv-acts">${btn('sleep', 'Sleep')}${btn('close', 'Not yet')}</div>`;
+    } else if (C === 'night') {
+      panel.classList.add('cv-night'); h = camp.nightHtml;
+    } else if (C === 'inn') { h = innNightHtml; panel.classList.add('cv-night'); }
+    panel.innerHTML = h;
+  }
+  function preSleepWarnings() {
+    const st = camp.st, s = S(), w = [];
+    if (camp.type === 'serai' && !st.paid) w.push('You have not paid the khan-keeper: you will sleep by the gate, and your animals go unfed.');
+    if (st.animal && !st.unloaded) w.push('Your animals are still loaded. A night under packs galls their backs.');
+    if (st.animal && camp.type !== 'serai' && !st.fed && !st.graze) w.push('Your animals have not been fed.');
+    if (st.animal && camp.type !== 'serai' && !st.hobble && !st.graze) w.push('Your animals are not hobbled: they may wander.');
+    if (s.food < foodNeed() - 0.01) w.push('There is not enough food for tonight\'s rations.');
+    if (camp.cold - warmth() >= 1) w.push(`It will be ${COLD_NAMES[camp.cold].toLowerCase()}, and you are not warm enough.`);
+    if (camp.type === 'wild' && !st.tent) w.push('The tent is not pitched: rain or wind would catch you in the open.');
+    if (camp.type !== 'serai' && !st.host && st.watch === 'none') w.push('Nobody is keeping watch.');
+    return w;
+  }
+
+  // ---------------------------------------------------------------- panel actions
+  function act(a, arg) {
+    const s = S(); const st = camp ? camp.st : null;
+    if (a === 'close') { if (cvUI === 'night') return; closePanel(); return; }
+    if (a === 'innSleep') { innSleep(); return; }
+    if (a === 'dawn') { breakCamp(); return; }
+    if (a === 'innDawn') { innDawn(); return; }
+    if (!camp) return;
+    if (a === 'unload') { st.unloaded = true; for (const f of camp.fol) if (f.t === 'a') { const body = f.obj.children[0]; f.packedGeo = f.packedGeo || body.geometry; body.geometry = H.lifeKit.animalBodyGeo(f.kind === 'horse' ? 'horse' : f.kind, false, 0); } camp.packs.scale.setScalar(1.35); emit('camp.unload'); }
+    else if (a === 'hobble') { st.hobble = true; st.graze = false; emit('camp.hobble'); }
+    else if (a === 'graze') { st.graze = true; st.hobble = false; st.fed = false; emit('camp.graze'); }
+    else if (a === 'feed') { const n = fodderNeed(); if (s.fodder >= n * 0.99) { s.fodder = Math.max(0, s.fodder - n); st.fed = true; emit('camp.feed'); } }
+    else if (a === 'tend') { st.tended = true; emit('camp.tend'); }
+    else if (a === 'gather') { const n = camp.spot.wood ? 2 : 1; CV().wood += n; st.wood = true; camp.group.add(camp.woodPile = buildWood(camp.fire.position.x + (camp.fr ? camp.fr.ux : 1) * 1.6, camp.fire.position.z + (camp.fr ? camp.fr.uz : 0) * 1.6, n)); emit('camp.gather', { n }); H.showToast('Firewood', camp.spot.wood ? 'You gather two bundles of dead wood.' : 'You scrape together a bundle of thorn and dung.', 'Camp'); }
+    else if (a === 'fire') {
+      if (arg === 'none') { if (st.fire !== 'none') emit('camp.fireOut'); st.fire = 'none'; camp.fire.userData.flame.visible = false; }
+      else { if (st.fire === 'none') { if (CV().wood < 1) return; CV().wood--; emit('camp.fireLit', { size: arg }); } st.fire = arg; camp.fire.userData.flame.visible = true; }
+    }
+    else if (a === 'cook') { st.cooked = true; emit('camp.cook'); }
+    else if (a === 'pitch') { st.tent = true; camp.tent.userData.tent.visible = true; camp.tent.userData.roll.visible = false; emit('camp.tentPitched'); }
+    else if (a === 'plan') { closePanel(); if (H.toggleMap) H.toggleMap(); return; }
+    else if (a === 'rations') { st.rations = arg; emit('camp.rations:' + arg); }
+    else if (a === 'water') { const cap = Math.max(0, (J().capacity() - J().load()) / SUPPLY_W.water); const add = Math.min(cap, 30); s.water += Math.floor(add); st.water = true; emit('camp.water'); }
+    else if (a === 'watch') { st.watch = arg; emit('camp.watch:' + arg); }
+    else if (a === 'host') { const fee = hostFee(); if (s.coins >= fee) { s.coins -= fee; st.host = true; emit('camp.hospitality:' + camp.type); } }
+    else if (a === 'pay') { const fee = seraiFee(); if (s.coins >= fee) { s.coins -= fee; st.paid = true; st.fed = true; emit('serai.pay', { fee }); } }
+    else if (a === 'buy') {
+      if (arg === 'wood') { if (s.coins >= 2) { s.coins -= 2; CV().wood += 2; } }
+      else { const pr = localPrice(arg) * 5; const space = (J().capacity() - J().load()) / SUPPLY_W[arg]; if (s.coins >= pr && space >= 5) { s.coins -= pr; s[arg] += 5; } else if (space < 5) H.showToast('No room', 'Your animals cannot carry any more.', 'Camp'); }
+    }
+    else if (a === 'news') { st.talked = true; camp.newsHtml = hearNews(camp.type === 'serai' ? 2 : 1); emit('camp.news'); }
+    else if (a === 'presleep') { openPanel('presleep'); return; }
+    else if (a === 'sleep') { sleep(); return; }
+    J().hud(); render();
+  }
+  // news: what a traveller says about prices elsewhere (heard, not seen: knowledge proper comes in Phase 3)
+  function hearNews(n) {
+    const s = S(); const here = W.nearestCity(camp.x, camp.z).c.id; const d = J().distFrom(here); const cand = Object.keys(d).filter(id => id !== here && d[id] > 0 && d[id] < 1400).sort(() => rnd() - .5).slice(0, n);
+    const out = [];
+    for (const cid of cand) {
+      let best = null; for (const g of GOODS) { if (g.special || g.quest) continue; const p = ECON.sellPrice(s, g.id, cid, s.day); const r = p / Math.max(1, g.base); if (!best || r > best.r) best = { g, p, r }; }
+      if (!best) continue; const p = Math.round(best.p * (0.85 + rnd() * 0.3));
+      const t = `A traveller from ${nm(cid)} says ${J().lcName(best.g.name)} sells there for about ${p} ${cur()}.`; out.push(t);
+      s.rumours = s.rumours || []; s.rumours.push(`<span class="mx-dim">${J().dateOf(s.day)}:</span> ${t}`);
+    }
+    return out.length ? `<ul>${out.map(t => `<li>${t}</li>`).join('')}</ul><p class="cv-dim">Kept in your journal. Hearsay: prices may have moved.</p>` : '<p>Nobody has anything worth telling tonight.</p>';
+  }
+  function compass(dx, dz) { const a = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(a / 45) % 8]; }
+  function readStars() {
+    const q = W.pathQuery(camp.x, camp.z); const out = [];
+    if (q.i >= 0) { const e = W.edges[W.P.E[q.i]]; const f = (q.i - e.start) / Math.max(1, e.n - 1);
+      for (const [id, frac] of [[e.a, f], [e.b, 1 - f]]) { const c = W.cityById[id]; const days = H.edgeDays(e, id) * frac; out.push(`<b>${nm(id)}</b> lies to the ${compass(c.x - camp.x, c.z - camp.z)}, about ${days < 0.6 ? 'half a day' : days < 1.3 ? 'a day' : Math.round(days) + ' days'} along this road.`); } }
+    const P = nearPass(camp.x, camp.z, 900); if (P) out.push(`A pass (${P.name || 'a high saddle'}) is ${compass(P.x - camp.x, P.z - camp.z)} of you.`);
+    CV().hints.stars = 1; emit('camp.stars');
+    return `<ul>${out.map(t => `<li>${t}</li>`).join('')}</ul><p class="cv-dim">On roads you know you cannot get lost. Off the road, star sightings will matter more (Phase 3: navigation).</p>`;
+  }
+
+  // ---------------------------------------------------------------- keys
+  { const o = H.keydown; H.keydown = (e) => {
+    if (!isJ()) return o ? o(e) : false;
+    if (cvUI) { if (e.code === 'Escape' || e.code === 'KeyE') { if (cvUI !== 'night' && cvUI !== 'inn') closePanel(); } return true; }
+    if (fading) return true;
+    if (camp) {
+      if (e.code === 'KeyE' && nearItem) { if (nearItem.id === 'stars') camp.starsHtml = readStars(); openPanel(nearItem.id); return true; }
+      if (e.code === 'KeyR') { routineCamp(); return true; }
+      if (e.code === 'KeyG') return true;
+      if (e.code === 'KeyJ' || e.code === 'KeyC' || e.code === 'KeyP') return o ? o(e) : false;
+      return o ? o(e) : false;
+    }
+    if (J().voy || J().ui) return o ? o(e) : false;
+    if (e.code === 'KeyE' && roadNear) { startCamp({ serai: roadNear }); return true; }
+    if (e.code === 'KeyG' && !H.getCity()) { startCamp({ forced: false }); return true; }
+    return o ? o(e) : false;
+  }; }
+
+  // ---------------------------------------------------------------- routine camp
+  function routineCamp() {
+    const st = camp.st, s = S(); const log = [];
+    if (camp.type === 'serai') { if (!st.paid && s.coins >= seraiFee()) { act('pay'); log.push(`paid ${seraiFee()} ${cur()} for lodging`); } }
+    if (camp.type !== 'serai' && !st.host && camp.type !== 'wild' && s.coins >= hostFee() + 10) { act('host'); log.push('accepted hospitality'); }
+    if (st.animal && !st.unloaded) { act('unload'); log.push('unloaded'); }
+    if (st.animal && camp.type !== 'serai' && !st.fed && !st.graze) { if (s.fodder >= fodderNeed()) { act('hobble'); act('feed'); log.push('hobbled and fed the animals'); } else if (camp.spot.grass) { act('graze'); log.push('turned the animals loose to graze'); } else { act('hobble'); log.push('hobbled the animals (no fodder!)'); } }
+    if (camp.type !== 'serai') {
+      if (!st.wood && camp.spot.scrub) { act('gather'); log.push('gathered wood'); }
+      if (st.fire === 'none' && CV().wood >= 1) { act('fire', 'full'); log.push('lit a fire'); }
+      if (!st.tent && !st.host) { act('pitch'); log.push('pitched the tent'); }
+    }
+    if (!st.cooked && st.fire !== 'none' && s.food >= 1) { act('cook'); log.push('cooked supper'); }
+    if ((camp.spot.water || camp.type === 'serai') && !st.water) act('water');
+    if (s.food < foodNeed()) st.rations = s.food >= foodNeed() / 2 ? 'half' : 'none';
+    emit('camp.routine');
+    sleep(log);
+  }
+
+  // ---------------------------------------------------------------- the night
+  function pickW(list) { let tot = 0; for (const [, w] of list) tot += Math.max(0, w); let r = rnd() * tot; for (const [k, w] of list) { r -= Math.max(0, w); if (r <= 0) return k; } return list[0][0]; }
+  async function sleep(routineLog) {
+    if (cvUI) closePanel();
+    const s = S(), st = camp.st, c = CV(), sp = camp.spot; const lines = []; let late = 0; const was = { lame: c.lame, chill: c.chill };
+    emit('camp.sleep', { type: camp.type });
+    await fade(true, 700);
+    // supper and fodder
+    const need = foodNeed(); const ate = { food: true, fodder: true };
+    if (st.rations === 'none') { ate.food = s.food <= 0.01 ? false : true; lines.push('<span class="cv-warn">You go to sleep hungry.</span>'); }
+    else if (s.food >= need - 0.01) { s.food = Math.max(0, s.food - need); lines.push(`Supper: ${st.rations === 'half' ? 'half rations' : 'full rations'}${st.cooked ? ', hot from the fire' : ', cold'}.`); }
+    else { s.food = 0; ate.food = false; lines.push('<span class="cv-bad">There is not enough food: your people go hungry.</span>'); }
+    if (camp.type === 'village' && st.host) lines.push('The headman\'s wife adds bread and curds to the meal.');
+    if (st.animal) { if (camp.type === 'serai') { ate.fodder = !!st.paid; if (!st.paid) lines.push('<span class="cv-warn">Unpaid, your animals got no fodder.</span>'); } else if (st.graze) { ate.fodder = true; } else if (st.fed) ate.fodder = true; else if (camp.type === 'nomad' && st.host) { ate.fodder = true; lines.push('The nomads turn your animals out with their herd.'); } else { ate.fodder = false; lines.push('<span class="cv-warn">Your animals go unfed.</span>'); } }
+    c.ate = ate;
+    // cold
+    const deficit = camp.cold - warmth(); let chill = 0;
+    if (deficit >= 3) { chill = 2; lines.push(`<span class="cv-bad">A ${COLD_NAMES[camp.cold].toLowerCase()} night. Nobody sleeps; fingers and toes go numb.</span> You are badly chilled (pace −30% tomorrow).`); }
+    else if (deficit >= 1) { chill = 1; lines.push(`<span class="cv-warn">A ${COLD_NAMES[camp.cold].toLowerCase()} night, and not warm enough.</span> You are chilled (pace −15% tomorrow).`); }
+    else if (camp.cold >= 2) lines.push(`A ${COLD_NAMES[camp.cold].toLowerCase()} night, but you keep warm.`);
+    if (chill && st.rations === 'half') chill = Math.min(2, chill + (rnd() < .5 ? 1 : 0));
+    // the night's event
+    const safe = camp.type === 'serai';
+    const fireSeen = st.fire === 'full' ? 0.4 : st.fire === 'small' ? 0.1 : 0;
+    const nearCity = W.cities.some(cc => Math.hypot(cc.x - camp.x, cc.z - camp.z) < cc.R + 300);
+    const hostMul = st.host ? 0.25 : 1; const se = seasonNow(); const t = sp.t || J().terrainAt(camp.x, camp.z); const mon = (() => { const m = J().monthOf(s.day); return m >= 5 && m <= 8 && t.lat < 27.5 && t.lon > 66; })();
+    const ev = safe ? pickW([['quiet', 3], ['tale', 1.5], ['snorer', 1]]) : pickW([
+      ['quiet', 2.6],
+      ['wolves', camp.type === 'wild' ? (0.4 + 0.9 * (sp.dens || 0) + (altBand(sp.h || 0) >= 1 ? 0.4 : 0) + (t.steppe ? 0.4 : 0)) : 0.1],
+      ['thief', (0.35 + (nearCity ? 0.4 : 0) + fireSeen - (sp.hidden ? 0.25 : 0)) * hostMul],
+      ['storm', (t.desert ? 0 : 0.35 + (se === 'winter' || se === 'spring' ? 0.3 : 0) + (mon ? 0.9 : 0)) * (sp.sheltered ? 0.5 : 1) * (st.host ? 0.3 : 1)],
+      ['sandstorm', t.desert ? 0.6 : 0],
+      ['stray', st.graze ? (camp.type === 'village' ? 0.7 : 1.3) : 0],
+      ['stranger', st.fire !== 'none' || st.host ? 0.7 : 0.15],
+    ]);
+    const watch = st.watch !== 'none' || st.host; const watchWho = st.host ? (camp.type === 'nomad' ? 'the nomads\' dogs' : 'the village dogs') : st.watch === 'self' ? 'you' : st.watch === 'guard' ? 'your guard' : 'your dog';
+    if (ev === 'quiet') lines.push(pickA(['A quiet night. Stars wheel over the camp.', 'The night passes quietly, but for the animals shifting at the line.', 'Nothing stirs but the wind.']));
+    else if (ev === 'tale') { lines.push('A merchant back from the east tells stories at the fire late into the night.'); const n = hearNews(1); lines.push(n.replace(/<p class="cv-dim">.*<\/p>/, '')); }
+    else if (ev === 'snorer') lines.push('A camel-driver in the next arch snores like a bellows. Still, the gate is barred and you are safe.');
+    else if (ev === 'wolves') {
+      if (st.fire === 'full') lines.push('Wolves howl in the hills, but none come near the firelight.');
+      else if (st.fire === 'small' && rnd() < .5) lines.push('Eyes shine at the edge of the embers; the wolves think better of it.');
+      else if (watch && st.hobble) lines.push(`Wolves creep in towards the animals; ${watchWho} raise${watchWho === 'you' ? '' : 's'} the alarm and they slink off.`);
+      else if (st.animal) { c.lame = 1; lines.push(`<span class="cv-bad">Wolves get in among the animals in the dark.</span> Your ${J().lcName(PACK[st.animal].name)} is bitten and goes lame (pace −15% until it heals).`); if (st.graze) late += STRAY_LATE; }
+      else lines.push('Wolves circle the camp all night; nobody sleeps much.');
+    }
+    else if (ev === 'thief') {
+      if (watch) lines.push(`A thief crawls towards the packs in the small hours; ${watchWho} ${watchWho === 'you' ? 'shout' : 'gives a shout'} and he runs off empty-handed.`);
+      else { const cargo = Object.keys(s.cargo).filter(g => !GOOD[g].quest && s.cargo[g] > 0); if (cargo.length && rnd() < .5) { const g = pickA(cargo); s.cargo[g]--; if (!s.cargo[g]) delete s.cargo[g]; lines.push(`<span class="cv-bad">A thief comes in the night.</span> In the morning a load of ${J().lcName(GOOD[g].name)} is gone.`); } else { const n = Math.min(s.coins, Math.max(3, Math.round(s.coins * 0.08))); s.coins -= n; lines.push(`<span class="cv-bad">A thief cuts your purse-string while you sleep:</span> ${n} ${cur()} gone.`); } }
+    }
+    else if (ev === 'storm') {
+      if (st.host) lines.push('Rain drums on the roof all night; you are dry inside.');
+      else if (st.tent) lines.push('A storm blows through; the tent holds and you stay dry.');
+      else { const lost = Math.round(s.food * 0.15); s.food -= lost; chill = Math.max(chill, 1); if (st.fire !== 'none') { st.fire = 'none'; } lines.push(`<span class="cv-bad">A storm catches you in the open.</span> The fire drowns, ${lost} food is soaked and spoiled, and you are chilled.`); }
+    }
+    else if (ev === 'sandstorm') {
+      if (st.tent && sp.sheltered) lines.push('Wind and sand hiss all night against the tent, but your hollow keeps the worst off.');
+      else if (st.tent) { const lost = Math.round(s.water * 0.15); s.water -= lost; lines.push(`A sandstorm in the night. The tent holds, but a waterskin left out is torn (${lost} water lost).`); }
+      else { const lost = Math.round(s.water * 0.3); s.water -= lost; late += 10; lines.push(`<span class="cv-bad">A sandstorm buries the camp.</span> You lose ${lost} water and spend the dawn digging out your packs.`); }
+    }
+    else if (ev === 'stray') {
+      if (st.watch === 'self' || st.watch === 'dog') lines.push('In the night your loose animals start to wander; you bring them back before they go far.');
+      else { late += STRAY_LATE; lines.push(`<span class="cv-warn">Your loose animals stray in the night.</span> You spend the first hour of daylight finding them (−${STRAY_LATE} s of daylight).`); }
+    }
+    else if (ev === 'stranger') { lines.push(camp.type === 'nomad' ? 'A herdsman sits by your fire and talks of the road ahead.' : 'A lone traveller asks to share your fire, and talks of the road behind him.'); const n = hearNews(1); lines.push(n.replace(/<p class="cv-dim">.*<\/p>/, '')); }
+    emit('camp.event:' + ev, { type: camp.type });
+    // the animals' backs, lameness
+    if (st.animal && !st.unloaded && !c.lame && rnd() < 0.4) { c.lame = 1; lines.push(`<span class="cv-warn">The packs left on overnight have galled your ${J().lcName(PACK[st.animal].name)}'s back.</span> It is lame (pace −15%).`); }
+    else if (was.lame && c.lame) { if (st.tended ? rnd() < (safe ? 1 : 0.75) : rnd() < (safe ? 0.5 : 0.25)) { c.lame = 0; lines.push('The lame animal is sound again.'); } else lines.push('The animal is still lame.'); }
+    if (st.tended) late += TEND_LATE;
+    if (st.watch === 'self') { late += WATCH_LATE; }
+    c.chill = chill; if (!chill && was.chill) lines.push('A warm night: the chill has gone.');
+    // the day turns
+    const before = s.day; const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true });
+    c.t = late; c.nights++; c.campPos = null;
+    const tomorrow = [];
+    if (late) tomorrow.push(`you rise late (−${late} s of daylight)`); if (c.lame) tomorrow.push('a lame animal (−15%)'); if (c.chill) tomorrow.push(c.chill >= 2 ? 'badly chilled (−30%)' : 'chilled (−15%)');
+    camp.nightHtml = `<h3>The night · ${campTitle()}</h3>${routineLog && routineLog.length ? `<p class="cv-dim">Routine camp: ${routineLog.join(', ')}.</p>` : ''}<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>
+      <div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. ${tomorrow.length ? 'Tomorrow: ' + tomorrow.join(', ') + '.' : 'You wake rested.'} <span class="cv-dim">The journey is saved.</span></div>
+      <div class="cv-acts">${btn('dawn', 'Break camp')}</div>`;
+    // save at camp: the dawn position is the camp
+    c.pos = { x: H.player.x, z: H.player.z, yaw: H.player.yaw };
+    J().save();
+    openPanel('night');
+  }
+  const pickA = a => a[Math.floor(rnd() * a.length)];
+  async function breakCamp() {
+    closePanel();
+    for (const f of camp.fol) { if (f.packedGeo) f.obj.children[0].geometry = f.packedGeo; f.campX = undefined; f.campZ = undefined; }
+    H.scene.remove(camp.group); const serai = camp.type === 'serai' ? camp.serai : null; camp = null; nearItem = null; promptEl.classList.remove('show');
+    if (serai) { const [gx, gz] = seraiLocal(serai, 0, serai.size / 2 + 4); H.player.x = gx; H.player.z = gz; H.player.yaw = serai.ry + Math.PI; H.player.y = W.walkHeight(gx, gz) + 1.7; }
+    J().resetTrailBehind();
+    emit('day.dawn:camp', { day: Math.floor(S().day) }); emit('camp.break');
+    await fade(false, 900);
+    H.showToast(`Day ${Math.floor(S().day) + 1}`, `Dawn. ${J().dateOf(S().day)}. You load the animals and take the road.`, 'The day');
+    J().hud();
+  }
+
+  // ---------------------------------------------------------------- the inn (cities)
+  let innNightHtml = '';
+  H.innHtml = (c) => {
+    if (!isJ()) return ''; const s = S(); const fee = innFee();
+    return `<div class="mx-note" style="margin:8px 0;padding:8px 10px;background:rgba(166,124,67,.12);border-left:3px solid #a67c43">A room for the night: <b>${fee} ${cur()}</b> (supper, and fodder for your animals). You leave at dawn with a full day ahead. <button data-act="cvInn" ${s.coins < fee ? 'disabled' : ''}>Take a room</button></div>`;
+  };
+  function innFee() { return Math.ceil(S().people() * 3 + S().packCount() * 1); }
+  H.extraAct = (a) => { if (a !== 'cvInn') return false; const fee = innFee(); if (S().coins < fee) return true; S().coins -= fee; J().closeUI(); innSleep(); return true; };
+  async function innSleep() {
+    const s = S(), c = CV(); emit('inn.sleep', { city: H.getCity() && H.getCity().id }); await fade(true, 700);
+    c.ate = { food: true, fodder: true }; const was = c.chill; c.chill = 0; if (c.lame && rnd() < 0.8) c.lame = 0;
+    J().passDaysOpt(Math.max(0.001, Math.floor(s.day) + 1 - s.day), { noFood: true }); c.t = 0; c.pos = null; J().save();
+    innNightHtml = `<h3>A night at the inn</h3><ul><li>A hot supper, a straw mattress and a door that locks.</li>${was ? '<li>The chill has gone.</li>' : ''}<li>Your animals are fed in the stable yard.</li></ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. You have a full day of light ahead. <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Go out into the morning')}</div>`;
+    sleepT = 0.75; openPanel('inn');
+  }
+  async function innDawn() { closePanel(); sleepT = null; await fade(false, 900); J().hud(); }
+
+  // ---------------------------------------------------------------- start, save, frame
+  { const o = H.onJourneyStart; H.onJourneyStart = (s, loaded) => {
+    if (o) o(s, loaded); W = H.W; buildDom(); const c = ensureCv(s); camp = null;
+    if (loaded && c.pos && !H.getCity()) { const p = H.player; p.x = c.pos.x; p.z = c.pos.z; p.yaw = c.pos.yaw || 0; if (H.buildNear) H.buildNear(600); if (H.updateChunks) H.updateChunks(); p.y = W.walkHeight(p.x, p.z) + 1.7; }
+    if (!loaded) c.t = 4;
+    setTimeout(() => { if (isJ() && !loaded) hint('start', 'Caravan 0.3: the day and the camp', 'You set out from Acre on foot with one pack mule. The sun is your clock: about 90 seconds of walking from dawn to dusk, and you must camp every night. Damascus is about a day east; Aleppo two more days north. Caravanserais stand along the road.'); }, 9000);
+  }; }
+  { const o = H.onCity; H.onCity = (c) => { if (isJ()) { CV().pos = null; } if (o) o(c); }; }
+  { const o = H.frame; H.frame = (dt, now) => {
+    if (o) o(dt, now);
+    if (!isJ()) { if (clockEl) clockEl.style.display = 'none'; return; }
+    if (!clockEl) buildDom(); clockEl.style.display = '';
+    if (J().voy) { updateClock(dt); return; }
+    updatePace(dt);
+    if (camp) campTick(dt); else if (sleepT === null && !fading) { clockTick(dt); roadTick(dt); }
+    updateClock(dt);
+  }; }
+  // a save made on the road remembers where you stood (cities use the last city, as before)
+  { const wrapSave = () => { const o = H.save; if (!o || o.cvWrapped) return; const f = () => { if (isJ() && !H.getCity()) { const c = CV(); c.pos = { x: camp ? camp.x : H.player.x, z: camp ? camp.z : H.player.z, yaw: H.player.yaw }; } o(); }; f.cvWrapped = true; H.save = f; };
+    const o = H.onJourneyStart; H.onJourneyStart = (s, l) => { o(s, l); wrapSave(); }; }
+
+  // ---------------------------------------------------------------- test hooks
+  window.__cv = {
+    get camp() { return camp; }, get serais() { return serais; }, startCamp: o => startCamp(o || {}), routine: () => routineCamp(), act: (a, g) => act(a, g), breakCamp: () => breakCamp(), sleep: () => sleep(),
+    setT: t => { CV().t = t; }, spotAt: (x, z) => spotAt(x, z), coldAt: (x, z) => coldAt(x, z), edgeDays: (a, b) => { const e = W.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a)); return H.edgeDays(e, b); }, get ui() { return cvUI; }, get pace() { return paceNow; }, items: () => camp && camp.items, openItem: id => { if (id === 'stars') camp.starsHtml = readStars(); openPanel(id); }, closePanel: () => closePanel(),
+  };
+})();

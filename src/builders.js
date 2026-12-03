@@ -489,7 +489,14 @@ const BLD = (() => {
     const cols = [];
     cols.push({ seg: [-s / 2, -s / 2, s / 2, -s / 2], r: 1 }, { seg: [-s / 2, -s / 2, -s / 2, s / 2], r: 1 }, { seg: [s / 2, -s / 2, s / 2, s / 2], r: 1 });
     cols.push({ seg: [-s / 2, s / 2, -2.5, s / 2], r: 1 }, { seg: [2.5, s / 2, s / 2, s / 2], r: 1 });
-    return { colliders: cols };
+    if (p.rooms) { // Caravan 0.3: an arcade of rooms (iwans) round the courtyard, a well in the middle and a raised platform for sleepers
+      const d = 3.2, ac = 0xc4ab82;
+      for (const side of [-1, 1]) { b.box(side * (s / 2 - d / 2 - .6), 0, -.5, d, .5, s - 3.2, 0xb79f78); b.box(side * (s / 2 - d - .55), 0, -.5, .5, h - .6, .5, ac); for (let k = -2; k <= 2; k++) b.cyl(side * (s / 2 - d - .6), 0, k * (s - 4) / 5, .32, .36, h - .9, ac, 6); b.box(side * (s / 2 - d / 2 - .6), h - .9, -.5, d + .4, .5, s - 2.4, ac); }
+      b.box(0, 0, -(s / 2 - d / 2 - .6), s - 2.4, .5, d, 0xb79f78); for (let k = -2; k <= 2; k++) b.cyl(k * (s - 4) / 5, 0, -(s / 2 - d - .6), .32, .36, h - .9, ac, 6); b.box(0, h - .9, -(s / 2 - d / 2 - .6), s - 2.4, .5, d + .4, ac);
+      b.cyl(0, 0, 0, 1.1, 1.2, .8, 0x9a8a70, 10); b.cyl(0, .8, 0, .9, .9, .05, 0x3a5a6a, 10); b.box(-.9, 0, 0, .12, 2, .12, C.woodD); b.box(.9, 0, 0, .12, 2, .12, C.woodD); b.box(0, 1.95, 0, 2, .12, .12, C.woodD);
+      cols.push({ c: [0, 0], r: 1.3 });
+    }
+    return { colliders: cols, fp: s / 2 + 1 };
   };
   LM.pagoda = (b, p) => {
     const one = (ox) => {

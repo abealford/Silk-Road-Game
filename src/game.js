@@ -1635,10 +1635,11 @@
   }
   function planRouteLandmarks() {
     const P = W.P;
-    for (const lm of LANDMARKS) {
+    const extra = HK.extraLandmarks ? HK.extraLandmarks() : []; // Caravan 0.3: caravanserais along the roads (with their road sample already chosen)
+    for (const lm of LANDMARKS.concat(extra)) {
       if (lm.city) continue;
-      const [tx, tz] = W.toWorld(lm.lon, lm.lat);
-      let bi = 0, bd = 1e18; for (let i = 0; i < P.n; i++) { const d = (P.X[i] - tx) ** 2 + (P.Z[i] - tz) ** 2; if (d < bd) { bd = d; bi = i; } }
+      const [tx, tz] = lm.pi !== undefined ? [P.X[lm.pi], P.Z[lm.pi]] : W.toWorld(lm.lon, lm.lat);
+      let bi = 0, bd = 1e18; if (lm.pi !== undefined) bi = lm.pi; else for (let i = 0; i < P.n; i++) { const d = (P.X[i] - tx) ** 2 + (P.Z[i] - tz) ** 2; if (d < bd) { bd = d; bi = i; } }
       const e = W.edges[P.E[bi]];
       // slide out of city zones
       const inCity = i => W.cities.some(c => Math.hypot(P.X[i] - c.x, P.Z[i] - c.z) < c.R + 34);
@@ -1656,7 +1657,7 @@
       } else if (res.none) {
         site = { x: P.X[i], z: P.Z[i], ry: 0, lm, res, label: true };
       } else {
-        let side = ((tx - P.X[i]) * -uz + (tz - P.Z[i]) * ux) >= 0 ? 1 : -1;
+        let side = ((tx - P.X[i]) * -uz + (tz - P.Z[i]) * ux) >= 0 ? 1 : -1; if (lm.side) side = lm.side;
         const isCliff = lm.type === 'caves' || lm.type === 'bamiyan';
         const off = isCliff ? 30 : fp + 8;
         for (let tries = 0; tries < 2; tries++) {
@@ -1666,7 +1667,7 @@
         }
       }
       site.kind = 'lm'; site.built = false; site.group = null; site.fp = fp;
-      sites.push(site);
+      sites.push(site); if (lm.type === 'caravanserai' && HK.onSerai) HK.onSerai(site, i);
       poiList.push({ x: site.x, z: site.z, r: Math.max(30, fp + 22), name: lm.name, blurb: lm.blurb });
       if (!res.none) addLocalColliders(res, site.x, site.z, site.ry);
       if (!res.none && !res.onRoad) W.addFlat(site.x, site.z, Math.min(fp * 0.85 + 2, 40), 14);
@@ -1767,6 +1768,7 @@
     const q = W.pathQuery(x, z);
     let ok = q.i >= 0 && q.d <= 21;
     if (!ok) { const nc = W.nearestCity(x, z); ok = nc.d <= nc.c.R + 3; }
+    if (!ok && HK.allowExtra && HK.allowExtra(x, z)) ok = true; // Caravan 0.3: caravanserai courtyards and the camp
     if (!ok) return false;
     if (HK.allowed && !HK.allowed(x, z)) return false;
     if (W.bridgeAt(x, z) > -1e8) return true;
@@ -2534,7 +2536,7 @@
     GFX.cloudCover = Math.min(1, 0.55 + ((wd.cover || 0.55) - 0.55) * wk);
   }
   GFX.update = (dt, now) => {
-    DN.t = (DN.t + dt / DN.len) % 1;
+    { const ct = HK.clockT ? HK.clockT() : null; DN.t = ct === null || ct === undefined ? (DN.t + dt / DN.len) % 1 : ct; } // Caravan 0.3: the journey's day clock drives the sun
     updateWeather(dt); applyLight(dt);
     if (GFX.lifeUpdate) GFX.lifeUpdate(dt, now);
     if (GFX.groundUpdate) GFX.groundUpdate(dt, now);
@@ -3026,9 +3028,11 @@
     // spinning wheels and mills, smoke from hearths
     plT -= dt; if (plT < 0) { plT = 1; activeEm = []; const cand = [];
       for (const s of builtFx) { if (!s.fx || Math.hypot(s.x - px, s.z - pz) > 420) continue; for (const e of s.fx.smoke) { const d = Math.hypot(e[0] - px, e[2] - pz); if (d < 330) cand.push([d, e]); } }
+      if (HK.extraSmoke) for (const e of HK.extraSmoke()) cand.push([0, e]); // Caravan 0.3: the campfire
       cand.sort((a, b) => a[0] - b[0]); activeEm = cand.slice(0, Math.round(22 + 36 * Q.life)).map(c => c[1]);
       // point lights to the nearest lamps
       if (plights.length) { const L = []; for (const s of builtFx) { if (!s.fx || !s.fx.lightsW || Math.hypot(s.x - px, s.z - pz) > 400) continue; for (const l of s.fx.lightsW) { const d = Math.hypot(l[0] - px, l[2] - pz); if (d < 90) L.push([d, l]); } }
+        if (HK.extraLights) for (const l of HK.extraLights()) L.push([-1, l]); // Caravan 0.3: the campfire comes first
         L.sort((a, b) => a[0] - b[0]); plights.forEach((pl, i) => { const l = L[i]; pl.userData.on = !!l; if (l) pl.position.set(l[1][0], l[1][1] + .3, l[1][2]); }); } }
     for (const pl of plights) pl.intensity = pl.userData.on ? 9 * DN.night * (0.88 + 0.12 * Math.sin(t * 9 + pl.position.x)) : 0;
     for (const s of builtFx) if (s.fx && s.fx.spin.length && Math.hypot(s.x - px, s.z - pz) < 600) for (const sp of s.fx.spin) sp.o.rotation[sp.axis] += sp.sp * dt;

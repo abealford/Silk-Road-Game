@@ -202,7 +202,7 @@
   `;
   const stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl);
   const root = document.createElement('div'); root.id = 'cc'; document.body.appendChild(root);
-  root.innerHTML = `<div class="cc-l"><div class="cc-title"><b>The Apprentice</b><span>Spring 1272 · Ser Matteo Corner's apprentice, about twenty years old</span></div><canvas id="cc-prev"></canvas><div class="cc-name"></div><div class="cc-sub">A young Venetian, apprenticed to Ser Matteo Corner, merchant of Venice and master of the Scuola di San Marco. You sail east with him to Acre.</div><div class="cc-badges"></div></div><div class="cc-r"><div class="cc-bd"></div><div class="cc-ft"></div></div>`;
+  root.innerHTML = `<div class="cc-l"><div class="cc-title"><b>The Apprentice</b><span>Summer 1272 · Ser Matteo Corner's apprentice, about twenty years old</span></div><canvas id="cc-prev"></canvas><div class="cc-name"></div><div class="cc-sub">A young Venetian, apprenticed to Ser Matteo Corner, merchant of Venice and master of the Scuola di San Marco. You sail east with him to Acre.</div><div class="cc-badges"></div></div><div class="cc-r"><div class="cc-bd"></div><div class="cc-ft"></div></div>`;
   let look = randomLook(), onPick = null, rr = null, rScene, rCam, fig = null, ban = null, spin = 0, dragX = null, raf = 0;
   function preview() {
     const cv = document.getElementById('cc-prev'); if (!window.THREE) return;
@@ -236,7 +236,7 @@
       <div class="row"><label>First name</label><input type="text" id="cc-first" maxlength="18" value="${(L.first || '').replace(/"/g, '')}"></div>
       <div class="row"><label>Family name</label><input type="text" id="cc-last" maxlength="18" value="${(L.last || '').replace(/"/g, '')}"></div>
       <div class="row"><label></label><button class="ar" style="width:auto;padding:0 12px" data-a="rname">Randomize the name</button></div>
-      <p class="note">You are about twenty, Venetian, and on your own account. (The story is being rebuilt; for now every journey is an open journey from Constantinople.)</p>
+      <p class="note">You are about twenty, Venetian, and on your own account. (The story is being rebuilt; for now every journey is an open journey from Acre, on foot with one pack mule.)</p>
       <h4>Dress and build</h4>${stepper('outfit', OUTFITS.map(o => o.name), 'Clothes')}${stepper('body', OPTS.body, 'Build')}
       <h4>Face</h4>${sw('skin', SKIN, 'Skin')}${stepper('face', OPTS.face, 'Face')}${stepper('hair', OPTS.hair, 'Hair')}${sw('hairC', HAIRC, 'Hair colour')}
       ${stepper('facial', OPTS.facial, 'Facial hair')}${stepper('head', OPTS.head, 'Headwear')}${stepper('scar', OPTS.scar, 'Scar')}
@@ -245,7 +245,7 @@
       <h4>Your colours</h4>${sw('banner', BANNERS.map(b => b[1]), 'Banner and cloak')}
       `;
     bd.scrollTop = sc;
-    root.querySelector('.cc-ft').innerHTML = `<button data-a="back">Back</button><button data-a="rall">Randomize all</button><button id="cc-go" data-a="open" title="No story yet: start in Constantinople with everything open">Begin the journey</button>`;
+    root.querySelector('.cc-ft').innerHTML = `<button data-a="back">Back</button><button data-a="rall">Randomize all</button><button id="cc-go" data-a="open" title="No story yet: start in Acre with everything open">Begin the journey</button>`;
     const fi = document.getElementById('cc-first'), la = document.getElementById('cc-last');
     fi.oninput = () => { look.first = fi.value.trim(); root.querySelector('.cc-name').textContent = `${look.first} ${look.last}`; badges(); };
     la.oninput = () => { look.last = la.value.trim(); root.querySelector('.cc-name').textContent = `${look.first} ${look.last}`; badges(); };
