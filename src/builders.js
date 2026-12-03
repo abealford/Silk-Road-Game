@@ -480,24 +480,35 @@ const BLD = (() => {
     return { r: r * 1.25 + .5 };
   };
   LM.caravanserai = (b, p) => {
-    const s = p.size || 14, h = 4.6, wc = 0xd2bb92;
+    if (p.style === 'yam') return yamStation(b, p);
+    const s = p.size || 14, h = 4.6, wc = p.style === 'chinese' ? 0xb99a6e : p.style === 'tibet' ? 0xa8a090 : 0xd2bb92;
     b.box(0, 0, -s / 2, s, h, 1.3, wc); b.box(-s / 2, 0, 0, 1.3, h, s, wc); b.box(s / 2, 0, 0, 1.3, h, s, wc);
     b.box(-s / 4 - 1.5, 0, s / 2, s / 2 - 3, h, 1.3, wc); b.box(s / 4 + 1.5, 0, s / 2, s / 2 - 3, h, 1.3, wc);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cyl(sx * s / 2, 0, sz * s / 2, 1.1, 1.2, 5.4, wc, 8);
     for (let k = -1; k <= 1; k += 2) for (const side of [-1, 1]) b.cyl(side * s / 2, 0, k * s / 4, .7, .7, 4.8, wc, 8);
-    b.box(0, 0, s / 2 + .3, 6, 7.5, 2, 0xcfb58b); b.box(0, 0, s / 2 + 1.32, 2.6, 5, .1, C.dark); b.box(0, 6.3, s / 2 + 1.32, 5, .6, .1, 0xa8885e);
+    b.box(0, 0, s / 2 + .3, 6, 7.5, 2, p.style === 'chinese' ? 0xa8885e : p.style === 'tibet' ? 0x9a9284 : 0xcfb58b); b.box(0, 0, s / 2 + 1.32, 2.6, 5, .1, C.dark); b.box(0, 6.3, s / 2 + 1.32, 5, .6, .1, 0xa8885e);
+    if (p.style === 'chinese') { b.hip(0, 7.5, s / 2 + .3, 7.4, 2.2, 3.4, 0x4a4e56); for (const sx of [-1, 1]) b.box(sx * 1.9, 0, s / 2 + 1.6, .5, 5, .5, 0x9a2a1e); }
+    if (p.style === 'tibet') { const fl = [0x2a5aa8, 0xf0f0e8, 0xc0302a, 0x3a8a3a, 0xe0b020]; for (let k = 0; k < 10; k++) b.box(-4.5 + k, 7.2 - Math.sin(k / 9 * Math.PI) * .6, s / 2 + .4, .55, .5, .04, fl[k % 5]); b.cyl(-5, 0, s / 2 + .4, .05, .05, 7.5, 0x6a4a2a, 4); b.cyl(5, 0, s / 2 + .4, .05, .05, 7.5, 0x6a4a2a, 4); }
     const cols = [];
     cols.push({ seg: [-s / 2, -s / 2, s / 2, -s / 2], r: 1 }, { seg: [-s / 2, -s / 2, -s / 2, s / 2], r: 1 }, { seg: [s / 2, -s / 2, s / 2, s / 2], r: 1 });
     cols.push({ seg: [-s / 2, s / 2, -2.5, s / 2], r: 1 }, { seg: [2.5, s / 2, s / 2, s / 2], r: 1 });
     if (p.rooms) { // Caravan 0.3: an arcade of rooms (iwans) round the courtyard, a well in the middle and a raised platform for sleepers
-      const d = 3.2, ac = 0xc4ab82;
-      for (const side of [-1, 1]) { b.box(side * (s / 2 - d / 2 - .6), 0, -.5, d, .5, s - 3.2, 0xb79f78); b.box(side * (s / 2 - d - .55), 0, -.5, .5, h - .6, .5, ac); for (let k = -2; k <= 2; k++) b.cyl(side * (s / 2 - d - .6), 0, k * (s - 4) / 5, .32, .36, h - .9, ac, 6); b.box(side * (s / 2 - d / 2 - .6), h - .9, -.5, d + .4, .5, s - 2.4, ac); }
-      b.box(0, 0, -(s / 2 - d / 2 - .6), s - 2.4, .5, d, 0xb79f78); for (let k = -2; k <= 2; k++) b.cyl(k * (s - 4) / 5, 0, -(s / 2 - d - .6), .32, .36, h - .9, ac, 6); b.box(0, h - .9, -(s / 2 - d / 2 - .6), s - 2.4, .5, d + .4, ac);
+      const d = 3.2, ac = p.style === 'chinese' ? 0x8a3a26 : p.style === 'tibet' ? 0x8a8070 : 0xc4ab82, roof = p.style === 'chinese' ? 0x4a4e56 : ac;
+      for (const side of [-1, 1]) { b.box(side * (s / 2 - d / 2 - .6), 0, -.5, d, .5, s - 3.2, 0xb79f78); b.box(side * (s / 2 - d - .55), 0, -.5, .5, h - .6, .5, ac); for (let k = -2; k <= 2; k++) b.cyl(side * (s / 2 - d - .6), 0, k * (s - 4) / 5, .32, .36, h - .9, ac, 6); b.box(side * (s / 2 - d / 2 - .6), h - .9, -.5, d + .4, .5, s - 2.4, roof); if (p.style === 'chinese') b.gable(side * (s / 2 - d / 2 - .6), h - .4, -.5, d + .9, 1.3, s - 2, roof); }
+      b.box(0, 0, -(s / 2 - d / 2 - .6), s - 2.4, .5, d, 0xb79f78); for (let k = -2; k <= 2; k++) b.cyl(k * (s - 4) / 5, 0, -(s / 2 - d - .6), .32, .36, h - .9, ac, 6); b.box(0, h - .9, -(s / 2 - d / 2 - .6), s - 2.4, .5, d + .4, roof); if (p.style === 'chinese') b.gable(0, h - .4, -(s / 2 - d / 2 - .6), s - 1.6, 1.3, d + .9, roof, Math.PI / 2);
       b.cyl(0, 0, 0, 1.1, 1.2, .8, 0x9a8a70, 10); b.cyl(0, .8, 0, .9, .9, .05, 0x3a5a6a, 10); b.box(-.9, 0, 0, .12, 2, .12, C.woodD); b.box(.9, 0, 0, .12, 2, .12, C.woodD); b.box(0, 1.95, 0, 2, .12, .12, C.woodD);
       cols.push({ c: [0, 0], r: 1.3 });
     }
     return { colliders: cols, fp: s / 2 + 1 };
   };
+  // Caravan 0.3b: a Mongol yam (post) station: no walls, a fence, felt tents and a horse line
+  function yamStation(b, p) {
+    const s = p.size || 20, cols = [];
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < .3) continue; const x = Math.cos(a) * s / 2, z = Math.sin(a) * s / 2; b.cyl(x, 0, z, .08, .1, 1.3, C.woodD, 4); const a2 = (k + 1) / 28 * Math.PI * 2; b.box((x + Math.cos(a2) * s / 2) / 2, 1.05, (z + Math.sin(a2) * s / 2) / 2, .08, .08, s * Math.PI / 28 + .1, C.woodD, -a2 + Math.PI / 2 - Math.PI / 28); }
+    for (const [x, z, r] of [[-5.5, -6.5, 2.1], [0, -7.4, 1.9], [5.5, -6.5, 2.1]]) { yurt(b, x, z, r, null); cols.push({ c: [x, z], r: r + .2 }); }
+    b.cyl(7.2, 0, 3, .1, .12, 6, C.woodD, 5); b.box(7.2, 5.4, 3.5, .05, .9, 1.1, 0xc0302a);
+    return { colliders: cols, fp: s / 2 + 1 };
+  }
   LM.pagoda = (b, p) => {
     const one = (ox) => {
       const sides = p.sides || 8, w = p.w || 4, tiers = p.tiers || 7; const big = p.big ? 1.25 : 1;

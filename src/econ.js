@@ -140,7 +140,8 @@ const UPGRADES = {
 const PAIZA = { name:'Silver paiza', cost:1500, rep:30, blurb:'A silver tablet of safe-conduct from the Khan. Halves tolls and deters bandits in Mongol lands, and opens the post stations of the yam.' };
 
 // supplies: units are rations / feeds / skins, 10 per load
-const SUPPLY = { food:{ name:'Food', w:.1, base:1 }, fodder:{ name:'Fodder', w:.1, base:.6 }, water:{ name:'Water', w:.1, base:.15 } };
+// Caravan 0.3b: real units. A ration is one person's food for a day (~1 kg); a feed is one animal's barley and straw for a day (~4 kg); a waterskin (~5 l) is one person's water for a day in dry country. 1 load ~ 10 kg.
+const SUPPLY = { food:{ name:'Rations', unit:'ration', w:.1, base:1 }, fodder:{ name:'Feed', unit:'feed', w:.4, base:1.2 }, water:{ name:'Waterskins', unit:'waterskin', w:.5, base:.25 } };
 const ARID = ['sand', 'gobi', 'flaming', 'mesopotamia', 'iran'];
 
 // ---------- price engine ----------
@@ -529,7 +530,7 @@ function supplyDays(s) {
 }
 
 // space taken by one unit of each supply (food was halved in v10)
-const SUPPLY_W = { food: 0.05, water: 0.1, fodder: 0.05 };
+const SUPPLY_W = { food: 0.1, water: 0.5, fodder: 0.4 }; // Caravan 0.3b: loads per ration, waterskin and feed
 
 // ============================================================
 //  v17: FACTIONS — merchant houses with their own standing, ranks and goods

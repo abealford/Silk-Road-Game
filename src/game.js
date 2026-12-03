@@ -1565,6 +1565,7 @@
       b.setSurf(null); const tg = B.treeGeo(v.lat < 33.5 && v.lat > 0 && (cul === 'arab' || cul === 'persian') ? 'palm' : treeT);
       for (let t = 0, k = 0; t < 60 && k < 3 + v.n / 2; t++) { const a = rng() * 6.28, rr = rng() * (v.r + 3); const x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!occ.circle(x, z, 1.3, 0, true)) continue; occ.circle(x, z, 1, 2); const s = .65 + rng() * .3; for (let q = 0; q < tg.pos.length; q += 3) { b.pos.push(x + tg.pos[q] * s, tg.pos[q + 1] * s - .1, z + tg.pos[q + 2] * s); b.col.push(tg.col[q], tg.col[q + 1], tg.col[q + 2]); } k++; }
     }
+    if (v.walk && first) for (const hh of vh) addCollider({ x: v.x + hh[0], z: v.z + hh[1], r: Math.min(hh[2], hh[3]) / 2 + 0.35 }); // Caravan 0.3b: roadside villages can be walked into
     v.collidersDone = true;
     if (b.empty) return g;
     const m = new THREE.Mesh(b.geometry(), bldMat); m.castShadow = true; m.receiveShadow = true; m.userData.detail = 820; g.add(m);
@@ -2308,7 +2309,7 @@
   document.querySelectorAll('#pm-look button').forEach(b => { b.onclick = () => GFX.setLook(b.dataset.look); b.classList.toggle('on', b.dataset.look === LOOK); });
   { const sync = () => document.querySelectorAll('#pm-surf button').forEach(b => b.classList.toggle('on', (b.dataset.surf === '1') === SURF.state.on));
     document.querySelectorAll('#pm-surf button').forEach(b => { b.onclick = () => { SURF.set(b.dataset.surf === '1'); try { localStorage.setItem('silkroad_surf', b.dataset.surf); } catch (e) { } sync(); }; }); sync(); }
-  Object.assign(HK, { scene, camera, renderer, player, keys, sites, W, B, objMat, vegMat, addCollider, resolveCollisions, showToast, showBanner, renderCross, updateTarget, tryLock,
+  Object.assign(HK, { scene, camera, renderer, player, keys, sites, poiList, W, B, objMat, vegMat, addCollider, resolveCollisions, showToast, showBanner, renderCross, updateTarget, tryLock,
     placeAtCity: id => { placeAtCity(id); currentCity = null; hudTimer = 0; for (const s of sites) if (Math.hypot(s.x - player.x, s.z - player.z) < 500 && !s.built) { if (s.gen) s.gen = null; buildSiteSync(s); } updateChunks(player.x, player.z, 0, 480); player.y = W.walkHeight(player.x, player.z) + EYE; },
     getCity: () => currentCity, getSelected: () => selected, clearSelected: () => { selected = null; player.auto = false; updateTarget(); }, visited, lin, CULTURE_GROUND, colliderRemove: c => { for (const a of colHash.values()) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } },
     setPauseWanted: v => { pauseWanted = v; }, isMapOpen: () => mapOpen, toggleMap, openPause, setQuality, setTime: v => GFX.setTime(v), getTime: () => GFX.getTime(), updateChunks: () => updateChunks(player.x, player.z, 0, 480), buildNear: r => { for (const s of sites) if (Math.hypot(s.x - player.x, s.z - player.z) < (r || 500) && !s.built) { if (s.gen) s.gen = null; buildSiteSync(s); } } });

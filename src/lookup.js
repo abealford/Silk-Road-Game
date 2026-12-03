@@ -78,7 +78,7 @@
     if (typeof MARKET !== 'undefined' && MARKETS[MARKET.of(id)]) { const mk = MARKETS[MARKET.of(id)], k = MARKET.kind(id); const makes = MARKET.makes(id).slice(0, 5).map(g => `<span class="${MARKET.rarClass(g)}">${GOOD[g].name}</span>`).join(', ');
       h += `<div class="lr"><b>${mk.name}</b> market · ${MARKET.kindName[k].toLowerCase()} (${MARKET.slotsText[k]})${MARKET.isHub(id) ? ' · market capital' : ''}${MARKET.isSpecialty(id) ? ' · specialty town' : ''}</div>${makes ? `<div class="lr"><b>Makes:</b> ${makes}</div>` : ''}`; }
     if (from && from !== id) { let km = null; try { km = s && H.J ? H.J.distFrom(from)[id] : H.W.shortest(from, id, e => e.km).dist; } catch (e) { }
-      if (km != null && isFinite(km)) h += `<div class="lr"><b>From ${short(H.W.cityById[from])}:</b> ${fmt(km * 0.621)} mi by road${s && H.J ? `, about ${Math.ceil(km / H.J.speedKm())} days at your speed` : ''}</div>`; }
+      if (km != null && isFinite(km)) h += `<div class="lr"><b>From ${short(H.W.cityById[from])}:</b> ${fmt(km * 0.621)} mi by road${s && H.J ? `, about ${Math.max(1, Math.ceil(km / (H.kmPerDay ? H.kmPerDay() : H.J.speedKm())))} days at your pace` : ''}</div>`; }
     else if (from === id) h += `<div class="lr ld">You are here.</div>`;
     if (s) { const q = H.questPins ? H.questPins().filter(q => q.city === id) : []; for (const x of q) h += `<div class="lr"><span style="color:${x.color}">⚑</span> ${x.text}</div>`; h += `<div class="lr ld">${s.visited.includes(id) ? 'You have been here.' : 'You have not been here yet.'}</div>`; }
     return h;

@@ -5,7 +5,7 @@
 (() => {
   const H = window.HOOKS; const $ = id => document.getElementById(id);
   const SAVE_KEY = 'silkroad_caravan_v1'; // Caravan 0.1: a new save slot; Classic (v1–v22.3) saves stay under silkroad_journey_v1 and are not loaded
-  const SAVE_V = 4; // Caravan 0.2: the world is 2x wider, so saved positions from 0.1 (v3) no longer fit
+  const SAVE_V = 5; // Caravan 0.3b: supplies are counted in new units (rations, feeds, waterskins); was 4 (Caravan 0.2: the 2x world)
   let MODE = 'free', S = null, W, B, KMU = 0.6;
   let ui = null; // currently open panel name
   GOOD.tables = { id: 'tables', name: 'Astronomical tables', unit: 'crate', w: 1, base: 0, special: true, quest: true, blurb: 'A crate of tables from the observatory at Maragheh, to be delivered to the scholars of Samarkand.' };
@@ -59,7 +59,7 @@
   function draftCount(s = S) { return (s.veh.cart || 0) + 2 * (s.veh.wagon || 0); }
   function animalCount(s = S) { return s.packCount() + draftCount(s) + (s.mount !== 'foot' ? 1 : 0); }
   function fodderUse(s = S) { let f = s.mount !== 'foot' ? MOUNTS[s.mount].fodder : 0; for (const k in s.pack) f += PACK[k].fodder * s.pack[k]; for (const k in s.veh) f += VEHICLES[k].fodder * s.veh[k]; for (const g in s.cargo) if (GOOD[g] && GOOD[g].fodder) f += GOOD[g].fodder * s.cargo[g]; return f; }
-  function waterUse(s = S) { let w = s.people(); if (s.mount !== 'foot') w += MOUNTS[s.mount].water; for (const k in s.pack) w += PACK[k].water * s.pack[k]; for (const k in s.veh) w += VEHICLES[k].water * s.veh[k]; return w * 0.5; }
+  function waterUse(s = S) { let a = 0; if (s.mount !== 'foot') a += MOUNTS[s.mount].water; for (const k in s.pack) a += PACK[k].water * s.pack[k]; for (const k in s.veh) a += VEHICLES[k].water * s.veh[k]; return s.people() + a * 2; } // Caravan 0.3b: waterskins a day in dry country
   function wages(s = S) { let w = 0; for (const k in s.hires) w += HIRES[k].wage * s.hires[k]; if (s.speed && s.speed.master) w += SPEED_UPS.master.wage; return w; }
   function strength(s = S) {
     let st = 2 + (s.arms.weapon ? ARMS[s.arms.weapon].str : 0) + (s.arms.armour ? ARMS[s.arms.armour].str : 0);
@@ -119,13 +119,13 @@
 
   // ---------------- HUD ----------------
   let hudT = 0;
-  function bar(label, units, days, warn) { const cls = days < 3 ? 'bad' : days < warn ? 'warn' : ''; return `<span class="mx-s ${cls}" title="${label}: ${fmt(units)} units, enough for ${days >= 999 ? 'ever' : fmt(days) + ' days'}">${label} <b>${fmt(units)}</b> <i>(${days >= 999 ? '∞' : fmt(Math.floor(days))}d)</i></span>`; }
+  function bar(label, units, days, warn, unit) { const cls = days < 2 ? 'bad' : days < warn ? 'warn' : ''; const u = unit || 'units'; return `<span class="mx-s ${cls}" title="${label}: ${fmt(units)} ${u}${Math.round(units) === 1 ? '' : 's'}, enough for ${days >= 999 ? 'ever' : fmt(Math.floor(days)) + ' days'}">${label} <b>${days >= 999 ? '∞' : days < 1 ? '&lt;1' : fmt(Math.floor(days))}d</b> <i>${fmt(units)}</i></span>`; } // Caravan 0.3b: days first, the count after
   function tripHtml() { // v14: distance and days left to the city at the end of the road you're on
     const q = W.pathQuery(H.player.x, H.player.z); if (q.i < 0 || q.d > 40) return '';
     const e = W.edges[W.P.E[q.i]]; if (!e) return ''; const f = (q.i - e.start) / Math.max(1, e.n - 1);
     let toB = e.b !== S.lastCity; if (e.a !== S.lastCity && e.b !== S.lastCity) { const hd = H.player.yaw; const dx = W.P.X[Math.min(e.start + e.n - 1, q.i + 3)] - W.P.X[q.i], dz = W.P.Z[Math.min(e.start + e.n - 1, q.i + 3)] - W.P.Z[q.i]; toB = (-Math.sin(hd) * dx - Math.cos(hd) * dz) > 0; }
     const km = e.km * (toB ? 1 - f : f); const to = W.cityById[toB ? e.b : e.a]; const days = H.edgeDays ? H.edgeDays(e, to.id) * (toB ? 1 - f : f) : km / speedKm();
-    return `<div class="mx-row">→ <b>${to.name.replace(/ \(.*\)/, '')}</b> ${fmt(mi(km))} mi · <b>${days < 1 ? 'under a day' : fmt(Math.ceil(days)) + (Math.ceil(days) === 1 ? ' day' : ' days')}</b> left</div>`;
+    return `<div class="mx-row">→ <b>${to.name.replace(/ \(.*\)/, '')}</b> ${fmt(mi(km))} mi · ${H.whenText ? H.whenText(days) : `<b>${Math.ceil(days)} days</b>`}</div>`;
   }
   function updateHud(force) {
     if (MODE !== 'journey' || !S) return;
@@ -135,7 +135,7 @@
     hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· day ${fmt(Math.floor(S.day) + 1)}</i></div>
       <div class="mx-row">${coinsHtml(S.coins)} ${CURRENCY} <span class="mx-rep" title="Reputation">★ ${Math.round(S.rep)}</span>${S.paiza ? '<span class="mx-paiza" title="Silver paiza">PAIZA</span>' : ''}${facBadge()}</div>
       <div class="mx-row">Cargo <b>${fmt1(load())}</b> / ${capacity()} loads${load() > capacity() ? ' <span class="bad">overloaded</span>' : ''}</div>
-      <div class="mx-row">${bar('Food', S.food, fd, 8)} ${unl('water') ? bar('Water', S.water, wa, 6) : ''} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 8) : ''}</div>${c ? '' : tripHtml()}
+      <div class="mx-row">${bar('Food', S.food, fd, 4, 'ration')} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 4, 'feed') : ''} ${unl('water') && (H.dryAhead ? H.dryAhead() : true) ? bar('Water', S.water, wa, 3, 'waterskin') : ''}</div>${c ? '' : tripHtml()}
       ${c && followers.length ? `<div class="mx-row mx-dim">Your caravan waits at the caravanserai by the gate.</div>` : ''}
       <div class="mx-row mx-dim">${H.paceText ? H.paceText() : `Speed ${mi(speedKm())} mi/day`} · strength ${strength()} · ${S.people()} ${S.people() > 1 ? 'people' : 'person'}${animalCount() ? ', ' + animalCount() + ' animals' : ''}</div>
       ${(S.contracts || []).length ? `<div class="mx-row">Contracts: ${S.contracts.map(k => `${lcName(GOOD[k.g].name)} → ${W.cityById[k.to].name.replace(/ \(.*\)/, '')} <i class="mx-dim">(${Math.max(0, Math.ceil(k.due - S.day))}d)</i>`).join(', ')}</div>` : ''}
@@ -262,7 +262,7 @@
     const N = roadNeeds(c, g); const days = N.days;
     const needF = N.food, needW = N.water, needO = N.fodder;
     const ok = (have, need) => have >= need ? 'ok' : have >= need * .75 ? 'warn' : 'bad';
-    let h = `${fmt(mi(g.km))} mi ${g.dir} · <b>${Math.ceil(days)} days</b>`;
+    let h = `${fmt(mi(g.km))} mi ${g.dir} · ${H.whenText ? H.whenText(days, true) : `<b>${Math.ceil(days)} days</b>`}`;
     h += ` · <span class="mx-${ok(S.food, needF)}">food ${fmt(S.food)}/${fmt(needF)}</span>`;
     if (needW > 1) h += ` · <span class="mx-${ok(S.water, needW)}">water ${fmt(S.water)}/${fmt(needW)}</span>`;
     if (needO > 1) h += ` · <span class="mx-${ok(S.fodder, needO)}">fodder ${fmt(S.fodder)}/${fmt(needO)}</span>`;
@@ -421,7 +421,7 @@
   function supplyCap(k) { return S[k] + freeSupplySpace(k); }
   function roadNeeds(c, g) {
     const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]);
-    const days = g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)); const D = days * 1.1;
+    const days = H.edgeDays ? H.edgeDays(e, g.other) : g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)); const D = H.nightsFor ? H.nightsFor(days) + 1 : days * 1.1; // Caravan 0.3b: a meal for every night on the road, plus one spare
     return { days, t, food: Math.ceil(D * S.people() * seasonMul('food', t)), water: Math.ceil(D * waterUse() * aridFrac(e) * seasonMul('water', t)), fodder: Math.ceil(D * fodderUse() * seasonMul('fodder', t)) };
   }
   function roadDays(c, g) { const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]); return { days: H.edgeDays ? H.edgeDays(e, g.other) : g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)), arid: aridFrac(e) * seasonMul('water', t), closed: passClosed(e) }; }
@@ -441,12 +441,12 @@
   }
   function renderRestock(c) {
     const cc = W.cityById[c.id]; const maxD = 30;
-    let h = `<div class="mx-ct">Restock for the road</div><table class="mx-tb wide"><tr><th>Road</th><th>Days</th><th>Needs</th><th>Cost</th><th></th></tr>`;
+    let h = `<div class="mx-ct">Restock for the road</div><table class="mx-tb wide"><tr><th>Road</th><th>On the road</th><th>Needs</th><th>Cost</th><th></th></tr>`;
     for (const g of cc.gates) { const N = roadNeeds(cc, g); const days = N.days, arid = W.edges[g.edge] ? aridFrac(W.edges[g.edge]) : 0; const need = { food: N.food, water: N.water, fodder: N.fodder }; const { buy, cost, short } = restockCost(c, need);
        const have = buy.food + buy.water + buy.fodder === 0;
-      h += `<tr><td><b>${W.cityById[g.other].name}</b><br><span class="mx-dim">${fmt(mi(g.km))} mi ${g.dir}${arid > .3 ? ' · dry country' : ''}</span></td><td>${Math.ceil(days)}${passClosed(W.edges[g.edge]) ? '<br><span class="mx-bad">snowed in</span>' : ''}${short ? '<br><span class="mx-bad">not enough room</span>' : ''}</td><td>food ${need.food}${need.water ? ` · water ${need.water}` : ''}${need.fodder ? ` · fodder ${need.fodder}` : ''}</td><td>${have ? '<span class="mx-ok">ready</span>' : fmt(cost)}</td><td>${have ? '' : `<button data-act="restock" data-gate="${g.other}" ${S.coins < 1 ? 'disabled' : ''}>Restock</button>`}</td></tr>`; }
+      h += `<tr><td><b>${W.cityById[g.other].name}</b><br><span class="mx-dim">${fmt(mi(g.km))} mi ${g.dir}${arid > .3 ? ' · dry country' : ''}</span></td><td>${H.whenText ? H.whenText(days, true) : Math.ceil(days)}${passClosed(W.edges[g.edge]) ? '<br><span class="mx-bad">snowed in</span>' : ''}${short ? '<br><span class="mx-bad">not enough room</span>' : ''}</td><td>${need.food} ration${need.food === 1 ? '' : 's'}${need.fodder ? ` · ${need.fodder} feed` : ''}${need.water ? ` · ${need.water} waterskin${need.water === 1 ? '' : 's'}` : ''}</td><td>${have ? '<span class="mx-ok">ready</span>' : fmt(cost)}</td><td>${have ? '' : `<button data-act="restock" data-gate="${g.other}" ${S.coins < 1 ? 'disabled' : ''}>Restock</button>`}</td></tr>`; }
     const full = restockCost(c, restockNeeds(maxD, 1)); const fn = restockNeeds(maxD, 1);
-    h += `<tr><td><b>Stock for ${maxD} days</b><br><span class="mx-dim">including water for dry country</span>${full.short ? '<br><span class="mx-bad">not enough room</span>' : ''}</td><td>${maxD}</td><td>food ${fn.food}${fn.fodder ? ` · fodder ${fn.fodder}` : ''} · water ${fn.water}</td><td>${fmt(full.cost)}</td><td><button data-act="restock" data-days="${maxD}" data-arid="1">Stock up</button></td></tr></table>`;
+    h += `<tr><td><b>Stock for ${maxD} days</b><br><span class="mx-dim">including water for dry country</span>${full.short ? '<br><span class="mx-bad">not enough room</span>' : ''}</td><td>${maxD} days</td><td>${fn.food} rations${fn.fodder ? ` · ${fn.fodder} feed` : ''} · ${fn.water} waterskins</td><td>${fmt(full.cost)}</td><td><button data-act="restock" data-days="${maxD}" data-arid="1">Stock up</button></td></tr></table>`;
     const a = S.autoRestock || 'off';
     h += `<div class="mx-qty">Restock automatically when you arrive in a city: ${[['off', 'Off'], ['longest', 'For the longest road'], ['full', 'For 30 days']].map(([v, n]) => `<button data-act="autorestock" data-v="${v}" class="${a === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     return h + '<div class="mx-note">Each road\'s needs include a 10% margin and the season\'s extra food, water and fodder, the same figures shown at the crossroads. Press <b>R</b> in any city to open this panel.</div>';
@@ -472,7 +472,7 @@
       // pay must beat buying the same goods here and selling them there yourself
       const selfProfit = n * Math.max(0, ECON.sellPrice(S, g, best.o.id, S.day) - ECON.buyPrice(S, g, c.id, S.day));
       const reward = Math.round(Math.max(30, selfProfit * 1.4 + n * ECON.mid(g, c.id, S.day) * 0.15 + hp * 18 + km * 0.02));
-      const days = Math.ceil(km / 15) + 8; const id = `${c.id}-${period}-${i}`;
+      const days = Math.ceil(km / (H.kmPerDay ? H.kmPerDay() : 15)) + 4; const id = `${c.id}-${period}-${i}`; // Caravan 0.3b: deadlines at the caravan's real pace
       if (S.takenC && S.takenC[id]) continue;
       out.push({ id, g, n, to: best.o.id, from: c.id, km: Math.round(km), hops: hp, reward, days, selfProfit: Math.round(selfProfit), client: CLIENTS[c.culture] || 'a local merchant' });
     }
@@ -494,10 +494,10 @@
     for (const k of ['food', 'water', 'fodder'].filter(k => k !== 'water' || unl('water'))) {
       if (k === 'fodder' && !fodderUse()) { h += `<tr><td><b>Fodder</b></td><td colspan="4" class="mx-dim">You have no animals to feed.</td></tr>`; continue; }
       const p = ECON.supplyPrice(k, c.id);
-      h += `<tr><td><b>${SUPPLY[k].name}</b><br><span class="mx-dim">${Math.round(1 / SUPPLY_W[k])} per load${k === 'water' ? ' · only used in dry country' : ''}</span></td><td>${p.toFixed(2)}</td><td>${fmt(S[k])}</td><td>${fmt(S[k] / use[k])} days</td><td><button data-act="supply" data-k="${k}" data-n="1">+1</button> ${[10, 30, 60].map(d => `<button data-act="supply" data-k="${k}" data-d="${d}">+${d}d</button>`).join(' ')} <button data-act="sellsupply" data-k="${k}" ${S[k] < 1 ? 'disabled' : ''}>Sell 10</button></td></tr>`;
+      h += `<tr><td><b>${SUPPLY[k].name}</b><br><span class="mx-dim">${SUPPLY[k].unit}s · ${fmt1(1 / SUPPLY_W[k])} per load${k === 'water' ? ' · only drunk in dry country' : ''}</span></td><td>${p.toFixed(2)}</td><td>${fmt(S[k])}</td><td>${k === 'water' && !S[k] ? '—' : S[k] / use[k] < 1 ? 'under a day' : fmt(Math.floor(S[k] / use[k])) + ' days'}${k === 'water' ? '<br><span class="mx-dim">in dry country</span>' : ''}</td><td><button data-act="supply" data-k="${k}" data-n="1">+1</button> ${[10, 30, 60].map(d => `<button data-act="supply" data-k="${k}" data-d="${d}">+${d}d</button>`).join(' ')} <button data-act="sellsupply" data-k="${k}" ${S[k] < 1 ? 'disabled' : ''}>Sell 10</button></td></tr>`;
     }
     h += '</table>';
-    return h + renderRestock(c) + '<div class="mx-note">Each person eats one ration a day. Animals eat fodder. In deserts and dry plateaus everyone drinks water; camels drink very little. Supplies take cargo space: 20 rations or bundles of fodder, or 10 waterskins, make one load.</div>';
+    return h + renderRestock(c) + '<div class="mx-note">A <b>ration</b> is one person\'s food for a day (about 1 kg of bread, dried fruit and cheese); you eat at camp. A <b>feed</b> is one animal\'s barley and straw for a day (about 4 kg); grazing saves it. A <b>waterskin</b> holds about 5 litres, one person\'s water for a day; in green country you drink from streams and wells, so you only carry water into dry country, where animals drink too (a mule about 2 skins a day, a camel half a skin). A load is about 10 kg: 10 rations, 2.5 feeds or 2 waterskins.</div>';
   }
   function avail(kind, c) {
     const cul = c.culture; const north = c.lat > 35.5;
@@ -519,7 +519,7 @@
         h += row(`${p.name} <span class="mx-dim">× ${S.pack[k] || 0}</span>`, `+${p.cap} loads · fodder ${p.fodder}/day, water ${p.water}/day${terr[k] ? ' · ' + terr[k] : ''}`, fmt(p.cost), `${avail(k, c) ? `<button data-act="pack" data-k="${k}" ${S.coins < p.cost ? 'disabled' : ''}>Buy</button>` : ''} <button data-act="sellpack" data-k="${k}" ${!S.pack[k] ? 'disabled' : ''}>Sell (${fmt(p.cost * .5)})</button>`); }
     } else if (tab === 'speed') {
       const tier = ECON.tierOf(c); const sp = S.speed;
-      h += `<tr><th colspan="3">Caravan speed: ${mi(speedKm())} mi/day (base ${BASE_SPEED} + ${Math.round(speedBonus(S) * 100)}%). Faster caravans need fewer days, and less food and water, on every road.</th></tr>`;
+      h += `<tr><th colspan="3">Caravan pace: ${Math.round(speedKm() / BASE_SPEED * 100)}% of a laden caravan on foot (upgrades +${Math.round(speedBonus(S) * 100)}%). Faster caravans spend fewer nights on every road, and eat less on the way.</th></tr>`;
       for (const k in SPEED_UPS) { const u = SPEED_UPS[k]; if (u.hidden && sp.breed !== k) continue;
         const here = (!u.cities || u.cities.includes(c.id)) && (!u.minTier || tier >= u.minTier) && (!u.cultures || u.cultures.includes(c.culture));
         const owned = u.slot ? sp.breed === k : sp[k];
@@ -555,7 +555,7 @@
     for (const k in S.pack) if (S.pack[k]) h += `<tr><td>${PACK[k].name}</td><td>× ${S.pack[k]}</td></tr>`;
     for (const k in S.veh) if (S.veh[k]) h += `<tr><td>${VEHICLES[k].name}</td><td>× ${S.veh[k]}</td></tr>`;
     if (S.up.dog) h += `<tr><td>Tibetan mastiff</td><td>× ${S.up.dog}</td></tr>`;
-    h += `</table><div class="mx-ct">Stats</div><table class="mx-tb"><tr><td>Speed</td><td>${mi(speedKm())} mi/day${Object.keys(S.speed).length ? '<br><span class="mx-dim">' + Object.entries(S.speed).map(([k, v]) => SPEED_UPS[k === 'breed' ? v : k].name).join(', ') + '</span>' : ''}</td></tr><tr><td>Strength</td><td>${strength()}</td></tr><tr><td>Reputation</td><td>${Math.round(S.rep)} / 100</td></tr><tr><td>Wages</td><td>${fmt1(wages())} per day</td></tr><tr><td>Net worth</td><td>${fmt(netWorth())} ${CURRENCY}</td></tr><tr><td>Trading profit</td><td>${fmt(S.profit || 0)} ${CURRENCY}</td></tr></table></div>`;
+    h += `</table><div class="mx-ct">Stats</div><table class="mx-tb"><tr><td>Pace</td><td>${Math.round(speedKm() / BASE_SPEED * 100)}%${Object.keys(S.speed).length ? '<br><span class="mx-dim">' + Object.entries(S.speed).map(([k, v]) => SPEED_UPS[k === 'breed' ? v : k].name).join(', ') + '</span>' : ''}</td></tr><tr><td>Strength</td><td>${strength()}</td></tr><tr><td>Reputation</td><td>${Math.round(S.rep)} / 100</td></tr><tr><td>Wages</td><td>${fmt1(wages())} per day</td></tr><tr><td>Net worth</td><td>${fmt(netWorth())} ${CURRENCY}</td></tr><tr><td>Trading profit</td><td>${fmt(S.profit || 0)} ${CURRENCY}</td></tr></table></div>`;
     h += '<div><div class="mx-ct">Cargo</div><table class="mx-tb">';
     const ks = Object.keys(S.cargo).filter(g => S.cargo[g] > 0); if (!ks.length) h += '<tr><td class="mx-dim">Nothing but your own bedroll.</td></tr>';
     for (const g of ks) h += `<tr><td>${GOOD[g].name}</td><td>${S.cargo[g]} ${GOOD[g].unit}${S.cargo[g] === 1 ? '' : 's'}</td><td>${fmt1(GOOD[g].w * S.cargo[g])} loads</td></tr>`;
@@ -1288,7 +1288,7 @@
     for (const id of stops) { const c = W.cityById[id]; const [px, py] = P(c.lon, c.lat); const end = id === from || id === to;
       gx.fillStyle = id === from ? '#1e5a8a' : id === to ? '#a8301e' : '#5a3e28'; gx.beginPath(); gx.arc(px, py, end ? 5 : 3, 0, 7); gx.fill(); gx.strokeStyle = '#fff'; gx.lineWidth = 1.5; gx.stroke();
       if (end || stops.length <= 7) { const nm = c.name.replace(/ \(.*\)/, ''); gx.lineWidth = 3; gx.strokeStyle = '#f4e8cc'; gx.strokeText(nm, px, py - 8); gx.fillStyle = end ? '#2e1e10' : '#5a3e28'; gx.fillText(nm, px, py - 8); } }
-    const days = Math.ceil(rt.dist / speedKm());
+    const days = H.edgeDays ? (() => { let d = 0, cc = from; for (const ei of rt.edges) { const e = W.edges[ei]; const nx = e.a === cc ? e.b : e.a; d += H.edgeDays(e, nx); cc = nx; } return Math.max(1, Math.ceil(d)); })() : Math.ceil(rt.dist / speedKm()); // Caravan 0.3b
     pmap.querySelector('.pm-t').innerHTML = `<b>${A.name.replace(/ \(.*\)/, '')} → ${Bc.name.replace(/ \(.*\)/, '')}</b>: ${fmt(mi(rt.dist))} mi by road through ${stops.length - 2} ${stops.length - 2 === 1 ? 'city' : 'cities'}, about ${days} days at your speed. <span style="color:#1e5a8a">●</span> start <span style="color:#a8301e">●</span> destination`;
     pmap.style.display = 'block'; pmap.style.left = Math.min(innerWidth - 420, x + 18) + 'px'; pmap.style.top = Math.max(8, Math.min(innerHeight - 270, y - 120)) + 'px';
   }
@@ -1314,7 +1314,7 @@
     if (type === 'commission') { const want = GOODS.filter(g => !g.special && 'cur'.includes(g.rar || 'c') && g.m !== MARKET.of(c.id) && !ECON.offers(c.id).includes(g.id)); const g = want[Math.floor(r() * want.length)]; const n = Math.max(1, Math.round((1 + r() * 1.5) / g.w)); const pay = Math.round(n * ECON.mid(g.id, c.id, S.day) * 1.7);
       return { id, type, g: g.id, n, pay, days: 120, title: 'The governor\'s commission', text: `The governor's steward wants ${n} ${g.unit}${n > 1 ? 's' : ''} of ${lcName(g.name)} within 120 days and will pay ${fmt(pay)} ${CURRENCY}, about 70% over the market price.` }; }
     if (type === 'book') { const cands = W.cities.filter(o => hops[o.id] >= 2 && hops[o.id] <= 5 && !o.holy); const to = cands[Math.floor(r() * cands.length)]; const pay = Math.round(40 + dist[to.id] * 0.06 + r() * 30);
-      return { id, type, to: to.id, pay, days: Math.ceil(dist[to.id] / 15) + 15, title: 'A scholar\'s book', text: `A scholar asks you to carry a precious manuscript to a colleague in ${to.name} (${fmt(mi(dist[to.id]))} mi). It weighs almost nothing. Reward ${fmt(pay)} ${CURRENCY} and reputation.` }; }
+      return { id, type, to: to.id, pay, days: Math.ceil(dist[to.id] / (H.kmPerDay ? H.kmPerDay() : 15)) + 6, title: 'A scholar\'s book', text: `A scholar asks you to carry a precious manuscript to a colleague in ${to.name} (${fmt(mi(dist[to.id]))} mi). It weighs almost nothing. Reward ${fmt(pay)} ${CURRENCY} and reputation.` }; }
     const L = lm[Math.floor(r() * lm.length)]; const fee = 15 + Math.floor(r() * 25);
     return { id, type: 'guide', L: L.name, fee, days: 2 + Math.floor(r() * 3), title: `A guide to ${L.name}`, text: `A local guide offers to take you to see ${L.name}. ${L.blurb} Fee ${fee} ${CURRENCY}, ${2 + Math.floor(r() * 3)} days.` };
   }
@@ -1400,7 +1400,7 @@
   // ---------------- new games and chapter saves ----------------
   function campInitState(cid, o) {
     if (!o || o.mode !== 'story') { const st = newState(cid); if (o && o.hero) st.hero = o.hero;
-      if (st.hero || cid === 'venetian') Object.assign(st, { lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre'), pack: { mule: 1 }, food: 12, water: 6, fodder: 8 }); // Caravan 0.3: Chapter 1's road starts in Acre, on foot with one pack mule
+      if (st.hero || cid === 'venetian') Object.assign(st, { lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre'), pack: { mule: 1 }, food: 10, water: 2, fodder: 6 }); // Caravan 0.3: Chapter 1's road starts in Acre, on foot with one pack mule
       return st; }
     if (o.chapter) { try { const all = JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); const j = all[o.chapter]; if (j) { const s = JSON.parse(j); s.camp.fresh = true; return s; } } catch (e) { } }
     const st = newState('venetian');
@@ -1633,7 +1633,7 @@
     const dests = [...SCUOLA_CITIES].filter(id => id !== c.id && dist[id] < 2600 && hops[id] >= 2); const goods = ECON.offers(c.id).filter(g => !GOOD[g].special && 'cur'.includes(GOOD[g].rar || 'c')); if (!dests.length || !goods.length) return [];
     const out = [];
     for (let i = 0; i < 2; i++) { const to = dests[Math.floor(r() * dests.length)]; const g = goods[Math.floor(r() * goods.length)]; const G = GOOD[g]; const km = dist[to]; const id = `sc-${c.id}-${period}-${i}`; if (S.takenC && S.takenC[id]) continue; if (out.some(k => k.to === to)) continue;
-      const n = Math.max(1, Math.round((1 + r()) / G.w)); out.push({ id, g, n, to, from: c.id, km: Math.round(km), hops: hops[to], reward: Math.round(Math.max(60, 45 + km * 0.1 + n * ECON.mid(g, c.id, S.day) * 0.2)), days: Math.ceil(km / 15) + 15, selfProfit: 0, client: 'the Scuola di San Marco', fac: 'venice' }); }
+      const n = Math.max(1, Math.round((1 + r()) / G.w)); out.push({ id, g, n, to, from: c.id, km: Math.round(km), hops: hops[to], reward: Math.round(Math.max(60, 45 + km * 0.1 + n * ECON.mid(g, c.id, S.day) * 0.2)), days: Math.ceil(km / (H.kmPerDay ? H.kmPerDay() : 15)) + 6, selfProfit: 0, client: 'the Scuola di San Marco', fac: 'venice' }); }
     return out;
   }
   function scuolaNews() {
@@ -1694,7 +1694,7 @@
     for (let i = 0; i < 2; i++) { const to = dests[Math.floor(r() * dests.length)]; const g = goods[Math.floor(r() * goods.length)]; const G = GOOD[g]; const km = dist[to];
       const n = Math.max(1, Math.round((1 + r()) / G.w)); const id = `f-${f}-${c.id}-${period}-${i}`; if (S.takenC && S.takenC[id]) continue; if (out.some(k => k.to === to && k.g === g)) continue;
       const reward = Math.round(Math.max(60, 40 + km * 0.09 + n * ECON.mid(g, c.id, S.day) * 0.2) * bonus);
-      out.push({ id, g, n, to, from: c.id, km: Math.round(km), hops: hops[to], reward, days: Math.ceil(km / 15) + 15, selfProfit: 0, client: F.client, fac: f }); }
+      out.push({ id, g, n, to, from: c.id, km: Math.round(km), hops: hops[to], reward, days: Math.ceil(km / (H.kmPerDay ? H.kmPerDay() : 15)) + 6, selfProfit: 0, client: F.client, fac: f }); }
     return out;
   }
   // ---------------- the house panel (a tab in the Merchants' Guild) ----------------

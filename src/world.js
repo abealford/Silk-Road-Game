@@ -804,6 +804,9 @@ const WORLD = (() => {
     }
     W.flats.push(f); return f;
   };
+  // Caravan 0.3b: roadside villages (walkable) and clear zones (caravanserai courtyards: no grass or trees)
+  W.addVillage = function (v) { W.villages.push(v); vilHash.add(v.x, v.z, v); W.addFlat(v.x, v.z, v.r, 18, v); return v; };
+  W.addClear = function (x, z, r, culture) { vilHash.add(x, z, { x, z, r, n: 0, type: 'clear', culture }); };
   function nearestVillage(x, z) {
     const cx = Math.floor(x / 96), cz = Math.floor(z / 96); let best = null, bd = 1e18;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const arr = vilHash.get(cx + a, cz + b); if (!arr) continue; for (const v of arr) { const d = (v.x - x) ** 2 + (v.z - z) ** 2; if (d < bd) { bd = d; best = v; } } }
