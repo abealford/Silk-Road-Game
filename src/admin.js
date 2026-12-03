@@ -49,6 +49,7 @@
   #adm-dbg { position:fixed; right:12px; bottom:240px; z-index:25; display:none; min-width:230px; padding:6px 9px; background:rgba(20,14,8,.78); color:#f3e7cc; font:12px/1.45 ui-monospace, Menlo, Consolas, monospace; border:1px solid #8a6a3a; border-radius:3px; pointer-events:none; white-space:pre; }
   body.admin #adm-dbg.show { display:block; }
   #pm-admin.on { background:#7a1f12 !important; color:#fff3dc !important; }
+  .modebtn.adm-only { display:none !important; } body.admin .modebtn.adm-only { display:block !important; }
   #title-admin { margin-top:10px; font:13px Georgia, serif; opacity:.8; cursor:pointer; user-select:none; text-align:center; } #title-admin input { vertical-align:middle; }
   `;
   { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -99,7 +100,7 @@
     const tog = (k, label, note) => `<div class="row"><label>${label}</label><button class="b ${F[k] ? 'on' : ''}" data-a="flag" data-k="${k}">${F[k] ? 'On' : 'Off'}</button>${note ? `<span class="note">${note}</span>` : ''}</div>`;
     const needJ = '<p class="note">These tools work in the Journey. Start or continue a journey to use them.</p>';
     if (tab === 'general') {
-      h += '<h4>Switches</h4>' + tog('noEvents', 'Skip world events', 'No random road events (bandits, wolves, chains). Wars and market news still run.')
+      h += '<h4>Switches</h4>' + tog('noEvents', 'Skip world events', 'No random road events (bandits, wolves, chains). Market news still runs.')
         + tog('infSupplies', 'Never run out', 'Food, water and fodder never drop below 10 days.') + tog('noclip', 'Walk anywhere', 'Leave the roads and walk through walls, water and mountains.') + tog('overlay', 'Debug overlay', 'Frame rate, draw calls, position, realm and market.');
       h += `<div class="row"><label>Walking speed</label>${[1, 3, 10, 30].map(v => `<button class="b ${F.walk === v ? 'on' : ''}" data-a="walk" data-v="${v}">${v}×</button>`).join('')}<span class="note">Days on the road pass with the distance, so they speed up too.</span></div>`;
       h += '<h4>Teleport</h4><p class="note">Open the map (M) and click any city: the card has an <b>Admin: travel</b> button. Or jump straight to one here:</p>';
@@ -131,7 +132,7 @@
       }
     }
     else if (tab === 'story') {
-      if (!jr) h += needJ; else if (!s.camp) h += '<p class="note">This is an open journey, with no story. Start the story from the title screen (The Journey, then Begin the story) to use these tools.</p>'; else {
+      if (!jr) h += needJ; else if (!s.camp) h += '<p class="note">This is an open journey. The old story is switched off in Caravan 0.1 while the five-chapter chase is rebuilt (Phase 6).</p>'; else {
         const a = s.camp.act; const AN = J().ACT_NAMES; const R = ['', 'I', 'II', 'III', 'IV'];
         h += `<h4>Chapters</h4><p>Now in <b>${a <= 4 ? 'Chapter ' + R[a] + ': ' + AN[a] : 'free play: the story is complete'}</b>, day ${fmt(s.day)}.</p><div class="row">${[1, 2, 3, 4].map(n => `<button class="b" data-a="skipto" data-n="${n}">Jump to Chapter ${R[n]}</button>`).join('')}<button class="b" data-a="skipto" data-n="5">Jump to the end (free play)</button></div><p class="note">A jump fills in what the earlier chapters would have given you (silver, the ring, the letter, the loan, Bahram's answer) and takes you to the chapter's city.</p>`;
         h += `<h4>Scenes and fights</h4><div class="row"><button class="b" data-a="scene" data-s="opening">The opening galley</button><button class="b" data-a="scene" data-s="ambush">The ambush on the Aleppo road</button><button class="b" data-a="scene" data-s="fightA">Fight A: the riders at dawn</button><button class="b" data-a="scene" data-s="fightB">Fight B: the Compagna's house</button></div><p class="note">The fights jump the story to just before them: Chapter I after Damascus, or Chapter IV in Delhi with the ransom paid.</p>`;
@@ -145,8 +146,7 @@
     }
     else if (tab === 'world') {
       if (!jr) h += needJ; else {
-        h += `<h4>Time</h4><p>Day ${fmt(s.day)}: ${J().dateOf(s.day)} · ${J().seasonNow()}</p><div class="row">${[1, 3, 10, 30, 90, 365].map(n => `<button class="b" data-a="days" data-n="${n}">+${n} day${n > 1 ? 's' : ''}</button>`).join('')}<span class="note">Time passes as if you had waited: supplies are eaten, wars and market news move on, and stock refreshes after 3 days.</span></div>`;
-        const ws = J().wars(); h += `<h4>Wars</h4><table><tr><th>War</th><th>Dates</th><th></th></tr>${ws.map(w => { const D = J().warDef(w.id) || {}; const on = s.day >= w.start && s.day < w.end; return `<tr><td>${on ? '<b>' + esc(D.name || w.id) + '</b> (now)' : esc(D.name || w.id)}</td><td>day ${fmt(w.start)} to ${fmt(w.end)}</td><td><button class="b" data-a="war" data-id="${w.id}" data-on="1">Start now</button><button class="b" data-a="war" data-id="${w.id}" data-on="0">End now</button></td></tr>`; }).join('')}</table>`;
+        h += `<h4>Time</h4><p>Day ${fmt(s.day)}: ${J().dateOf(s.day)} · ${J().seasonNow()}</p><div class="row">${[1, 3, 10, 30, 90, 365].map(n => `<button class="b" data-a="days" data-n="${n}">+${n} day${n > 1 ? 's' : ''}</button>`).join('')}<span class="note">Time passes as if you had waited: supplies are eaten, market news moves on, and stock refreshes after 3 days.</span></div>`;
         const c = H.getCity(); const cid = J().nearestCityId();
         h += `<h4>Markets</h4><div class="row"><button class="b" data-a="mktev">Start a market event somewhere</button><button class="b" data-a="reroll">Reroll the merchant's stock in ${cityName(cid)}</button><button class="b" data-a="forcer" data-r="e">Add an epic good here</button><button class="b" data-a="forcer" data-r="l">Add a legendary good here</button></div>${c ? '' : '<p class="note">Stock tools act on the nearest city.</p>'}`;
         const st = s.stock && s.stock[cid]; if (st && st.offers) h += `<p class="note">${cityName(cid)} sells now: ${st.offers.map(g => GOOD[g] ? `<span class="${GOOD[g].rar ? 'rar-' + GOOD[g].rar : ''}">${esc(GOOD[g].name)}</span>` : g).join(', ')}.</p>`;
@@ -168,7 +168,11 @@
         h += `<div class="row"><textarea id="adm-load" rows="3" style="width:100%" placeholder="Paste a save here…"></textarea></div><div class="row"><button class="b red" data-a="loadsave">Load the pasted save</button><span class="note">Replaces the current journey and reloads the page.</span></div>`;
         h += `<h4>State</h4><p class="note">Seed ${esc(s.seed)} · day ${s.day.toFixed(2)} · ${fmt(s.kmTotal)} km · ${s.events} events · net worth ${fmt(J().netWorth())}${s.adminUsed ? ' · admin used' : ''}</p>`;
       }
-      h += `<h4>Test hooks</h4><p class="note">In the browser console: <code>HOOKS.J</code> (journey internals), <code>__view</code>, <code>__v19</code>, <code>__v18</code>, <code>__mech</code>, <code>__gfx</code>, <code>__combat</code>.</p>`;
+      if (window.SOUND) { const L = SOUND.log.slice(-25).reverse(); const C = Object.entries(SOUND.counts).sort((x, y) => x[0].localeCompare(y[0]));
+        h += `<h4>Sound events</h4><p class="note">Nothing plays yet: these are the named events the score and sound design will hook into. Music state now: <b>${esc(SOUND.state || 'none')}</b>.</p><div class="row"><button class="b" data-a="tab" data-t="debug">Refresh</button></div>`;
+        h += `<div class="glist"><table><tr><th>Latest</th><th>Data</th></tr>${L.map(e => `<tr><td>${esc(e.name)}</td><td class="dim">${e.data ? esc(JSON.stringify(e.data)).slice(0, 80) : ''}</td></tr>`).join('') || '<tr><td class="dim">None yet.</td><td></td></tr>'}</table></div>`;
+        h += `<p class="note">${C.map(([k, n]) => `${esc(k)} ×${n}`).join(' · ')}</p>`; }
+      h += `<h4>Test hooks</h4><p class="note">In the browser console: <code>HOOKS.J</code> (journey internals), <code>__view</code>, <code>__v19</code>, <code>__v18</code>, <code>__mech</code>, <code>__gfx</code>, <code>__combat</code>, <code>__sound</code> (the sound-event bus).</p>`;
     }
     root.querySelector('.ab').innerHTML = h;
     const gqi = $('adm-gq'); if (gqi) { gqi.oninput = () => { gq = gqi.value; const p = gqi.selectionStart; render(); const n = $('adm-gq'); n.focus(); n.setSelectionRange(p, p); }; }
@@ -252,7 +256,6 @@
       case 'chapter': { const ch = J().chapters()[d.n]; if (!ch) return; try { localStorage.setItem(J().SAVE_KEY, ch); location.reload(); } catch (e) { } return; }
       case 'copypace': copy(paceText(s), 'The pace log'); return;
       case 'days': mark(); J().passDays(+d.n); break;
-      case 'war': { mark(); const w = J().wars().find(w => w.id === d.id); if (!w) break; const len = w.end - w.start; if (d.on === '1') { w.start = Math.floor(s.day); w.end = w.start + Math.max(30, len); } else { w.end = Math.floor(s.day); if (w.start > w.end) w.start = w.end - 1; } toast(d.on === '1' ? 'The war begins today.' : 'The war ends today.'); break; }
       case 'mktev': mark(); J().spawnMarketEvent(false); break;
       case 'reroll': { mark(); const cid = J().nearestCityId(); MARKET.arrive(s, cid, '__admin'); toast(`New stock in ${cityName(cid)}.`); break; }
       case 'forcer': { mark(); const cid = J().nearestCityId(); if (!s.stock[cid] || !s.stock[cid].offers) MARKET.arrive(s, cid, '__admin'); const st = s.stock[cid]; const mid = MARKET.of(cid);

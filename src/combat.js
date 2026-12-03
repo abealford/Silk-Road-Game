@@ -588,9 +588,10 @@
     if (!built) buildScene();
     prevTone = renderer.toneMapping; prevExp = renderer.toneMappingExposure; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-    window.__combatOn = true; lastT = performance.now(); $('intro').classList.add('hide'); document.body.classList.add('combat'); showPick();
+    window.__combatOn = true; lastT = performance.now(); $('intro').classList.add('hide'); document.body.classList.add('combat'); showPick(); if (window.SOUND) SOUND.emit('combat.start:practice');
   }
   function close() {
+    if (window.SOUND) SOUND.emit('combat.end:practice');
     clearField(); state = 'off'; window.__combatOn = false; if (document.pointerLockElement) document.exitPointerLock();
     renderer.toneMapping = prevTone; renderer.toneMappingExposure = prevExp;
     hideCard(); $('cb-hud').classList.remove('show'); document.body.classList.remove('combat'); $('intro').classList.remove('hide');
@@ -674,7 +675,7 @@
   };
   function startStory(id, spec) {
     if (!window.__game || !window.__game.renderer) return; if (!built) buildScene();
-    const F = FIGHTS[id]; SP = Object.assign({ id, k: F.k, title: F.title, hints: {} }, F, spec); mode = 'story';
+    const F = FIGHTS[id]; SP = Object.assign({ id, k: F.k, title: F.title, hints: {} }, F, spec); mode = 'story'; if (window.SOUND) SOUND.emit('combat.start:' + id);
     if (!sets[F.set]) addSet(F.set, F.set === 'hill' ? buildHill : buildHouse);
     SB = sets[F.set]; for (const k in sets) sets[k].g.visible = k === F.set; arenaG.visible = false;
     pillars.length = 0; pillars.push(...SB.pillars);
@@ -805,6 +806,7 @@
     if (c === 'lookTyrian' && ty) sceneLook = { x: ty.x, y: ty.y + 1.6, z: ty.z };
   }
   function endStory() {
+    if (window.SOUND && SP) SOUND.emit('combat.end:' + SP.id);
     clearField(); if (ally) { scene.remove(ally.f); ally = null; } if (swordItem) { scene.remove(swordItem); swordItem = null; } prompt(''); hintEl.classList.remove('show'); $('cb-banner').classList.remove('show');
     for (const k in sets) sets[k].g.visible = false; arenaG.visible = true; pillars.length = 0; pillars.push(...arenaPillars);
     skyU.zen.value.set(0x4f86c6); skyU.hor.value.set(0xf0dcb8); scene.fog.color.set(0xe9d6b4); scene.fog.near = 120; scene.fog.far = 620; sunL.color.set(0xffe6bd); sunL.position.set(38, 70, 26); sunL.intensity = 2.6;

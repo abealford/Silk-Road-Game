@@ -2,7 +2,7 @@
 
 A first-person browser game (Three.js, one self-contained page): travel the overland Silk Road in 1272, from Constantinople and Cairo to Khanbaliq and Quinsai, trading goods, provisioning a caravan and playing Matteo's story.
 
-**Playable build:** https://claude.ai/artifact/CAiFGNGi3FXAM4cpMtrbr3 (v18.3: v18 with Combat Practice)
+**Playable build:** https://claude.ai/artifact/CAiFGNGi3FXAM4cpMtrbr3 (Classic v22.3). **Caravan** (the redesign, branch `caravan`): test page https://claude.ai/artifact/6K4ojDZXXk7psPVoFhRW5o
 
 - **Design docs** live in the claude.ai project "Silk Road Game". Start with `silk-road-start-here.md`, which lists the current version, which doc covers what, the roadmap and open decisions.
 - **Backlog:** [GitHub issues](https://github.com/abealford/Silk-Road-Game/issues). Bugs, ideas, playtest requests and decisions go here, not in chat.
@@ -35,7 +35,8 @@ No dependencies beyond Python 3. Open `dist/index.html` in a browser to play loc
 | `src/icons.js` | Goods icons (SVG) |
 | `src/events.js` | Road events and event chains |
 | `src/journey.js` | The Journey: trading, supplies, caravan, NPCs, the story, start screen, v18 ships/quarter merchants/property |
-| `src/combat.js` | Combat Practice: the colosseum, weapons, foes and five waves (`window.COMBAT`, test hook `window.__combat`) |
+| `src/sound.js` | Caravan 0.1: the sound-event bus (`window.SOUND`); every system emits named events, nothing plays yet |
+| `src/combat.js` | The combat engine (Combat Practice, now an admin-only test arena): the colosseum, weapons, foes and five waves (`window.COMBAT`, test hook `window.__combat`) |
 | `prototypes/arena/` | The Arena, the other combat prototype (v18.2), kept for reference. It reuses the shared files above and keeps only its own `game.js`, `arena.js` and page template. |
 
 Keep the script order in `index.template.html`: later files depend on globals defined by earlier ones.

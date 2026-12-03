@@ -236,16 +236,16 @@
       <div class="row"><label>First name</label><input type="text" id="cc-first" maxlength="18" value="${(L.first || '').replace(/"/g, '')}"></div>
       <div class="row"><label>Family name</label><input type="text" id="cc-last" maxlength="18" value="${(L.last || '').replace(/"/g, '')}"></div>
       <div class="row"><label></label><button class="ar" style="width:auto;padding:0 12px" data-a="rname">Randomize the name</button></div>
-      <p class="note">The story is the same whoever you are: about twenty, Venetian, and Matteo's apprentice.</p>
+      <p class="note">You are about twenty, Venetian, and on your own account. (The story is being rebuilt; for now every journey is an open journey from Constantinople.)</p>
       <h4>Dress and build</h4>${stepper('outfit', OUTFITS.map(o => o.name), 'Clothes')}${stepper('body', OPTS.body, 'Build')}
       <h4>Face</h4>${sw('skin', SKIN, 'Skin')}${stepper('face', OPTS.face, 'Face')}${stepper('hair', OPTS.hair, 'Hair')}${sw('hairC', HAIRC, 'Hair colour')}
       ${stepper('facial', OPTS.facial, 'Facial hair')}${stepper('head', OPTS.head, 'Headwear')}${stepper('scar', OPTS.scar, 'Scar')}
       <h4>Your merchant's mark</h4><p class="note">Stamped on your bales, flown on your caravan's banner and pressed into your seal.</p>${stepper('markTop', OPTS.markTop, 'Head')}${stepper('markFoot', OPTS.markFoot, 'Foot')}
       <div class="row"><label>Initials</label><div class="seg"><button data-a="set" data-k="markInit" data-v="1" class="${L.markInit ? 'on' : ''}">With</button><button data-a="set" data-k="markInit" data-v="0" class="${L.markInit ? '' : 'on'}">Without</button></div></div>
       <h4>Your colours</h4>${sw('banner', BANNERS.map(b => b[1]), 'Banner and cloak')}
-      ${Object.keys(chapters()).length ? `<h4>Replay a chapter</h4><p class="note">Every chapter you reach is saved, with the apprentice you played.</p><div class="chap">${Object.keys(chapters()).sort().map(n => { let nmz = ''; try { const h = JSON.parse(chapters()[n]).hero; nmz = h ? ` · ${h.first}` : ''; } catch (e) { } return `<button data-a="chapter" data-n="${n}">Chapter ${['', 'I', 'II', 'III', 'IV'][n]}: ${CH_NAMES[n]}${nmz}</button>`; }).join('')}</div>` : ''}`;
+      `;
     bd.scrollTop = sc;
-    root.querySelector('.cc-ft').innerHTML = `<button data-a="back">Back</button><button data-a="rall">Randomize all</button><button data-a="open" title="No story: start in Constantinople with everything open">Open journey</button><button id="cc-go" data-a="go">Begin the story</button>`;
+    root.querySelector('.cc-ft').innerHTML = `<button data-a="back">Back</button><button data-a="rall">Randomize all</button><button id="cc-go" data-a="open" title="No story yet: start in Constantinople with everything open">Begin the journey</button>`;
     const fi = document.getElementById('cc-first'), la = document.getElementById('cc-last');
     fi.oninput = () => { look.first = fi.value.trim(); root.querySelector('.cc-name').textContent = `${look.first} ${look.last}`; badges(); };
     la.oninput = () => { look.last = la.value.trim(); root.querySelector('.cc-name').textContent = `${look.first} ${look.last}`; badges(); };
@@ -262,9 +262,7 @@
       case 'set': look[d.k] = +d.v; break;
       case 'rall': look = randomLook(); break;
       case 'back': root.classList.remove('show'); return;
-      case 'go': done({ mode: 'story' }); return;
       case 'open': done({ mode: 'open' }); return;
-      case 'chapter': { root.classList.remove('show'); const f = onPick; onPick = null; f && f('venetian', { mode: 'story', chapter: +d.n }); return; }
       default: redraw = false;
     }
     if (redraw) { render(); preview(); }

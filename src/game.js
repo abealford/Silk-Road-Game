@@ -1872,8 +1872,8 @@
   });
   let pauseWanted = false, pauseDismissed = false;
   const pauseOpen = () => $('pause').classList.contains('show');
-  function openPause() { if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; player.auto = false; $('pm-confirm').classList.remove('show'); $('pause').classList.add('show'); document.querySelectorAll('#pm-gfx button').forEach(b => b.classList.toggle('on', b.dataset.q === qName)); }
-  function closePause() { $('pause').classList.remove('show'); pauseDismissed = true; tryLock(); }
+  function openPause() { if (window.SOUND) SOUND.emit('pause.open'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; player.auto = false; $('pm-confirm').classList.remove('show'); $('pause').classList.add('show'); document.querySelectorAll('#pm-gfx button').forEach(b => b.classList.toggle('on', b.dataset.q === qName)); }
+  function closePause() { if (window.SOUND) SOUND.emit('pause.close'); $('pause').classList.remove('show'); pauseDismissed = true; tryLock(); }
 
   // ---------- HUD ----------
   let currentCity = null, selected = null; const visited = new Set();
@@ -1948,6 +1948,7 @@
     const inCity = nc.d < nc.c.R + 3 ? nc.c : null;
     if (inCity !== currentCity) {
       if (inCity) { visited.add(inCity.id); showBanner(inCity); if (selected && selected.city === inCity.id && !player.auto) { selected = null; updateTarget(); } }
+      if (currentCity && window.SOUND) SOUND.emit('city.leave:' + currentCity.culture, { id: currentCity.id }); if (inCity && window.SOUND) SOUND.emit('city.enter:' + inCity.culture, { id: inCity.id }); // Caravan 0.1 sound hooks
       currentCity = inCity; renderCross(); if (HK.onCity) HK.onCity(inCity);
     }
     if (inCity) locEl.innerHTML = `<b>${inCity.name}</b><span>${inCity.polity}</span>`;
@@ -2179,7 +2180,7 @@
   }
   HK.toggleMap = f => toggleMap(f); // test hook (v19)
   function toggleMap(force) {
-    mapOpen = force === undefined ? !mapOpen : force;
+    { const was = mapOpen; mapOpen = force === undefined ? !mapOpen : force; if (was !== mapOpen && window.SOUND) SOUND.emit(mapOpen ? 'map.open' : 'map.close'); }
     mapEl.classList.toggle('show', mapOpen);
     if (mapOpen) {
       pauseWanted = false; if (document.pointerLockElement) document.exitPointerLock();
@@ -2277,7 +2278,7 @@
   }
   function startGame(mode) {
     started = true; pauseWanted = true; $('intro').classList.add('hide'); $('hud').classList.add('show'); tryLock();
-    hudTimer = 0; if (HK.start) HK.start(mode);
+    hudTimer = 0; if (HK.start) HK.start(mode); if (window.SOUND) SOUND.emit('game.start:' + mode);
   }
   $('startbtn').onclick = () => startGame('free');
   document.querySelectorAll('.modebtn').forEach(bt => bt.onclick = () => { if (bt.dataset.mode === 'combat') { window.COMBAT.open(); return; } if (bt.dataset.mode === 'journey' && window.openCharSel) window.openCharSel((cid, o) => { HK.charId = cid; HK.campOpts = o || {}; startGame('journey'); }); else startGame(bt.dataset.mode); });

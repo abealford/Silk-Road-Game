@@ -4,7 +4,8 @@
 // ============================================================
 (() => {
   const H = window.HOOKS; const $ = id => document.getElementById(id);
-  const SAVE_KEY = 'silkroad_journey_v1';
+  const SAVE_KEY = 'silkroad_caravan_v1'; // Caravan 0.1: a new save slot; Classic (v1–v22.3) saves stay under silkroad_journey_v1 and are not loaded
+  const SAVE_V = 3;
   let MODE = 'free', S = null, W, B, KMU = 0.6;
   let ui = null; // currently open panel name
   GOOD.tables = { id: 'tables', name: 'Astronomical tables', unit: 'crate', w: 1, base: 0, special: true, quest: true, blurb: 'A crate of tables from the observatory at Maragheh, to be delivered to the scholars of Samarkand.' };
@@ -27,16 +28,16 @@
     st.lastRealm = ECON.realmOf(C.start); return st;
   }
   function baseState() {
-    return { v: 1, day: 0, coins: 300, cargo: {}, basis: {}, food: 20, fodder: 0, water: 6, mount: 'foot', pack: {}, veh: {}, hires: {}, arms: {}, up: {}, paiza: false, rep: 10,
+    return { v: SAVE_V, day: 0, coins: 300, cargo: {}, basis: {}, food: 20, fodder: 0, water: 6, mount: 'foot', pack: {}, veh: {}, hires: {}, arms: {}, up: {}, paiza: false, rep: 10,
       flags: {}, sat: {}, stock: {}, seen: {}, rumours: [], lastCity: 'constantinople', lastRealm: 'byz', visited: ['constantinople'], speed: {}, hunger: 0, thirst: 0, weak: 0,
       kmRoll: 0, cool: 0, usedOnce: {}, events: 0, startDay: 0, won: false, kmTotal: 0 };
   }
   function migrate(s) {
     if (!s.seed) s.seed = 1 + Math.floor(Math.random() * 2e9); ECON.seed = s.seed; // v14: every new game rolls its own contracts, ventures, opportunities and price swings
     s.speed = s.speed || {}; if (!s.char) { s.char = 'venetian'; s.faith = 'christian'; }
-    if (s.camp && !s.camp.v21) { s.camp = null; s.oldStory = true; } // v21: Matteo's old acts are gone; such a save carries on as an open journey
+    if (s.camp) { s.camp = null; s.oldStory = true; } // Caravan 0.1: the old story is off, so any story save carries on as an open journey // v21: Matteo's old acts are gone; such a save carries on as an open journey
     if (s.mount && s.mount !== 'foot') { s.pack.horse = (s.pack.horse || 0) + 1; s.mount = 'foot'; }
-    s.v = 2; return s;
+    s.v = SAVE_V; return s;
   }
   function decorate(s) {
     Object.defineProperties(s, {
@@ -103,11 +104,12 @@
     ov.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) { act(t.dataset.act, t.dataset); } });
   }
   function openUI(name) {
+    if (window.SOUND) SOUND.emit('ui.open:' + name);
     ui = name; for (const k in H.keys) H.keys[k] = false; H.player.auto = false;
     if (document.pointerLockElement) document.exitPointerLock(); H.setPauseWanted(false);
     ov.classList.add('show'); render();
   }
-  function closeUI() { if (typeof hidePmap === 'function') hidePmap(); ui = null; ov.classList.remove('show'); panel.innerHTML = ''; H.setPauseWanted(true); H.tryLock(); updateHud(true); }
+  function closeUI() { if (window.SOUND) { if (ui === 'event') SOUND.emit('encounter.end'); SOUND.emit('ui.close'); } if (typeof hidePmap === 'function') hidePmap(); ui = null; ov.classList.remove('show'); panel.innerHTML = ''; H.setPauseWanted(true); H.tryLock(); updateHud(true); }
   H.uiOpen = () => !!ui; H.frozen = () => !!ui;
 
   // ---------------- HUD ----------------
@@ -125,14 +127,14 @@
     hudT -= 1; if (hudT > 0 && !force) return; hudT = 10;
     const fd = S.food / S.people(), fo = fodderUse() > 0 ? S.fodder / fodderUse() : 999, wa = S.water / waterUse();
     const c = H.getCity();
-    hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· ${lcName(SEASONS[seasonNow()].name)} · day ${fmt(S.day)}</i>${walkMul > 1 ? ` <b class="mx-walk">${walkMul}×</b>` : ''}</div>
+    hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· ${lcName(SEASONS[seasonNow()].name)} · day ${fmt(S.day)}</i></div>
       <div class="mx-row">${coinsHtml(S.coins)} ${CURRENCY} <span class="mx-rep" title="Reputation">★ ${Math.round(S.rep)}</span>${S.paiza ? '<span class="mx-paiza" title="Silver paiza">PAIZA</span>' : ''}${facBadge()}</div>
       <div class="mx-row">Cargo <b>${fmt1(load())}</b> / ${capacity()} loads${load() > capacity() ? ' <span class="bad">overloaded</span>' : ''}</div>
       <div class="mx-row">${bar('Food', S.food, fd, 8)} ${unl('water') ? bar('Water', S.water, wa, 6) : ''} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 8) : ''}</div>${c ? '' : tripHtml()}
       ${c && followers.length ? `<div class="mx-row mx-dim">Your caravan waits at the caravanserai by the gate.</div>` : ''}
       <div class="mx-row mx-dim">Speed ${mi(speedKm())} mi/day · strength ${strength()} · ${S.people()} ${S.people() > 1 ? 'people' : 'person'}${animalCount() ? ', ' + animalCount() + ' animals' : ''}</div>
       ${(S.contracts || []).length ? `<div class="mx-row">Contracts: ${S.contracts.map(k => `${lcName(GOOD[k.g].name)} → ${W.cityById[k.to].name.replace(/ \(.*\)/, '')} <i class="mx-dim">(${Math.max(0, Math.ceil(k.due - S.day))}d)</i>`).join(', ')}</div>` : ''}
-      <div class="mx-row mx-keys"><b>E</b> interact · <b>J</b> journal · <b>C</b> caravan${c ? ' · <b>R</b> restock' : ''} · <b>T</b> speed · <b>P</b> pause</div>`;
+      <div class="mx-row mx-keys"><b>E</b> interact · <b>J</b> journal · <b>C</b> caravan${c ? ' · <b>R</b> restock' : ''} · <b>P</b> pause</div>`;
   }
 
   // ---------------- travel: supplies & time ----------------
@@ -174,7 +176,7 @@
     if (S.food < 0) S.food = 0; if (S.fodder < 0) S.fodder = 0; if (S.water < 0) S.water = 0;
     if (H.adm && H.adm.infSupplies) { S.food = Math.max(S.food, S.people() * 10); S.water = Math.max(S.water, waterUse() * 10); S.fodder = Math.max(S.fodder, fodderUse() * 10); } // v20 admin
     const whole = Math.floor(S.day) - before;
-    for (let d = 0; d < whole; d++) dailyTick(t);
+    for (let d = 0; d < whole; d++) { const se0 = seasonNow(); dailyTick(t); if (window.SOUND) { SOUND.emit('day.dawn', { day: before + d + 1 }); const se1 = seasonNow(); if (se1 !== se0) SOUND.emit('season.change:' + se1, { day: S.day }); } }
   }
   function dailyTick(t) {
     v11Daily();
@@ -346,7 +348,6 @@
     promptEl.innerHTML = t; promptEl.classList.add('show');
   }
   H.keydown = (e) => {
-    if (e.code === 'KeyT' && !ui) { cycleWalk(); return true; }
     if (MODE !== 'journey') { if (e.code === 'KeyY') { H.freeMonth = ((H.freeMonth ?? 6.3) + 3) % 12; const se = SEASONS[seasonOfMonth(Math.floor(H.freeMonth))]; H.showToast('Season', `${se.icon} ${se.name}: the landscape changes with the season. Press Y again to move on.`, 'Free roam'); return true; } return false; }
     if (ui) {
       if (e.code === 'Escape' || (e.code === 'KeyE' && ui !== 'event' && ui !== 'win') || (e.code === 'KeyJ' && ui === 'journal') || (e.code === 'KeyC' && ui === 'caravan') || (e.code === 'KeyR' && ui === 'restock') || e.code === 'KeyP') { if (ui === 'event') return true; closeUI(); }
@@ -655,8 +656,8 @@
       case 'autorestock': S.autoRestock = d.v; break;
       case 'contract': { const k = cityContracts(c).find(k => k.id === d.id); if (!k) break; if ((S.contracts || []).length >= 3) { H.showToast('Too many contracts', 'You can carry at most three contracts at once.', 'Contracts'); break; } if (load() + GOOD[k.g].w * k.n > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry this consignment.', 'Contracts'); break; }
         (S.contracts = S.contracts || []).push(Object.assign({}, k, { due: S.day + k.days })); (S.takenC = S.takenC || {})[k.id] = 1; break; }
-      case 'buy': { const g = d.g; const st = S.stock[c.id]; let n = 0; for (let k = 0; k < q; k++) { const p = ECON.buyPrice(S, g, c.id, S.day); if (S.coins < p || (st.q[g] ?? 0) < 1) break; if (load() + GOOD[g].w > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry any more.', 'Caravan'); break; } spend(p); const have = S.cargo[g] || 0; S.basis[g] = ((S.basis[g] || 0) * have + p) / (have + 1); S.cargo[g] = have + 1; st.q[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) - 1; n++; } if (g === 'holyoil' && n) S.rep += 3; break; }
-      case 'sell': { const g = d.g; const qq = d.all ? 1e9 : q; if (S.camp && S.camp.act === 2 && S.cargo[g] > 0) { const mk = MARKET.of(c.id); S.camp.mk2 = S.camp.mk2 || []; if (mk && !S.camp.mk2.includes(mk)) S.camp.mk2.push(mk); } for (let k = 0; k < qq && S.cargo[g] > 0; k++) { const p = ECON.sellPrice(S, g, c.id, S.day); S.coins += p; S.cargo[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) + 1; } if (!S.cargo[g]) { delete S.cargo[g]; delete S.basis[g]; } S.rep = Math.min(100, S.rep + 0.15 * Math.min(q, 25)); break; }
+      case 'buy': { const g = d.g; const st = S.stock[c.id]; let n = 0; for (let k = 0; k < q; k++) { const p = ECON.buyPrice(S, g, c.id, S.day); if (S.coins < p || (st.q[g] ?? 0) < 1) break; if (load() + GOOD[g].w > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry any more.', 'Caravan'); if (n && window.SOUND) SOUND.emit('trade.buy', { g, n }); break; } spend(p); const have = S.cargo[g] || 0; S.basis[g] = ((S.basis[g] || 0) * have + p) / (have + 1); S.cargo[g] = have + 1; st.q[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) - 1; n++; } if (g === 'holyoil' && n) S.rep += 3; break; }
+      case 'sell': { const g = d.g; const qq = d.all ? 1e9 : q; const had = S.cargo[g] || 0; if (S.camp && S.camp.act === 2 && S.cargo[g] > 0) { const mk = MARKET.of(c.id); S.camp.mk2 = S.camp.mk2 || []; if (mk && !S.camp.mk2.includes(mk)) S.camp.mk2.push(mk); } for (let k = 0; k < qq && S.cargo[g] > 0; k++) { const p = ECON.sellPrice(S, g, c.id, S.day); S.coins += p; S.cargo[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) + 1; } if (!S.cargo[g]) { delete S.cargo[g]; delete S.basis[g]; } S.rep = Math.min(100, S.rep + 0.15 * Math.min(q, 25)); if (window.SOUND && had > (S.cargo[g] || 0)) SOUND.emit('trade.sell', { g, n: had - (S.cargo[g] || 0) }); break; }
       case 'supply': { const k = d.k; const use = { food: S.people(), water: waterUse(), fodder: fodderUse() }[k]; let n = d.n ? +d.n : Math.ceil(use * +d.d); const p = ECON.supplyPrice(k, c.id); n = Math.min(n, Math.floor(S.coins / p), freeSupplySpace(k)); if (n <= 0) { H.showToast('Cannot buy', S.coins < p ? 'Not enough silver.' : 'No room left to carry it.', 'Supplies'); break; } S[k] += n; spend(n * p); break; }
       case 'sellsupply': { const k = d.k; const n = Math.min(10, Math.floor(S[k])); S[k] -= n; S.coins += n * ECON.supplyPrice(k, c.id) * .5; break; }
       case 'dump': S[d.k] = Math.max(0, S[d.k] - 10); break;
@@ -720,7 +721,7 @@
     triggerEvent(ev, X);
   }
   function triggerEvent(ev, X) {
-    S.cool = 120; S.events++; if (ev.once) S.usedOnce[ev.id] = 1;
+    S.cool = 120; S.events++; if (ev.once) S.usedOnce[ev.id] = 1; if (window.SOUND) SOUND.emit('encounter.spotted:' + ev.id, { title: typeof ev.title === 'string' ? ev.title : ev.id });
     evtState = { ev, X, phase: 'pending' };
     ui = 'event'; for (const k in H.keys) H.keys[k] = false; H.player.auto = false;
     if (ev.npc) spawnEventNpcs(ev.npc);
@@ -749,7 +750,7 @@
   function resolveChoice(i) {
     const { ev, X } = evtState; const c = ev.choices[i]; if (c.req && !c.req(S, X)) return;
     const pr = c.p ? Math.max(0.03, Math.min(0.97, c.p(S, X))) : 1; const success = rnd() < pr;
-    const res = success ? c.ok(S, X, M) : (c.bad ? c.bad(S, X, M) : c.ok(S, X, M));
+    const res = success ? c.ok(S, X, M) : (c.bad ? c.bad(S, X, M) : c.ok(S, X, M)); if (window.SOUND) SOUND.emit('encounter.choice:' + ev.id, { i, ok: success });
     S.coins = Math.max(0, S.coins); S.rep = Math.max(0, Math.min(100, S.rep));
     const body = panel.querySelector('.mx-evbody');
     body.innerHTML = `<p class="mx-dim">${c.t}${c.p ? (success ? ' — <b class="mx-ok">success</b>' : ' — <b class="mx-bad">failure</b>') : ''}</p><p>${res}</p><button class="mx-big" data-act="evdone">Continue</button>`;
@@ -1099,7 +1100,7 @@
 
   // ---------------- save / load ----------------
   function save() { if (MODE !== 'journey' || !S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-  function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); if (!j) return null; const s = JSON.parse(j); return s && (s.v === 1 || s.v === 2) ? s : null; } catch (e) { return null; } }
+  function loadSave() { try { const j = localStorage.getItem(SAVE_KEY); if (!j) return null; const s = JSON.parse(j); return s && s.v === SAVE_V ? s : null; } catch (e) { return null; } }
 
   // ---------------- start ----------------
   H.start = (mode) => {
@@ -1111,7 +1112,7 @@
     H.minimapDots = () => { const out = []; for (const e of (S.mkt || [])) if (S.day >= e.start && S.day < e.end) { const cc = W.cityById[e.city]; out.push({ x: cc.x, z: cc.z, c: '#e0a020' }); } for (const cv of roadCaravans) { if (cv.wait > 0) continue; const [x, z] = roadPos(cv.e, cv.s, 0); out.push({ x, z, c: '#6a3a1a' }); } return out; };
     H.mapCityInfo = c => { const ev = mktActive(c.id).map(e => `<b>${e.title}</b>: ${Object.keys(e.goods).map(g => lcName(GOOD[g].name)).join(', ')} ×${Object.values(e.goods)[0]}. `).join(''); return ev + mapInfo0(c); }; const mapInfo0 = c => { const s = S.seen[c.id]; if (!s) return S.visited.includes(c.id) ? 'Visited.' : 'You have not been here yet.'; const top = Object.entries(s.sell).sort((a, b) => b[1] / GOOD[b[0]].base - a[1] / GOOD[a[0]].base).slice(0, 3).map(([g, p]) => `${GOOD[g].name} ${p}`).join(', '); return `Prices seen on day ${s.day}. Pays well for: ${top}.`; };
     const sv = mode === 'continue' ? loadSave() : null;
-    S = decorate(migrate(sv || campInitState(H.charId, H.campOpts || {})));
+    S = decorate(migrate(sv || campInitState(H.charId, Object.assign({}, H.campOpts || {}, { mode: 'open' })))); // Caravan 0.1: the old story is switched off; every journey is an open journey
     if (sv || S.lastCity !== 'constantinople') H.placeAtCity(S.lastCity);
     for (const v of S.visited) H.visited.add(v);
     if (!S.mkt) { S.mkt = []; for (let k = 0; k < 5; k++) spawnMarketEvent(true); }
@@ -1122,7 +1123,7 @@
   function restart() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
     if (ui) { ui = null; ov.classList.remove('show'); }
-    S = decorate(migrate(campInitState(S && S.char, S && S.camp ? { mode: 'story', hero: S.hero } : { hero: S && S.hero }))); H.visited.clear(); H.visited.add(S.lastCity); if (H.storyReset) H.storyReset();
+    S = decorate(migrate(campInitState(S && S.char, { mode: 'open', hero: S && S.hero }))); H.visited.clear(); H.visited.add(S.lastCity); if (H.storyReset) H.storyReset();
     H.placeAtCity(S.lastCity); H.clearSelected(); applyMount(); rebuildCaravan(); updateHud(true); showIntro();
   }
   function showIntro() {
@@ -1179,9 +1180,8 @@
   H.seasonMonth = () => (MODE === 'journey' && S) ? monthFloat(S.day) : (H.freeMonth ?? 6.3);
 
   // ---------- walking speed ----------
-  let walkMul = 1;
-  { const sm0 = H.speedMul; H.speedMul = () => sm0() * walkMul; }
-  function cycleWalk() { walkMul = walkMul === 1 ? 2 : walkMul === 2 ? 4 : 1; H.showToast('Walking speed', walkMul === 1 ? 'Normal pace.' : `Travelling at ${walkMul}× speed. Press T again to change it.`, 'Travel'); updateHud(true); }
+  // Caravan 0.1: the 2× and 4× walking speeds are cut (pack animals set the pace; mounts and better animals make you faster).
+  const walkMul = 1;
   H.walkMul = () => walkMul;
 
   // ---------- market events ----------
@@ -1294,69 +1294,37 @@
     const o = opportunity(c); if (o) h += `<div class="mx-ct">In ${c.name.replace(/ \(.*\)/, '')}</div><p>${o.title}: ${o.text || ''} <span class="mx-dim">Ask at the Merchants' Guild.</span></p>`;
     return h;
   }
-  // ---------- the merchants' guild: loans, ventures, opportunities ----------
-  const LENDERS = { constantinople: 'the Genoese bankers of Galata', cairo: 'the Kārimī bankers', zaitun: 'the merchants of the foreign quarter', tabriz: 'the ortogh merchant partnership', cambay: 'the Jain shroffs of Cambay', khanbaliq: 'the Uyghur ortogh bankers' };
-  const LOANS = { small: { name: 'Small loan', amt: 300, rate: 0.03, months: 6 }, medium: { name: 'Medium loan', amt: 800, rate: 0.04, months: 10 }, large: { name: 'Large loan', amt: 2000, rate: 0.05, months: 14 } };
-  const RISKS = { low: { name: 'Low risk', p: 0.9, mult: [1.2, 1.35], fail: 0.6, days: [35, 60], blurb: 'A well-guarded caravan on a short, safe road.' },
-    medium: { name: 'Medium risk', p: 0.7, mult: [1.6, 1.9], fail: 0.3, days: [60, 95], blurb: 'A long haul through two or three realms.' },
-    high: { name: 'High risk', p: 0.45, mult: [2.5, 3.2], fail: 0, days: [90, 150], blurb: 'A daring venture across deserts or war zones.' } };
+  // ---------- the merchants' guild: opportunities (Caravan 0.1: loans, ventures, dice and horse races cut) ----------
   function seeded(str) { let s = 0; for (const ch of str + (S.seed || '')) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-  function ventureOffers(c) {
-    const r = seeded(c.id + Math.floor(S.day / 20)); const dist = distFrom(c.id); const far = W.cities.filter(o => dist[o.id] > 700 && dist[o.id] < 4500 && !o.holy);
-    return ['low', 'medium', 'high'].map(k => { const R = RISKS[k]; const to = far[Math.floor(r() * far.length)] || W.cities[0]; const of = ECON.offers(c.id); const g = of[Math.floor(r() * of.length)] || 'silk';
-      return { risk: k, to: to.id, g, days: Math.round(R.days[0] + r() * (R.days[1] - R.days[0])), mult: +(R.mult[0] + r() * (R.mult[1] - R.mult[0])).toFixed(2) }; });
-  }
   function opportunity(c) {
-    const r = seeded('opp' + c.id + Math.floor(S.day / 40)); const types = ['festival', 'commission', 'book', 'dice'];
-    if (['steppe', 'mongol', 'central', 'arab', 'tarim', 'rum', 'persian', 'yemen'].includes(c.culture) || c.id === 'constantinople') types.push('race', 'race');
+    const r = seeded('opp' + c.id + Math.floor(S.day / 40)); const types = ['festival', 'commission', 'book'];
     const lm = LANDMARKS.filter(l => !l.city && Math.hypot(l.lon - c.lon, l.lat - c.lat) < 3.2); if (lm.length) types.push('guide', 'guide');
-    if (ECON.tierOf(c) >= 3) types.push('dice');
     const type = types[Math.floor(r() * types.length)]; const id = c.id + Math.floor(S.day / 40) + type; const dist = distFrom(c.id), hops = hopsFrom(c.id);
     if (type === 'festival') { const ev = mktActive(c.id).find(e => e.type === 'festival'); return { id, type, title: 'A festival is coming', text: ev ? `${ev.title} is under way. ${ev.text}` : 'The guild says a festival is coming. Check the market news: festival goods sell for much more while it lasts.', ev }; }
     if (type === 'commission') { const want = GOODS.filter(g => !g.special && 'cur'.includes(g.rar || 'c') && g.m !== MARKET.of(c.id) && !ECON.offers(c.id).includes(g.id)); const g = want[Math.floor(r() * want.length)]; const n = Math.max(1, Math.round((1 + r() * 1.5) / g.w)); const pay = Math.round(n * ECON.mid(g.id, c.id, S.day) * 1.7);
       return { id, type, g: g.id, n, pay, days: 120, title: 'The governor\'s commission', text: `The governor's steward wants ${n} ${g.unit}${n > 1 ? 's' : ''} of ${lcName(g.name)} within 120 days and will pay ${fmt(pay)} ${CURRENCY}, about 70% over the market price.` }; }
     if (type === 'book') { const cands = W.cities.filter(o => hops[o.id] >= 2 && hops[o.id] <= 5 && !o.holy); const to = cands[Math.floor(r() * cands.length)]; const pay = Math.round(40 + dist[to.id] * 0.06 + r() * 30);
       return { id, type, to: to.id, pay, days: Math.ceil(dist[to.id] / 15) + 15, title: 'A scholar\'s book', text: `A scholar asks you to carry a precious manuscript to a colleague in ${to.name} (${fmt(mi(dist[to.id]))} mi). It weighs almost nothing. Reward ${fmt(pay)} ${CURRENCY} and reputation.` }; }
-    if (type === 'race') return { id, type, title: c.id === 'constantinople' ? 'Races at the Hippodrome' : 'A horse race', text: 'Riders gather on the plain outside the walls. Place a bet on one of four horses.', horses: [['The grey mare', 1.6, 0.55], ['A Turkoman stallion', 2.8, 0.3], ['The governor\'s bay', 4.5, 0.18], ['A scruffy pony', 9, 0.08]] };
-    if (type === 'dice') return { id, type, title: 'A dice den', text: 'In a smoky room behind the caravanserai, merchants throw knucklebones for silver. Win and your stake doubles.' };
     const L = lm[Math.floor(r() * lm.length)]; const fee = 15 + Math.floor(r() * 25);
     return { id, type: 'guide', L: L.name, fee, days: 2 + Math.floor(r() * 3), title: `A guide to ${L.name}`, text: `A local guide offers to take you to see ${L.name}. ${L.blurb} Fee ${fee} ${CURRENCY}, ${2 + Math.floor(r() * 3)} days.` };
   }
   function renderGuild(c) {
-    const tab = panelState.gtab || 'ventures'; const lender = LENDERS[c.id]; const canRepay = !!lender || c.tier >= 3;
-    const tabs = [['ventures', 'Caravan ventures'], ['opps', 'In the city']]; if (lender || S.loan) tabs.push(['bank', lender ? 'Bank' : 'Your loan']); for (const f of facsIn(c.id)) if (unl('factions')) tabs.push(['fac_' + f, FACTIONS[f].house]); if (unl('property')) tabs.push(['prop', 'Property']);
+    const tab = panelState.gtab || 'opps';
+    const tabs = [['opps', 'In the city']]; for (const f of facsIn(c.id)) if (unl('factions')) tabs.push(['fac_' + f, FACTIONS[f].house]); if (unl('property')) tabs.push(['prop', 'Property']);
     let h = `<div class="mx-tabs">${tabs.map(([k, n]) => `<button data-act="gtab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (tab === 'prop' && unl('property')) h += renderProperty(c);
     else if (tab.startsWith('fac_') && facsIn(c.id).includes(tab.slice(4)) && unl('factions')) h += renderFacHouse(c, tab.slice(4));
-    else if (tab === 'ventures' || tab.startsWith('fac_') || tab === 'prop') {
-      const mine = S.inv || [];
-      h += '<div class="mx-ct">Your ventures</div>';
-      if (!mine.length) h += '<p class="mx-dim">You have not backed any caravans. In a commenda you put up the money; the caravan master does the travelling, and you share the profit.</p>';
-      else { h += '<table class="mx-tb wide"><tr><th>Caravan</th><th>Staked</th><th>Status</th><th></th></tr>'; for (const v of mine) { const done = S.day >= v.end; const st = !done ? `on the road, back in ${Math.ceil(v.end - S.day)} days` : v.win ? `<span class="mx-ok">returned with profit: ${fmt(v.amt * v.mult)}</span>` : `<span class="mx-bad">${v.fail ? `lost most of its goods: ${fmt(v.amt * v.fail)} left` : 'lost on the road'}</span>`;
-        h += `<tr><td><b>${GOOD[v.g].name}</b> from ${W.cityById[v.from].name} to ${W.cityById[v.to].name}<br><span class="mx-dim">${RISKS[v.risk].name} · ×${v.mult} if it succeeds</span></td><td>${fmt(v.amt)}</td><td>${st}</td><td>${done ? `<button data-act="vcash" data-id="${v.id}">Collect</button>` : `<button data-act="vsell" data-id="${v.id}" title="Sell your share to the guild now">Sell share (${fmt(v.amt * 0.85)})</button>`}</td></tr>`; } h += '</table>'; }
-      h += '<div class="mx-ct">Caravans looking for backers</div><table class="mx-tb wide"><tr><th>Venture</th><th>Odds</th><th>Return</th><th>Invest</th></tr>';
-      for (const o of ventureOffers(c)) { const R = RISKS[o.risk]; const taken = mine.some(v => v.oid === c.id + Math.floor(S.day / 20) + o.risk);
-        h += `<tr><td><b>${R.name}</b>: ${lcName(GOOD[o.g].name)} to ${W.cityById[o.to].name}<br><span class="mx-dim">${R.blurb} About ${o.days} days.</span></td><td>${Math.round(R.p * 100)}% success</td><td>×${o.mult}<br><span class="mx-dim">if it fails: ${R.fail ? '×' + R.fail : 'nothing'}</span></td><td>${taken ? '<i>backed</i>' : [50, 100, 250, 500, 1000].map(a => `<button data-act="vinvest" data-r="${o.risk}" data-a="${a}" ${S.coins < a || mine.length >= 5 ? 'disabled' : ''}>${a}</button>`).join(' ')}</td></tr>`; }
-      h += '</table><div class="mx-note">Collect your share at any guild once the caravan is back. Up to five ventures at a time. Selling a share early returns 85% of your stake.</div>';
-    } else if (tab === 'opps') {
+    else if (tab === 'news') h += renderMarketNews();
+    else {
       const o = opportunity(c); const done = (S.oppDone || {})[o.id];
       h += `<div class="mx-ct">${o.title}</div><p>${o.text}</p>`;
       if (o.type === 'commission') { const have = S.cargo[o.g] || 0; const acc = (S.errands || []).find(e => e.id === o.id);
         h += done ? '<p class="mx-ok">Commission fulfilled.</p>' : acc ? `<p>You accepted. Bring ${o.n} here by day ${Math.floor(acc.due)} (you carry ${have}). ${have >= o.n ? `<button data-act="oppdeliver">Deliver now</button>` : ''}</p>` : `<button data-act="oppaccept">Accept the commission</button>`; }
       else if (o.type === 'book') h += done ? '<p class="mx-ok">You have the book.</p>' : `<button data-act="oppaccept">Carry the book</button>`;
-      else if (o.type === 'race') h += done ? '<p class="mx-dim">You have already bet on today\'s race.</p>' : '<table class="mx-tb wide">' + o.horses.map((hs, i) => `<tr><td><b>${hs[0]}</b></td><td>pays ${hs[1]}×</td><td>${[10, 50, 100].map(a => `<button data-act="race" data-i="${i}" data-a="${a}" ${S.coins < a ? 'disabled' : ''}>Bet ${a}</button>`).join(' ')}</td></tr>`).join('') + '</table>';
-      else if (o.type === 'dice') { const n = (S.dice || {})[o.id] || 0; h += n >= 5 ? '<p class="mx-dim">The players have had enough of you for today.</p>' : `<p>Throws left tonight: ${5 - n}. ${[10, 25, 50].map(a => `<button data-act="dice" data-a="${a}" ${S.coins < a ? 'disabled' : ''}>Stake ${a}</button>`).join(' ')}</p>`; }
       else if (o.type === 'guide') h += done ? '<p class="mx-ok">You have seen it.</p>' : `<button data-act="oppaccept" ${S.coins < o.fee ? 'disabled' : ''}>Hire the guide (${o.fee})</button>`;
       else if (o.type === 'festival') h += '<p class="mx-dim">See the Market news tab for what sells.</p>';
       const er = (S.errands || []); if (er.length) h += '<div class="mx-ct">Your errands</div><ul class="mx-list">' + er.map(e => e.type === 'book' ? `<li>A manuscript for ${W.cityById[e.to].name}, by day ${Math.floor(e.due)}: ${fmt(e.pay)} ${CURRENCY}</li>` : `<li>${e.n} ${lcName(GOOD[e.g].name)} for the governor of ${W.cityById[e.to].name}, by day ${Math.floor(e.due)}: ${fmt(e.pay)} ${CURRENCY}</li>`).join('') + '</ul>';
       h += '<div class="mx-note">Each city has something different, and it changes every 40 days.</div>';
-    } else if (tab === 'news') h += renderMarketNews();
-    else if (tab === 'bank') {
-      const L = S.loan;
-      if (L) { const over = S.day > L.due; h += `<div class="mx-ct">Your loan from ${L.lender}</div><p>You owe <b>${fmt(L.bal)} ${CURRENCY}</b>. Interest of ${Math.round(L.rate * 100)}% is added every month. ${over ? '<b class="mx-bad">It is overdue: the bankers have sent mercenaries after you.</b>' : `Repay by day ${Math.floor(L.due)} (${dateOf(L.due)}).`}</p>`;
-        h += canRepay ? `<p>${[100, 500].map(a => `<button data-act="repay" data-a="${a}" ${S.coins < 1 ? 'disabled' : ''}>Repay ${a}</button>`).join(' ')} <button data-act="repay" data-a="all" ${S.coins < 1 ? 'disabled' : ''}>Repay everything you can</button></p>` : `<p class="mx-dim">This town is too small to take a repayment. Loans can be repaid in any major city (the larger cities on the map) or at a banking house: ${Object.keys(LENDERS).map(id => W.cityById[id].name).join(', ')}.</p>`; }
-      else { h += `<div class="mx-ct">Borrow from ${lender}</div><table class="mx-tb wide"><tr><th>Loan</th><th>Interest</th><th>Repay within</th><th></th></tr>` + Object.entries(LOANS).map(([k, l]) => `<tr><td><b>${l.name}</b>: ${fmt(l.amt)} ${CURRENCY}</td><td>${Math.round(l.rate * 100)}% a month, compounding</td><td>${l.months} months</td><td><button data-act="loan" data-k="${k}">Borrow</button></td></tr>`).join('') + '</table>'; }
-      h += `<div class="mx-note">One loan at a time, borrowed at a banking house (${Object.keys(LENDERS).map(id => W.cityById[id].name).join(', ')}). You can repay it in any major city. If you miss the deadline, the bankers' mercenaries will come for everything you own.</div>`;
     }
     return h;
   }
@@ -1365,16 +1333,6 @@
       case 'gtab': panelState.gtab = d.t; return true;
       case 'mtab': panelState.mtab = d.t; return true;
       case 'stab': panelState.stab = d.t; return true;
-      case 'vinvest': { const amt = +d.a; if (S.coins < amt) return true; const o = ventureOffers(c).find(o => o.risk === d.r); const R = RISKS[o.risk]; S.coins -= amt; const win = rnd() < R.p;
-        (S.inv = S.inv || []).push({ id: 'v' + Math.floor(rnd() * 1e9), oid: c.id + Math.floor(S.day / 20) + o.risk, from: c.id, to: o.to, g: o.g, risk: o.risk, amt, mult: o.mult, fail: R.fail, win, start: S.day, end: S.day + o.days, told: false });
-        H.showToast('Commenda', `You back a caravan carrying ${lcName(GOOD[o.g].name)} to ${W.cityById[o.to].name} with ${fmt(amt)} ${CURRENCY}. It should be back in about ${o.days} days.`, 'Guild'); return true; }
-      case 'vcash': { const v = (S.inv || []).find(v => v.id === d.id); if (!v || S.day < v.end) return true; const pay = Math.round(v.win ? v.amt * v.mult : v.amt * v.fail); S.coins += pay; S.inv = S.inv.filter(x => x !== v); if (v.win) S.rep = Math.min(100, S.rep + 2);
-        H.showToast('Commenda', pay ? `You collect ${fmt(pay)} ${CURRENCY} from the venture.` : 'The caravan was lost. Your stake is gone.', 'Guild'); return true; }
-      case 'vsell': { const v = (S.inv || []).find(v => v.id === d.id); if (!v || S.day >= v.end) return true; S.coins += Math.round(v.amt * 0.85); S.inv = S.inv.filter(x => x !== v); return true; }
-      case 'loan': { if (S.loan) return true; const l = LOANS[d.k]; S.coins += l.amt; S.loan = { k: d.k, lender: LENDERS[c.id], bal: l.amt, rate: l.rate, start: S.day, nextInt: S.day + 30, due: S.day + l.months * 30, nextMerc: 0 };
-        H.showToast('Loan', `You borrow ${fmt(l.amt)} ${CURRENCY}. ${Math.round(l.rate * 100)}% interest is added every month. Repay within ${l.months} months.`, 'Bank'); return true; }
-      case 'repay': { const L = S.loan; if (!L) return true; const amt = Math.min(L.bal, S.coins, d.a === 'all' ? 1e9 : +d.a); S.coins -= amt; L.bal = Math.round((L.bal - amt) * 100) / 100;
-        if (L.bal <= 0.5) { S.loan = null; S.rep = Math.min(100, S.rep + 3); H.showToast('Loan repaid', 'The bankers tear up your bond. Your credit is good.', 'Bank'); } return true; }
       case 'oppaccept': { const o = opportunity(c); (S.oppDone = S.oppDone || {});
         if (o.type === 'commission') (S.errands = S.errands || []).push({ id: o.id, type: 'commission', to: c.id, g: o.g, n: o.n, pay: o.pay, due: S.day + o.days });
         if (o.type === 'book') { (S.errands = S.errands || []).push({ id: o.id, type: 'book', to: o.to, pay: o.pay, due: S.day + o.days }); S.oppDone[o.id] = 1; }
@@ -1382,45 +1340,21 @@
         return true; }
       case 'oppdeliver': { const o = opportunity(c); const e = (S.errands || []).find(e => e.id === o.id); if (!e || (S.cargo[e.g] || 0) < e.n) return true; S.cargo[e.g] -= e.n; if (!S.cargo[e.g]) delete S.cargo[e.g]; S.coins += e.pay; S.rep = Math.min(100, S.rep + 5); S.errands = S.errands.filter(x => x !== e); S.oppDone[o.id] = 1;
         H.showToast('Commission', `The governor's steward pays you ${fmt(e.pay)} ${CURRENCY}.`, 'Guild'); return true; }
-      case 'race': { const o = opportunity(c); const hs = o.horses[+d.i]; const amt = +d.a; if (S.coins < amt) return true; S.coins -= amt; (S.oppDone = S.oppDone || {})[o.id] = 1;
-        let r = rnd(), win = 0; for (let i = 0; i < 4; i++) { r -= o.horses[i][2]; if (r <= 0) { win = i; break; } } if (r > 0) win = 0;
-        const won = win === +d.i; if (won) S.coins += Math.round(amt * hs[1]); H.showToast('The race', won ? `${hs[0]} wins! You collect ${fmt(Math.round(amt * hs[1]))} ${CURRENCY}.` : `${o.horses[win][0]} wins. Your ${fmt(amt)} is gone.`, 'Race'); return true; }
-      case 'dice': { const o = opportunity(c); const amt = +d.a; if (S.coins < amt) return true; (S.dice = S.dice || {})[o.id] = (S.dice[o.id] || 0) + 1; const won = rnd() < 0.46; S.coins += won ? amt : -amt;
-        H.showToast('Dice', won ? `The bones fall your way: +${amt}.` : `You lose ${amt}.`, 'Dice'); return true; }
     }
     return false;
   }
   // errands and ventures on arrival
   function v11Arrive(c, msgs) {
-    if (walkMul !== 1) { walkMul = 1; updateHud(true); }
     for (const e of (S.errands || []).filter(e => e.type === 'book' && e.to === c.id)) { S.coins += e.pay; S.rep = Math.min(100, S.rep + 5); msgs.push(`You deliver the scholar's manuscript and receive ${fmt(e.pay)} ${CURRENCY}.`); }
     S.errands = (S.errands || []).filter(e => !(e.type === 'book' && e.to === c.id));
-    if ((LENDERS[c.id] || c.tier >= 3) && S.loan) msgs.push(`You can repay your loan at the guild here (you owe ${fmt(S.loan.bal)}).`);
-    const ready = (S.inv || []).filter(v => S.day >= v.end); if (ready.length) msgs.push(`${ready.length} of your caravan ventures ${ready.length > 1 ? 'are' : 'is'} back: collect at the guild.`);
     const ev = mktActive(c.id); if (ev.length) msgs.push(ev.map(e => `${e.title}: ${Object.keys(e.goods).map(g => lcName(GOOD[g].name)).join(', ')} ${Object.values(e.goods)[0] > 1 ? 'wanted' : 'cheap'}.`).join(' '));
   }
   function v11Daily() {
     if (!S.mkt) { S.mkt = []; for (let k = 0; k < 5; k++) spawnMarketEvent(true); }
     if (Math.floor(S.day) % 12 === 0) spawnMarketEvent(false);
-    const L = S.loan; if (L) { while (S.day >= L.nextInt) { L.bal = Math.round(L.bal * (1 + L.rate) * 100) / 100; L.nextInt += 30; }
-      if (S.day > L.due && !L.warned) { L.warned = 1; L.nextMerc = S.day + 3; H.showToast('Loan overdue', `Your loan from ${L.lender} is overdue. They have hired mercenaries to collect it: everything you own.`, 'Bank'); }
-      else if (!L.warned && L.due - S.day === 30) H.showToast('Loan due', `Your loan of ${fmt(L.bal)} is due in 30 days. Repay at any banking house.`, 'Bank'); }
-    for (const v of (S.inv || [])) if (!v.told && S.day >= v.end) { v.told = true; H.showToast('Commenda', v.win ? `News from ${W.cityById[v.to].name}: the caravan you backed arrived safely. Collect ${fmt(v.amt * v.mult)} at any guild.` : `Bad news: the caravan you backed to ${W.cityById[v.to].name} ${v.fail ? 'lost most of its goods' : 'was lost'}.`, 'Guild'); }
     for (const e of (S.errands || []).filter(e => S.day > e.due)) { S.rep = Math.max(0, S.rep - 5); H.showToast('Errand failed', e.type === 'book' ? `You did not deliver the manuscript to ${W.cityById[e.to].name} in time (reputation −5).` : `The governor of ${W.cityById[e.to].name} has given up on you (reputation −5).`, 'Guild'); }
     S.errands = (S.errands || []).filter(e => S.day <= e.due);
   }
-  // mercenaries
-  const MERC_EVENT = { id: 'mercenaries', title: 'The Bankers\' Mercenaries', npc: 'bandits', w: 0,
-    text: (S2, X) => `Hard-faced riders surround your caravan. Their captain unrolls your bond. "${S.loan ? S.loan.lender.replace(/^the /, 'The ') : 'Your creditors'} want their ${fmt(S.loan ? S.loan.bal : 0)} ${CURRENCY}. Pay, or we take everything."`,
-    choices: [
-      { t: 'Pay the whole debt now', req: S2 => S.loan && S.coins >= S.loan.bal, ok: (S2, X, M2) => { S.coins -= S.loan.bal; S.loan = null; return 'The captain counts the silver, tears up the bond and rides away.'; } },
-      { t: 'Fight them off', p: (S2, X) => fightP(X, 10 + (S.loan ? S.loan.bal / 120 : 0)), why: (S2, X) => `Your strength ${X.str} against about ${Math.round(10 + (S.loan ? S.loan.bal / 120 : 0))}`,
-        ok: (S2, X, M2) => { if (S.loan) S.loan.nextMerc = S.day + 30; return 'You drive them off, but they will be back, and in greater numbers. The debt still stands.'; },
-        bad: (S2, X, M2) => { const v = S.coins + goodsValue(nearestCityId()); S.coins = 0; const t = M2.loseAllGoods(); if (S.loan) { S.loan.bal = Math.max(0, S.loan.bal - v); if (S.loan.bal < 1) S.loan = null; else S.loan.nextMerc = S.day + 40; } return `They beat your guards and strip the caravan of its silver. ${t} ${S.loan ? `You still owe ${fmt(S.loan.bal)}.` : 'Your debt is considered paid.'}`; } },
-      { t: 'Surrender everything', ok: (S2, X, M2) => { const v = S.coins + goodsValue(nearestCityId()); S.coins = 0; const t = M2.loseAllGoods(); if (S.loan) { S.loan.bal = Math.max(0, S.loan.bal - v); if (S.loan.bal < 1) S.loan = null; else S.loan.nextMerc = S.day + 40; } return `They take your silver and goods. ${t} ${S.loan ? `You still owe ${fmt(S.loan.bal)}.` : 'Your debt is settled.'}`; } },
-    ] };
-  { const me0 = maybeEvent; maybeEvent = function () { if (!ui && S.loan && S.day > S.loan.due && S.loan.nextMerc && S.day >= S.loan.nextMerc && !H.getCity()) { S.loan.nextMerc = S.day + 25; triggerEvent(MERC_EVENT, eventContext()); return; } return me0(); }; }
-
   // ---------- calendar ----------
   function renderCalendar() {
     const m = monthOf(S.day); const y = 1272 + Math.floor((Math.floor(S.day) + DAY0) / 365);
@@ -1836,10 +1770,9 @@
   }; }
   // trading at a profit, and backing ventures, in a house's city
   { const o = act; act = function (a, d) {
-    if (!S) return o(a, d); facState(S); const c = H.getCity(); const p0 = S.profit || 0; const inv0 = (S.inv || []).length; o(a, d);
+    if (!S) return o(a, d); facState(S); const c = H.getCity(); const p0 = S.profit || 0; o(a, d);
     if (!c) return; const fs = facsIn(c.id); if (!fs.length) return;
     if (a === 'sell') { const pr = (S.profit || 0) - p0; if (pr > 0) for (const f of fs) facAdd(f, Math.min(2, pr / 80), true); }
-    if (a === 'vinvest' && (S.inv || []).length > inv0) for (const f of fs) facAdd(f, 2, true);
   }; }
   // when you talk to the guild in a city with houses during Act IV, open the house you need
   { const o = openUI; openUI = function (name) {
@@ -2080,14 +2013,10 @@
   { const o = netWorth; netWorth = function (s = S) { let v = o(s); const pr = s.prop || {}; for (const cid in pr) { const w = pr[cid].wh; if (w) for (const g in w.goods) v += ECON.mid(g, cid, s.day) * w.goods[g]; if (pr[cid].serai) v += SERAI_COST * 0.5; if (pr[cid].shop) v += SHOP_COST * 0.5; } return v; }; }
 
   // ---------------- wars ----------------
-  const WAR_DEFS = [
-    { id: 'euphrates', a: 'mamluk', b: 'ilkhan', name: 'War on the Euphrates', start: 150, len: 170, text: 'Sultan Baybars and the Ilkhan Abaqa fight along the Euphrates. The Mamluks besiege al-Bira and Mongol raiders burn the frontier villages.' },
-    { id: 'sabas', sea: true, a: 'venice', b: 'genoa', name: 'Venice and Genoa at sea', start: 260, len: 200, text: 'The truce of Cremona breaks down at sea. Genoese corsairs and Venetian war galleys prey on each other\'s shipping from Acre to Caffa.' },
-    { id: 'kaidu', a: 'chagatai', b: 'yuan', name: 'Kaidu\'s war', start: 330, len: 240, text: 'Kaidu and the Chagatai princes ride against Kublai\'s garrisons along the Tarim and the Ili.' },
-    { id: 'caucasus', a: 'horde', b: 'ilkhan', name: 'War in the Caucasus', start: 500, len: 140, text: 'The Golden Horde and the Ilkhanate fight again for the pastures of Azerbaijan. The Derbent road is closed.' },
-    { id: 'song', a: 'yuan', b: 'song', name: 'The fall of the Song', start: 820, len: 330, text: 'Bayan leads Kublai\'s armies down the Yangtze, and city after city of the Southern Song falls.' },
-  ];
-  function wars() { if (!S.wars) { const r = seeded('wars'); S.wars = WAR_DEFS.map(w => { const st = Math.max(30, Math.round(w.start + (r() - .5) * 80)); return { id: w.id, start: st, end: st + Math.round(w.len * (0.8 + r() * 0.4)), told: 0 }; }); } return S.wars; }
+  // Caravan 0.1: random wars are cut. Fixed historical frontiers replace them in Phase 4 (claude/silk-road-new-design.md).
+  // The war machinery below stays inert with an empty list, so nothing else has to change until frontiers land.
+  const WAR_DEFS = [];
+  function wars() { if (!S.wars || S.wars.some(w => !WAR_DEFS.find(d => d.id === w.id))) { const r = seeded('wars'); S.wars = WAR_DEFS.map(w => { const st = Math.max(30, Math.round(w.start + (r() - .5) * 80)); return { id: w.id, start: st, end: st + Math.round(w.len * (0.8 + r() * 0.4)), told: 0 }; }); } return S.wars; }
   const warDef = id => WAR_DEFS.find(w => w.id === id);
   function warOn(id, day = S.day) { if (!S) return false; const w = wars().find(w => w.id === id); return !!w && day >= w.start && day < w.end; }
   function activeWars() { return wars().filter(w => S.day >= w.start && S.day < w.end).map(w => Object.assign({}, warDef(w.id), w)); }
@@ -2207,6 +2136,6 @@
     slowT -= dt; if (slowT < 0) { slowT = .25; const c = H.getCity(); if (c) spawnVendors(c); cleanupVendors(); findInteraction(); updatePrompt(); }
     updateHud();
   };
-  try { if (localStorage.getItem(SAVE_KEY)) document.body.classList.add('has-save'); } catch (e) { }
-  window.__mech = { merc: () => triggerEvent(MERC_EVENT, eventContext()), contracts: id => cityContracts(W.cityById[id]), dbg: () => ({ followers: followers.map(f => [Math.round(f.obj.position.x - H.player.x), Math.round(f.obj.position.z - H.player.z), f.obj.parent === H.scene]), trail: trail.length, day: S.day, city: H.getCity() && H.getCity().id, roadVis: roadCaravans.filter(c => c.obj).length }), talk: (role, otab) => { const c = H.getCity(); const vs = vendorSets.get(c.id); const v = vs.vendors.find(v => v.role === role); H.player.x = v.x + 1.5; H.player.z = v.z + 1.5; panelState = { tab: role, vendor: v, qty: 1, otab }; openUI('vendor'); }, journal: t => { panelState = { tab: t }; openUI('journal'); }, get S() { return S; }, M, act, triggerEvent: (id) => triggerEvent(EVENTS.find(e => e.id === id), eventContext()), openUI, closeUI, passDays, eventContext, goalChecks, speedKm, capacity, load };
+  if (loadSave()) document.body.classList.add('has-save');
+  window.__mech = { contracts: id => cityContracts(W.cityById[id]), dbg: () => ({ followers: followers.map(f => [Math.round(f.obj.position.x - H.player.x), Math.round(f.obj.position.z - H.player.z), f.obj.parent === H.scene]), trail: trail.length, day: S.day, city: H.getCity() && H.getCity().id, roadVis: roadCaravans.filter(c => c.obj).length }), talk: (role, otab) => { const c = H.getCity(); const vs = vendorSets.get(c.id); const v = vs.vendors.find(v => v.role === role); H.player.x = v.x + 1.5; H.player.z = v.z + 1.5; panelState = { tab: role, vendor: v, qty: 1, otab }; openUI('vendor'); }, journal: t => { panelState = { tab: t }; openUI('journal'); }, get S() { return S; }, M, act, triggerEvent: (id) => triggerEvent(EVENTS.find(e => e.id === id), eventContext()), openUI, closeUI, passDays, eventContext, goalChecks, speedKm, capacity, load };
 })();
