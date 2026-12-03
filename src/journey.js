@@ -5,7 +5,7 @@
 (() => {
   const H = window.HOOKS; const $ = id => document.getElementById(id);
   const SAVE_KEY = 'silkroad_caravan_v1'; // Caravan 0.1: a new save slot; Classic (v1–v22.3) saves stay under silkroad_journey_v1 and are not loaded
-  const SAVE_V = 3;
+  const SAVE_V = 4; // Caravan 0.2: the world is 2x wider, so saved positions from 0.1 (v3) no longer fit
   let MODE = 'free', S = null, W, B, KMU = 0.6;
   let ui = null; // currently open panel name
   GOOD.tables = { id: 'tables', name: 'Astronomical tables', unit: 'crate', w: 1, base: 0, special: true, quest: true, blurb: 'A crate of tables from the observatory at Maragheh, to be delivered to the scholars of Samarkand.' };

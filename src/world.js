@@ -6,9 +6,11 @@ const WORLD = (() => {
   const W = {};
   const COS = Math.cos(38 * Math.PI / 180);
   const LON0 = 75, LAT0 = 38;
-  W.WALK = 8; W.SPRINT = 16; W.TARGET_SECONDS = 2430; // v22.2c: 1.5x v22.2 (was 1620 = 27 min; v1 was 9 min)
-  W.HS = 2.9; // vertical scale for mountains/plateaus (slightly steeper than v2)
-  W.VF = W.HS / 1.3; W.SC = 2;
+  W.WALK = 8; W.SPRINT = 16; W.TARGET_SECONDS = 4860; // Caravan 0.2: 2x Classic v22.3 (was 2430 = 40 min; v22.2 1620; v1 9 min)
+  W.HS = 6.0; // vertical scale for mountains/plateaus (Caravan 0.2: was 2.9; the world is 2x wider, so 2.9 -> 5.8 keeps the old slopes)
+  W.VR = W.HS / 2.9; // heights relative to Classic: scale every absolute height threshold (snow cap, altitude tint, scree) by this
+  W.VF = 2.9; W.SC = 2; // rough-hill amplitude (was HS / 1.3 = 2.23)
+  W.ROAD_F0 = 0.5; W.ROAD_GRADE = 0.14; // Caravan 0.2: mountains keep half their height at the road (was 0.14); max sustained road grade
   W.STEP = 2; // road sample spacing (world units)
 
   // ---------- math helpers ----------
@@ -112,7 +114,7 @@ const WORLD = (() => {
       const lat = G.lat0 + iy * G.d;
       for (let ix = 0; ix < G.NX; ix++) {
         const lon = G.lon0 + ix * G.d; let b = 3;
-        for (const p of PLATEAUS) { const dx = (lon - p[0]) / p[2], dy = (lat - p[1]) / p[3]; const q = dx * dx + dy * dy; if (q < 9) b += p[4] * 0.65 * W.HS * Math.exp(-q); }
+        for (const p of PLATEAUS) { const dx = (lon - p[0]) / p[2], dy = (lat - p[1]) / p[3]; const q = dx * dx + dy * dy; if (q < 9) b += p[4] * 0.65 * W.HS * Math.exp(-0.75 * q * q); } // Caravan 0.2: flat-topped plateaus with steeper edges (was exp(-q))
         baseG[iy * G.NX + ix] = b;
       }
     }
@@ -171,7 +173,7 @@ const WORLD = (() => {
         for (let k = 0; k < nk; k++) {
           if (w[k] <= 0) continue; const f = w[k] / tot; const b = BIOMES[keys[k]];
           gr += b.g[0] * f; gg += b.g[1] * f; gb += b.g[2] * f; ar += b.a[0] * f; ag += b.a[1] * f; ab += b.a[2] * f;
-          ro += b.rough * 1.2 * W.VF * 0.85 * f; te += (b.terr || 0) * f; du += b.dunes * f; sn += Math.min(b.snow * W.HS, 400) * f; de += b.density * f;
+          ro += b.rough * 1.2 * W.VF * 0.85 * f; te += (b.terr || 0) * f; du += b.dunes * f; sn += Math.min(b.snow * W.HS, 400 * W.VR) * f; de += b.density * f;
           if (w[k] > best) { best = w[k]; bi = k; }
         }
         bio.gr[i] = gr; bio.gg[i] = gg; bio.gb[i] = gb; bio.ar[i] = ar; bio.ag[i] = ag; bio.ab[i] = ab;
@@ -376,6 +378,60 @@ const WORLD = (() => {
   }
   W.pdG = pdG;
 
+  // Caravan 0.2: fine road-distance field in world units (10-unit cells, 0..255 units), for the narrow pass corridor.
+  // The 0.1-degree pdG is ~50 units a cell at the 2x scale, too coarse for a corridor a few hundred units wide.
+  const RD = { cell: 10, x0: 0, z0: 0, nx: 0, nz: 0, g: null };
+  function bakeRoadDist(withIdx) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < W.P.n; i++) { x0 = Math.min(x0, PX[i]); x1 = Math.max(x1, PX[i]); z0 = Math.min(z0, PZ[i]); z1 = Math.max(z1, PZ[i]); }
+    const pad = 300, c = RD.cell; RD.x0 = x0 - pad; RD.z0 = z0 - pad; RD.nx = Math.ceil((x1 - x0 + 2 * pad) / c) + 1; RD.nz = Math.ceil((z1 - z0 + 2 * pad) / c) + 1;
+    const nx = RD.nx, nz = RD.nz, g = new Float32Array(nx * nz).fill(255); const id = withIdx ? new Int32Array(nx * nz).fill(-1) : null;
+    for (let i = 0; i < W.P.n; i++) {
+      const fx = (PX[i] - RD.x0) / c, fz = (PZ[i] - RD.z0) / c, ix = Math.round(fx), iz = Math.round(fz);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+        const jx = ix + a, jz = iz + b; if (jx < 0 || jz < 0 || jx >= nx || jz >= nz) continue;
+        const d = Math.hypot(jx - fx, jz - fz) * c; const k = jz * nx + jx; if (d < g[k]) { g[k] = d; if (id) id[k] = i; }
+      }
+    }
+    const dd = c * Math.SQRT2; let v, t, n;
+    if (!id) {
+      for (let iz = 1; iz < nz - 1; iz++) { let k = iz * nx + 1;
+        for (let ix = 1; ix < nx - 1; ix++, k++) { v = g[k]; if (v < c) continue;
+          t = g[k - 1] + c; if (t < v) v = t; t = g[k - nx] + c; if (t < v) v = t; t = g[k - nx - 1] + dd; if (t < v) v = t; t = g[k - nx + 1] + dd; if (t < v) v = t; g[k] = v; } }
+      for (let iz = nz - 2; iz > 0; iz--) { let k = iz * nx + nx - 2;
+        for (let ix = nx - 2; ix > 0; ix--, k--) { v = g[k]; if (v < c) continue;
+          t = g[k + 1] + c; if (t < v) v = t; t = g[k + nx] + c; if (t < v) v = t; t = g[k + nx + 1] + dd; if (t < v) v = t; t = g[k + nx - 1] + dd; if (t < v) v = t; g[k] = v; } }
+    } else { // same passes, carrying the nearest road sample along
+      const fw = [-1, -nx, -nx - 1, -nx + 1], bw = [1, nx, nx + 1, nx - 1], cw = [c, c, dd, dd];
+      for (let iz = 1; iz < nz - 1; iz++) { let k = iz * nx + 1;
+        for (let ix = 1; ix < nx - 1; ix++, k++) { v = g[k]; if (v < c) continue; n = id[k];
+          for (let q = 0; q < 4; q++) { t = g[k + fw[q]] + cw[q]; if (t < v) { v = t; n = id[k + fw[q]]; } } g[k] = v; id[k] = n; } }
+      for (let iz = nz - 2; iz > 0; iz--) { let k = iz * nx + nx - 2;
+        for (let ix = nx - 2; ix > 0; ix--, k--) { v = g[k]; if (v < c) continue; n = id[k];
+          for (let q = 0; q < 4; q++) { t = g[k + bw[q]] + cw[q]; if (t < v) { v = t; n = id[k + bw[q]]; } } g[k] = v; id[k] = n; } }
+    }
+    const q = new Uint8Array(nx * nz); for (let k = 0; k < q.length; k++) { const x = g[k]; q[k] = x >= 254.5 ? 255 : (x + 0.5) | 0; }
+    RD.g = q; RD.id = id;
+  }
+  function roadDist(x, z) {
+    if (!RD.g) return 255;
+    let fx = (x - RD.x0) / RD.cell, fz = (z - RD.z0) / RD.cell;
+    if (fx < 0 || fz < 0 || fx > RD.nx - 1.001 || fz > RD.nz - 1.001) return 255;
+    const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, k = iz * RD.nx + ix, g = RD.g;
+    const a = g[k] + (g[k + 1] - g[k]) * tx, b = g[k + RD.nx] + (g[k + RD.nx + 1] - g[k + RD.nx]) * tx;
+    return a + (b - a) * tz;
+  }
+  // Caravan 0.2: where the road is cut into a ridge, the land around it is lowered into an open saddle (RD.cut, 0..255)
+  function roadCut(x, z) {
+    if (!RD.cut) return 0;
+    let fx = (x - RD.x0) / RD.cell, fz = (z - RD.z0) / RD.cell;
+    if (fx < 0 || fz < 0 || fx > RD.nx - 1.001 || fz > RD.nz - 1.001) return 0;
+    const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, k = iz * RD.nx + ix, g = RD.cut;
+    const a = g[k] + (g[k + 1] - g[k]) * tx, b = g[k + RD.nx] + (g[k + RD.nx + 1] - g[k + RD.nx]) * tx;
+    return a + (b - a) * tz;
+  }
+  W.roadDist = roadDist; W.roadCut = roadCut; W.RD = RD;
+
   // ---------- cities lookup ----------
   W.cityCand = null; // optional candidate list
   function nearestCity(x, z) {
@@ -415,18 +471,21 @@ const WORLD = (() => {
     const pd = bil(pdG, G, lon, lat) * W.K;
     const bi = bioIndex(lon, lat);
     let rough = bio.rough[bi], dunes = bio.dunes[bi];
-    // mountain passes around roads
-    const pass = 0.14 + 0.86 * smooth(24, 360, pd);
-    mtn *= pass; rough *= 0.35 + 0.65 * smooth(0, 180, pd);
+    // mountain passes around roads. Caravan 0.2: a narrow notch, not a trench. Mountains keep ROAD_F0 of their height at the
+    // road and are back to full height ~170 units out (was 14% at the road, full only 360 units out), so roads climb to saddles.
+    const rd = pd < 260 ? Math.min(roadDist(x, z), Math.max(pd, 0)) : pd;
+    const pass = W.ROAD_F0 + (1 - W.ROAD_F0) * smooth(6, 170, rd);
+    mtn *= pass; rough *= 0.45 + 0.55 * smooth(0, 90, rd);
     const r1 = 1 - Math.abs(N1(x * 0.0035, z * 0.0035));
     const r2 = 1 - Math.abs(N2(x * 0.0115, z * 0.0115));
     const r3 = 1 - Math.abs(N3(x * 0.04, z * 0.04));
-    let h = base + mtn * (0.42 + 0.58 * r1 * r1) + mtn * 0.2 * (r2 - 0.5) + mtn * 0.06 * (r3 - 0.5);
+    let h = base + mtn * (0.42 + 0.58 * r1 * r1) + mtn * 0.17 * (r2 - 0.5) + mtn * 0.035 * (r3 - 0.5); // Caravan 0.2: finer ridges softened (0.2, 0.06) now that peaks are twice as tall
     h += rough * (N1(x * 0.0048 + 50, z * 0.0048) * 0.6 + N3(x * 0.017, z * 0.017) * 0.27 + N2(x * 0.06, z * 0.06) * 0.08 + N1(x * 0.16, z * 0.16) * 0.025);
     if (dunes > 0.01) {
       const crest = 1 - Math.abs(N3(x * 0.012 + 9, z * 0.02));
       h += dunes * (8 * crest * crest + 1.4 * N2(x * 0.055, z * 0.055) + 0.35 * Math.sin(x * 0.9 + N1(x * 0.05, z * 0.05) * 6)) * smooth(3, 22, pd);
     }
+    if (RD.cut && rd < 250) { const cu = roadCut(x, z); if (cu > 0.5) { const wc = Math.min(245, 40 + 1.6 * cu); h -= cu * (1 - smooth(wc * 0.25, wc, rd)); } }
     // agricultural terraces (loess plateau, southern hills)
     const terr = bio.terr[bi];
     if (terr > 0.02) {
@@ -461,32 +520,153 @@ const WORLD = (() => {
   W.rawHeight = rawHeight; W.RAW = RAW;
 
   // ---------- road heights ----------
-  function computeRoadHeights() {
-    const n = W.P.n; const raw = new Float32Array(n);
-    for (let i = 0; i < n; i++) raw[i] = rawHeight(PX[i], PZ[i]);
-    // city heights
+  // Caravan 0.2: road profiles that climb over real saddles, switchbacks where a climb is too steep, and a grade cap.
+  const SIG = 26, RADI = 75; const RWTS = []; for (let k = -RADI; k <= RADI; k++) RWTS.push(Math.exp(-(k * k) / (2 * SIG * SIG)));
+  function cityHeights() {
     for (const c of W.cities) {
       let s = rawHeight(c.x, c.z), k = 1;
       for (let a = 0; a < 8; a++) { s += rawHeight(c.x + Math.cos(a) * c.R * 0.6, c.z + Math.sin(a) * c.R * 0.6); k++; }
       c.h = Math.max(1.6, s / k);
     }
-    // smooth along each edge
-    const SIG = 26, RADI = 75; const wts = []; for (let k = -RADI; k <= RADI; k++) wts.push(Math.exp(-(k * k) / (2 * SIG * SIG)));
+  }
+  // smoothed raw height along an edge, blended into its two cities (no grade cap yet)
+  function softProfile(e, raw) {
+    const A = W.cityById[e.a], Bc = W.cityById[e.b];
+    for (let j = 0; j < e.n; j++) {
+      let s = 0, ws = 0;
+      for (let k = -RADI; k <= RADI; k++) { const jj = j + k; if (jj < 0 || jj >= e.n) continue; s += raw[e.start + jj] * RWTS[k + RADI]; ws += RWTS[k + RADI]; }
+      const i = e.start + j; PH[i] = Math.max(0.9, s / ws);
+      for (const c of [A, Bc]) { const d = Math.hypot(PX[i] - c.x, PZ[i] - c.z); if (d < c.R + 80) PH[i] = lerp(c.h, PH[i], smooth(c.R - 3, c.R + 80, d)); }
+    }
+  }
+  // grade cap: cut peaks down (forward and back), then let each city's approach rise to it at the capped grade
+  function capProfile(e) {
+    const A = W.cityById[e.a], Bc = W.cityById[e.b];
+    const span = Math.max(60, e.len - A.R - Bc.R);
+    e.gcap = Math.max(W.ROAD_GRADE, 1.08 * Math.abs(A.h - Bc.h) / span); // a hop too short for its climb is allowed to be steeper
+    const gs = e.gcap * W.STEP;
+    for (let j = 1; j < e.n; j++) { const i = e.start + j; if (PH[i] > PH[i - 1] + gs) PH[i] = PH[i - 1] + gs; }
+    for (let j = e.n - 2; j >= 0; j--) { const i = e.start + j; if (PH[i] > PH[i + 1] + gs) PH[i] = PH[i + 1] + gs; }
+    for (let j = 0; j < e.n; j++) {
+      const i = e.start + j;
+      for (const c of [A, Bc]) { const cone = c.h - e.gcap * Math.max(0, Math.hypot(PX[i] - c.x, PZ[i] - c.z) - c.R); if (cone > PH[i]) PH[i] = cone; }
+    }
+  }
+  // river segments in world units, for keeping switchbacks off rivers
+  function riverSegs() {
+    const segs = [];
+    for (const r of GEO.rivers) { let prev = null; for (let i = 0; i < r.pts.length; i += 2) { const w = W.toWorld(r.pts[i] / 100, r.pts[i + 1] / 100); if (prev) segs.push([prev[0], prev[1], w[0], w[1]]); prev = w; } }
+    return segs;
+  }
+  W.switchbacks = [];
+  function planSwitchbacks(raw) {
+    const cap = W.ROAD_GRADE, HW = 30, out = new Map(); const rsegs = riverSegs();
+    const nearRiver = (x, z, r) => { for (const q of rsegs) { if (Math.min(q[0], q[2]) - r > x || Math.max(q[0], q[2]) + r < x || Math.min(q[1], q[3]) - r > z || Math.max(q[1], q[3]) + r < z) continue; if (segDist(x, z, q[0], q[1], q[2], q[3]) < r) return true; } return false; };
+    const nearOtherRoad = (x, z, eid, r) => { const cx = Math.floor(x / 48), cz = Math.floor(z / 48); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const arr = pathHash.get(cx + a, cz + b); if (!arr) continue; for (const i of arr) if (PE[i] !== eid && Math.hypot(PX[i] - x, PZ[i] - z) < r) return true; } return false; };
     for (const e of W.edges) {
-      for (let j = 0; j < e.n; j++) {
-        let s = 0, ws = 0;
-        for (let k = -RADI; k <= RADI; k++) { const jj = j + k; if (jj < 0 || jj >= e.n) continue; s += raw[e.start + jj] * wts[k + RADI]; ws += wts[k + RADI]; }
-        PH[e.start + j] = Math.max(0.9, s / ws);
-      }
+      softProfile(e, raw);
       const A = W.cityById[e.a], Bc = W.cityById[e.b];
-      for (let j = 0; j < e.n; j++) {
-        const i = e.start + j;
-        for (const c of [A, Bc]) {
-          const d = Math.hypot(PX[i] - c.x, PZ[i] - c.z);
-          if (d < c.R + 80) PH[i] = lerp(c.h, PH[i], smooth(c.R - 3, c.R + 80, d));
-        }
+      const need = new Float32Array(e.n);
+      for (let j = HW; j < e.n - HW; j++) need[j] = Math.abs(PH[e.start + j + HW] - PH[e.start + j - HW]) / (2 * HW * W.STEP);
+      let j = 0; const runs = [];
+      while (j < e.n) {
+        if (need[j] <= cap * 1.15) { j++; continue; }
+        let k = j; let gap = 0; while (k < e.n && gap < 25) { if (need[k] > cap * 1.15) gap = 0; else gap++; k++; }
+        runs.push([j, k - gap]); j = k;
       }
-      // also other cities that the road passes close to
+      const ok = [];
+      for (let [j0, j1] of runs) {
+        // trim away from the cities, then check the stretch is clear of rivers and other roads
+        const far = jj => { const i = e.start + jj; return Math.hypot(PX[i] - A.x, PZ[i] - A.z) > A.R + 140 && Math.hypot(PX[i] - Bc.x, PZ[i] - Bc.z) > Bc.R + 140; };
+        while (j0 < j1 && !far(j0)) j0++; while (j1 > j0 && !far(j1)) j1--;
+        if (j1 - j0 < 50) continue;
+        let g = 0; for (let jj = j0; jj <= j1; jj++) g += need[jj]; g /= (j1 - j0 + 1);
+        const f = clamp(g / cap, 1.25, 2.6);
+        let clear = true;
+        for (let jj = j0; jj <= j1 && clear; jj += 10) { const i = e.start + jj; if (nearRiver(PX[i], PZ[i], 70) || nearOtherRoad(PX[i], PZ[i], e.id, 110)) clear = false; }
+        if (clear) ok.push({ j0, j1, f });
+      }
+      if (ok.length) out.set(e.id, ok);
+    }
+    return out;
+  }
+  function zigzag(pts, f, amp) {
+    // pts: the original stretch, sampled every STEP. Returns a zig-zag about it whose length is about f times longer.
+    const L = (pts.length - 1) * W.STEP; const leg = 2 * amp / Math.sqrt(f * f - 1); const m = Math.max(2, Math.round(L / leg));
+    const at = s => { const u = clamp(s / W.STEP, 0, pts.length - 1.001); const k = u | 0, t = u - k; const a = pts[k], b = pts[k + 1];
+      const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; const k0 = Math.max(0, k - 4), k1 = Math.min(pts.length - 1, k + 5);
+      let tx = pts[k1][0] - pts[k0][0], tz = pts[k1][1] - pts[k0][1]; const tl = Math.hypot(tx, tz) || 1; return [x, z, -tz / tl, tx / tl]; };
+    const v = [pts[0]]; const ease = 0.35; // first and last legs run half out, so the road leaves and rejoins its line gently
+    for (let k = 0; k < m; k++) { const s = (k + 0.5) * L / m; const q = at(s); const side = k % 2 ? -1 : 1; const a = (k === 0 || k === m - 1) ? amp * (1 - ease) : amp; v.push([q[0] + q[2] * a * side, q[1] + q[3] * a * side]); }
+    v.push(pts[pts.length - 1]);
+    return resample(catmull(v, 1), W.STEP);
+  }
+  function applySwitchbacks(plan) {
+    const xs = [], zs = [], es = [], ts = [];
+    for (const e of W.edges) {
+      const runs = plan.get(e.id); let pts = []; for (let j = 0; j < e.n; j++) pts.push([PX[e.start + j], PZ[e.start + j]]);
+      if (runs) {
+        const np = []; let last = 0;
+        for (const r of runs) {
+          for (let j = last; j < r.j0; j++) np.push(pts[j]);
+          const z = zigzag(pts.slice(r.j0, r.j1 + 1), r.f, 34); for (const p of z) np.push(p);
+          last = r.j1 + 1;
+          const mid = pts[(r.j0 + r.j1) >> 1]; W.switchbacks.push({ edge: e.id, x: mid[0], z: mid[1], f: +r.f.toFixed(2), len: Math.round((r.j1 - r.j0) * W.STEP) });
+        }
+        for (let j = last; j < pts.length; j++) np.push(pts[j]);
+        pts = resample(np, W.STEP);
+      }
+      e.start = xs.length; e.n = pts.length; e.len = (pts.length - 1) * W.STEP;
+      for (let i = 0; i < pts.length; i++) { xs.push(pts[i][0]); zs.push(pts[i][1]); es.push(e.id); ts.push(i / (pts.length - 1)); }
+    }
+    PX = new Float32Array(xs); PZ = new Float32Array(zs); PH = new Float32Array(xs.length); PE = new Int16Array(es); PT = new Float32Array(ts);
+    W.P = { X: PX, Z: PZ, H: PH, E: PE, T: PT, n: xs.length };
+    buildPathHash();
+  }
+  function computeRoadHeights() {
+    cityHeights();
+    let raw = new Float32Array(W.P.n); for (let i = 0; i < W.P.n; i++) raw[i] = rawHeight(PX[i], PZ[i]);
+    const plan = planSwitchbacks(raw);
+    if (plan.size) applySwitchbacks(plan);
+    bakeRoadDist(true); // the corridor follows the final roads; keep each cell's nearest road sample for the cut field
+    raw = new Float32Array(W.P.n); for (let i = 0; i < W.P.n; i++) raw[i] = rawHeight(PX[i], PZ[i]);
+    for (const e of W.edges) { softProfile(e, raw); capProfile(e); }
+    // how deep each road sample sits below the land, smoothed along the road, spread to the cells around it
+    const cut = new Float32Array(W.P.n);
+    for (const e of W.edges) for (let j = 0; j < e.n; j++) { let s = 0, k = 0; for (let a = -12; a <= 12; a += 3) { const jj = j + a; if (jj < 0 || jj >= e.n) continue; const i = e.start + jj; s += Math.max(0, raw[i] - PH[i]); k++; } cut[e.start + j] = s / k; }
+    const cg = new Uint8Array(RD.id.length); for (let k = 0; k < cg.length; k++) { const i = RD.id[k]; if (i >= 0 && RD.g[k] < 250) cg[k] = Math.min(255, cut[i] + 0.5) | 0; }
+    blurU8(cg, RD.nx, RD.nz, 4); blurU8(cg, RD.nx, RD.nz, 4); // no steps where two stretches of road with different cuts meet
+    RD.cut = cg; RD.id = null;
+    findPasses();
+  }
+  // separable box blur of a Uint8 grid (radius r cells), in place
+  function blurU8(g, nx, nz, r) {
+    const n = 2 * r + 1, row = new Float32Array(Math.max(nx, nz));
+    for (let z = 0; z < nz; z++) { const o = z * nx; let sum = 0; for (let x = -r; x <= r; x++) sum += g[o + clamp(x, 0, nx - 1)];
+      for (let x = 0; x < nx; x++) { row[x] = sum / n; sum += g[o + Math.min(nx - 1, x + r + 1)] - g[o + Math.max(0, x - r)]; }
+      for (let x = 0; x < nx; x++) g[o + x] = row[x] + 0.5; }
+    for (let x = 0; x < nx; x++) { let sum = 0; for (let z = -r; z <= r; z++) sum += g[clamp(z, 0, nz - 1) * nx + x];
+      for (let z = 0; z < nz; z++) { row[z] = sum / n; sum += g[Math.min(nz - 1, z + r + 1) * nx + x] - g[Math.max(0, z - r) * nx + x]; }
+      for (let z = 0; z < nz; z++) g[z * nx + x] = row[z] + 0.5; }
+  }
+  // the high point of each road that rises well above both its cities
+  W.passes = [];
+  function findPasses() {
+    W.passes = [];
+    for (const e of W.edges) {
+      const A = W.cityById[e.a], Bc = W.cityById[e.b]; let top = -1e9, ti = -1;
+      for (let j = 0; j < e.n; j++) if (PH[e.start + j] > top) { top = PH[e.start + j]; ti = e.start + j; }
+      const topI = ti; const over = top - Math.max(A.h, Bc.h), rise = top - Math.min(A.h, Bc.h); if (over < 15 * W.VR || rise < 30 * W.VR) continue; // a saddle above both ends
+      // a named pass the road runs through (within ~0.3 degrees) takes the marker; otherwise the road's top
+      let named = null, bd = 0.3 * W.K;
+      if (typeof PASSES !== 'undefined') for (const p of PASSES) { const w = W.toWorld(p[0], p[1]);
+        for (let j = 0; j < e.n; j += 4) { const d = Math.hypot(PX[e.start + j] - w[0], PZ[e.start + j] - w[1]); if (d < bd) { bd = d; named = p; ti = e.start + j; } } }
+      if (named && PH[ti] < top - 35 * W.VR) { named = null; ti = topI; } // the named place is well below the top: not this road's pass
+      if (named) top = PH[ti];
+      else if (typeof PASSES !== 'undefined') { const ll = W.toLL(PX[ti], PZ[ti]); let bd2 = 0.6; for (const p of PASSES) { const d = Math.hypot((p[0] - ll[0]) * COS, p[1] - ll[1]); if (d < bd2) { bd2 = d; named = p; } } }
+      const lowCity = A.h < Bc.h ? A : Bc;
+      W.passes.push({ edge: e.id, i: ti, x: PX[ti], z: PZ[ti], h: top, rise: Math.round(top - lowCity.h), low: lowCity.id, a: e.a, b: e.b,
+        name: named ? named[2] : null, blurb: named ? named[3] : null });
     }
   }
 
@@ -651,8 +831,10 @@ const WORLD = (() => {
     }
     const r = riverQuery(x, z); OUT.rd = r.d; OUT.rhw = r.hw; OUT.rh = r.h;
     if (r.i >= 0 && r.d < 46) {
-      const target = r.d < r.hw ? r.h - 1.5 : r.h - 1.5 + (r.d - r.hw) * 0.85;
-      if (target < h) h = target;
+      // Caravan 0.2: banks steepen into gorge walls beyond the floodplain, and the carve fades out at the query's reach
+      // (with the taller mountains a fixed 0.85 slope left sheer walls where it stopped at 46 units)
+      const target = r.d < r.hw ? r.h - 1.5 : r.h - 1.5 + (r.d - r.hw) * 0.85 + Math.max(0, r.d - r.hw - 10) * 1.8;
+      if (target < h) h = lerp(target, h, smooth(32, 46, r.d));
     }
     return h;
   }
@@ -711,7 +893,7 @@ const WORLD = (() => {
     }]);
     steps.push(['Raising the mountains', () => bakeTerrainGrids()]);
     steps.push(['Painting the lands', () => { bakeBiomes(); bakeSettle(); }]);
-    steps.push(['Measuring the distances', () => { bakePathDistance(); buildPathHash(); }]);
+    steps.push(['Measuring the distances', () => { bakePathDistance(); buildPathHash(); bakeRoadDist(); }]);
     steps.push(['Filling the lakes', () => {
       for (const L of W.lakes) {
         let mn = 1e9;

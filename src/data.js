@@ -363,6 +363,22 @@ const PLATEAUS = [
   [83,39.5,7,2,5],[99,39,4,1.2,13],[113,40,2,1,13],[47.5,38.5,2,1.2,12],
 ];
 
+// Caravan 0.2: named passes. A road's highest point takes the name of a pass within about half a degree.
+// [lon, lat, name, blurb]
+const PASSES = [
+  [34.78, 37.28, 'The Cilician Gates', 'The gorge through the Taurus that every army from Cyrus to the Crusaders has used.'],
+  [36.22, 36.49, 'The Syrian Gates (Belen Pass)', 'The pass over the Amanus between Syria and Cilicia, watched by the castle of Baghras.'],
+  [46.0, 34.45, 'The Zagros Gates', 'The old road climbs out of the Mesopotamian plain onto the Iranian plateau here.'],
+  [71.15, 34.08, 'The Khyber Pass', 'The pass between Kabul and the plains of India, held by the hill tribes.'],
+  [68.25, 34.9, 'The Shibar Pass', 'The saddle of the Hindu Kush between the Kabul valley and Bamiyan.'],
+  [74.65, 37.1, 'The Wakhjir Pass', 'The high saddle of the Pamirs between the Wakhan and the Tashkurgan valley.'],
+  [75.4, 40.55, 'The Torugart Pass', 'The pass over the Tian Shan between Kashgar and the Naryn valley.'],
+  [67.05, 38.3, 'The Iron Gate', 'A narrow defile in the Baysun mountains, the old border of Sogdiana and Bactria.'],
+  [91.9, 32.9, 'The Tanggula Pass', 'A high pass on the road from Lhasa to the north, swept by wind.'],
+  [105.55, 32.2, 'Jianmen Pass', 'The "Sword Gate", the narrowest pass on the plank road into Sichuan.'],
+  [86.1, 41.9, 'The Iron Gate Pass of Korla', 'A fortified gorge on the road between Korla and Turfan.'],
+];
+
 // Seas at level 0. Polygons [lon,lat]. land:true carves islands.
 const SEAS = [
   { name:'Mediterranean', pts:[[20,30],[20,40.8],[23.5,40.6],[26.0,40.75],[26.6,40.45],[27.5,40.98],[28.6,40.97],[29.0,40.95],[29.4,40.82],[29.9,40.72],[29.2,40.42],[28.0,40.38],[27.3,40.35],[26.7,40.25],[26.3,40.05],[26.2,39.5],[26.8,39.3],[26.7,38.6],[27.0,38.45],[26.5,38.2],[27.2,37.9],[27.3,37.2],[28.0,36.8],[29.2,36.5],[30.4,36.3],[30.6,36.85],[31.5,36.75],[32.6,36.1],[33.8,36.2],[34.6,36.75],[35.5,36.6],[35.95,36.85],[36.15,36.55],[35.85,35.85],[35.9,35.2],[35.5,33.9],[35.05,33.1],[34.6,31.9],[34.3,31.3],[33.0,31.1],[32.2,31.3],[31.0,31.6],[29.8,31.2],[25,31.8]] },

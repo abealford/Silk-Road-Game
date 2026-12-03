@@ -26,6 +26,9 @@
 //   ui.open:<panel>               market, stables, guild, journal…    ui.close
 //   map.open / map.close, pause.open / pause.close
 //   music.state:<name>            road, city, tension, combat (derived from the events above)
+// Added in Caravan 0.2:
+//   terrain.altitude:<band>       { y }       lowland, upland, highland, high (ground height bands)
+//   road.pass:<name>              { rise }    reaching the top of a pass (named, or <cityA>-<cityB>)
 (() => {
   const subs = [];
   const log = [];

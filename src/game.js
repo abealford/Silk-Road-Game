@@ -141,7 +141,7 @@
   function seasonWeights(m) { const bump = (c, w) => { let d = Math.abs(m - c); d = Math.min(d, 12 - d); return Math.max(0, 1 - d / w); };
     return { w: Math.min(1, bump(0.6, 2.6) * 1.35), s: Math.min(1, bump(6.8, 2.6) * 1.3), a: Math.min(1, bump(9.6, 1.9) * 1.3), sp: Math.min(1, bump(3.8, 1.8) * 1.3) }; }
   // ---------- v13 shared lighting: layered haze, rim light, night ----------
-  const HAZE_U = { uHazeFar: { value: new THREE.Color(0xb0b8c8) }, uMist: { value: 0 }, uMistY: { value: 0 } };
+  const HAZE_U = { uHazeFar: { value: new THREE.Color(0xb0b8c8) }, uMist: { value: 0 }, uMistY: { value: 0 }, uValley: { value: 0 } };
   const RIM_U = { uRimCol: { value: new THREE.Color(0xffd9a0) }, uLDir: { value: SUN_DIR.clone() }, uNight: { value: 0 } };
   // ---- v22 test: the Valheim look (STYLE_U.uVal 1 = Valheim, 0 = the classic v13 look) ----
   let LOOK = 'valheim'; try { LOOK = localStorage.getItem('silkroad_look') || 'valheim'; } catch (e) { } if (LOOK !== 'classic') LOOK = 'valheim';
@@ -168,12 +168,14 @@
   postMat.uniforms.uVal = STYLE_U.uVal;
   function withHaze(sh, wp) {
     Object.assign(sh.uniforms, HAZE_U);
-    sh.fragmentShader = 'uniform vec3 uHazeFar; uniform float uMist; uniform float uMistY;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `
+    sh.fragmentShader = 'uniform vec3 uHazeFar; uniform float uMist; uniform float uMistY; uniform float uValley;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `
       #ifdef USE_FOG
         float ffog = smoothstep(fogNear, fogFar, vFogDepth);
         vec3 fogC = mix(fogColor, uHazeFar, smoothstep(0.25, 1.0, ffog) * 0.7);
         float lowM = 1.0 - smoothstep(uMistY, uMistY + 10.0, ${wp}.y);
         ffog = max(ffog, uMist * lowM * smoothstep(3.0, 80.0, vFogDepth) * 0.9);
+        float belowV = clamp((cameraPosition.y - ${wp}.y - 25.0) / 200.0, 0.0, 1.0); // Caravan 0.2: haze lies in the valleys below a high road
+        ffog = max(ffog, uValley * belowV * smoothstep(90.0, 650.0, vFogDepth) * 0.6);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogC, ffog);
       #endif`);
   }
@@ -732,7 +734,7 @@
   }
 
   // ---------- terrain chunks ----------
-  const chunks = new Map(); let VIEW = Q.view;
+  const chunks = new Map(); let VIEW = Q.view; const ALT = { k: 0, band: '', pass: null }; // Caravan 0.2 altitude state
   const LODSEG = [64, 32, 12];
   const tmpH = new Float32Array(67 * 67);
   function chunkCities(x0, z0) {
@@ -831,7 +833,7 @@
       r = lerp(r, rc[0], rock * .85); g = lerp(g, rc[1], rock * .85); b = lerp(b, rc[2], rock * .85);
     }
     // altitude tint
-    const alt = smooth(30, 140, h) * 0.12; r = lerp(r, .62, alt); g = lerp(g, .6, alt); b = lerp(b, .58, alt);
+    const alt = smooth(30 * W.VR, 140 * W.VR, h) * 0.12; r = lerp(r, .62, alt); g = lerp(g, .6, alt); b = lerp(b, .58, alt);
     // snow
     const sl = bio.snow[bi] + W.noise(x * 0.03, z * 0.03) * 9;
     if (h > sl - 10) { const s = smooth(sl - 4, sl + 6, h) * smooth(0.45, 0.7, ny); r = lerp(r, .95, s); g = lerp(g, .96, s); b = lerp(b, .99, s); }
@@ -891,7 +893,7 @@
       const ra = regAff(ll); let earth = Math.max(0, 1 - meadow - patchy - sand - forest);
       if (ra[2] > 0) { const k = ra[2] * 0.85; const st = (meadow + patchy) * k + earth * ra[2] * 0.5; meadow *= 1 - k; patchy *= 1 - k; earth *= 1 - ra[2] * 0.5; TW2[2] = st; }
       if (ra[3] > 0) { const k = ra[3] * 0.8; const lo = (earth + sand * 0.6 + patchy * 0.4) * k; earth *= 1 - k; sand *= 1 - 0.6 * k; patchy *= 1 - 0.4 * k; TW2[3] = lo; }
-      if (ra[1] > 0) { const k = ra[1] * Math.max(smooth(25, 70, h), smooth(0.97, 0.86, ny)) * 0.9; TW2[1] = earth * k; earth *= 1 - k; }
+      if (ra[1] > 0) { const k = ra[1] * Math.max(smooth(25 * W.VR, 70 * W.VR, h), smooth(0.97, 0.86, ny)) * 0.9; TW2[1] = earth * k; earth *= 1 - k; }
       if (ra[0] > 0 && !bank) { const k = ra[0] * smooth(0.96, 0.99, ny) * smooth(-0.1, 0.25, W.noise(x * 0.02 - 11, z * 0.02 + 5)) * 0.9; TW2[0] = earth * k + sand * k * 0.3; sand *= 1 - k * 0.3; }
     }
     TW[0] = meadow; TW[1] = patchy; TW[2] = sand; TW[3] = forest;
@@ -967,6 +969,7 @@
       if (o.pd < 4.5 || (o.city && o.cd < o.city.R + 2.5) || (o.vil && o.vd < o.vil.r + 2) || o.sea > 0.3 || o.lake > 0.3 || h < 0.6) continue;
       if (o.rd < o.rhw + 1.8) continue;
       const sl = W.bio.snow[bi]; if (h > sl - 6) continue;
+      { const tl = sl - 95 * W.VR; if (h > tl && rng() < smooth(tl, sl - 6, h)) continue; } // Caravan 0.2: trees thin out to a treeline below the snow
       const h2 = W.height(x + 2, z); if (Math.abs(h2 - h) > 1.6) { if (rng() < 0.7) continue; }
       // choose type
       let type;
@@ -1967,6 +1970,17 @@
       const d = Math.hypot(p.x - player.x, p.z - player.z);
       if (!p.shown && d < p.r) { p.shown = true; if (!p.soft || !inCity) showToast(p.name, p.blurb, p.soft ? 'Lake' : (p.city ? 'Landmark · ' + p.city : 'Landmark')); break; }
     }
+    // Caravan 0.2: altitude bands and passes (sound hooks; a toast at the top of a pass)
+    { const gy = player.y - EYE; const band = gy < 60 ? 'lowland' : gy < 150 ? 'upland' : gy < 250 ? 'highland' : 'high';
+      if (band !== ALT.band) { if (ALT.band && window.SOUND) SOUND.emit('terrain.altitude:' + band, { y: Math.round(gy) }); ALT.band = band; }
+      if (!inCity) for (const ps of W.passes) {
+        const d = Math.hypot(ps.x - player.x, ps.z - player.z);
+        if (d < 45 && ALT.pass !== ps) { ALT.pass = ps; const A = W.cityById[ps.a], Bc = W.cityById[ps.b];
+          if (window.SOUND) SOUND.emit('road.pass:' + (ps.name || ps.a + '-' + ps.b), { rise: ps.rise });
+          if (!ps.shown) { ps.shown = true; showToast(ps.name || 'The top of the pass', (ps.blurb ? ps.blurb + ' ' : '') + `The highest point of the road between ${A.name} and ${Bc.name}, high above ${W.cityById[ps.low].name}.`, 'Pass'); }
+          break; }
+        if (ALT.pass === ps && d > 120) ALT.pass = null;
+      } }
     // crossing a river bridge
     const bh = W.bridgeAt(player.x, player.z);
     if (bh > -1e8) { const br = W.bridges.find(b => Math.hypot(b.x - player.x, b.z - player.z) < b.half + 2); if (br && !br.name && !br.shown) { br.shown = true; showToast('Crossing the ' + br.river, 'A bridge carries the caravan road over the river.', 'River'); } }
@@ -2480,7 +2494,11 @@
     const fm = 1 + ((wd.fogMul || 1) - 1) * wk; scene.fog.far = palCur.far * 1.45 * fm * (1 - night * 0.12); scene.fog.near = 90 * Math.max(0.15, fm * fm);
     HAZE_U.uHazeFar.value.copy(su.hor.value).lerp(su.zen.value, 0.4).lerp(scene.fog.color, 0.35 + over * 0.5);
     let mist = wd.mist ? wk : 0; HAZE_U.uMist.value += (mist - HAZE_U.uMist.value) * Math.min(1, dt * 0.5);
-    { const rq = W.riverQuery(player.x, player.z); const gy = player.y - EYE; HAZE_U.uMistY.value = (rq.i >= 0 && rq.d < rq.hw + 120) ? Math.min(gy, rq.h + 3) : gy - 2; }
+    { const rq = W.riverQuery(player.x, player.z); const gy = player.y - EYE; HAZE_U.uMistY.value = (rq.i >= 0 && rq.d < rq.hw + 120) ? Math.min(gy, rq.h + 3) : gy - 2;
+      // Caravan 0.2: high up the air clears and you see farther, with haze lying in the valleys below
+      const altK = smoothJ(60, 260, gy); ALT.k += (altK - ALT.k) * Math.min(1, dt * 0.5);
+      scene.fog.far *= 1 + 0.6 * ALT.k; scene.fog.near *= 1 + 0.8 * ALT.k; VIEW = Q.view * (1 + 0.4 * ALT.k);
+      HAZE_U.uValley.value = ALT.k * (1 - night * 0.5) * (1 - over * 0.5); }
     // sun / moon light
     const sunMul = 1 + ((wd.sun || 1) - 1) * wk;
     if (sy > -0.04) { GFX.lightDir.copy(DN.sun); sun.color.copy(palCur.sun).lerp(SETSUN, twi * 0.75); sun.intensity = 3.0 * smoothJ(-0.04, 0.16, sy) * sunMul; }
