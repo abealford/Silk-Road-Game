@@ -92,7 +92,7 @@
   H.teleported = () => { if (F.on) mark(); };
   { const o = H.speedMul; H.speedMul = () => (o ? o() : 1) * (F.on ? F.walk : 1); }
 
-  const TABS = [['general', 'General'], ['money', 'Money & goods'], ['caravan', 'Caravan'], ['story', 'Story'], ['world', 'World'], ['events', 'Events'], ['debug', 'Debug']];
+  const TABS = [['general', 'General'], ['money', 'Money & goods'], ['caravan', 'Caravan'], ['story', 'Story'], ['world', 'World'], ['events', 'Events'], ['debug', 'Debug'], ['bench', 'Benchmark']];
   function render() {
     root.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('');
     const s = S(); const jr = !!s;
@@ -173,6 +173,7 @@
         h += `<div class="row" style="margin-top:6px"><button class="b" data-a="resetonce">Allow the one-time events again</button></div>`;
       }
     }
+    else if (tab === 'bench') { if (window.__bench) h += __bench.adminHtml(); } // P1
     else if (tab === 'debug') {
       h += '<h4>Overlay</h4>' + tog('overlay', 'Debug overlay', 'Shown at the bottom right while admin mode is on.');
       // gfx-skies: weather and time of day for testing the new skies
@@ -252,6 +253,7 @@
     switch (d.a) {
       case 'close': close(); return;
       case 'tab': tab = d.t; break;
+      case 'bench': if (window.__bench && __bench.act(d.k, d.v)) { close(); return; } break; // P1
       case 'off': setOn(false); return;
       case 'flag': F[d.k] = !F[d.k]; store(); H.noclip = F.on && F.noclip; badge(); break;
       case 'walk': F.walk = +d.v; store(); break;
@@ -327,7 +329,7 @@
   function tick() {
     requestAnimationFrame(tick); frames++; const now = performance.now();
     // all render passes of a frame (the scene, shadows, bloom): counted between two of our frames
-    const inf = H.renderer && H.renderer.info; if (inf) { if (F.on && F.overlay) { if (inf.autoReset) inf.autoReset = false; else { calls = inf.render.calls; tris = inf.render.triangles; } inf.reset(); } else if (!inf.autoReset) inf.autoReset = true; }
+    const inf = H.renderer && H.renderer.info; if (inf) { if (F.on && F.overlay) { if (inf.autoReset) inf.autoReset = false; else { calls = inf.render.calls; tris = inf.render.triangles; } inf.reset(); } else if (!inf.autoReset && !(window.__bench && __bench.measuring)) inf.autoReset = true; }
     if (now - fpsT >= 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; pace(); }
     if (!F.on || !F.overlay || now - dbgT < 400) return; dbgT = now;
     try {

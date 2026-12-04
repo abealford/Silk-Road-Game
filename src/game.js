@@ -23,8 +23,14 @@
     high: { pr: 1.5, shadow: 2048, view: 1300, veg: 1, clutter: 1, msaa: 4, bloom: 1, shafts: 28, ssr: 32, ao: 12, motes: 1000, fsh: 512, life: 1, grass: 1, wx: 4500, imp: 1, birds: 130, plights: 8, rocks: 1, clouds: 140, stars: 3200, vc: [2, 44, 3] } };
   let qName = 'high'; try { qName = localStorage.getItem('silkroad_quality') || 'high'; } catch (e) { } if (!QUALITY[qName]) qName = 'high';
   let Q = QUALITY[qName];
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  // P1: "Deck view" renders at the Steam Deck's 1280 x 800 (device pixel ratio 1), letterboxed in the window; vW / vH / vPR are the render size everywhere
+  const VIEWO = { deck: false }; try { VIEWO.deck = localStorage.getItem('silkroad_deckview') === '1'; } catch (e) { }
+  const vW = () => VIEWO.deck ? 1280 : window.innerWidth, vH = () => VIEWO.deck ? 800 : window.innerHeight, vPR = () => VIEWO.deck ? Math.min(1, Q.pr) : Math.min(window.devicePixelRatio || 1, Q.pr);
+  function fitCanvas() { renderer.setSize(vW(), vH(), !VIEWO.deck); const st = canvas.style;
+    if (VIEWO.deck) { const k = Math.min(1, window.innerWidth / 1280, window.innerHeight / 800); const w = Math.round(1280 * k), h = Math.round(800 * k); Object.assign(st, { width: w + 'px', height: h + 'px', position: 'fixed', left: Math.round((window.innerWidth - w) / 2) + 'px', top: Math.round((window.innerHeight - h) / 2) + 'px' }); document.body.style.background = '#000'; }
+    else { st.position = st.left = st.top = ''; document.body.style.background = ''; } }
+  renderer.setPixelRatio(vPR());
+  fitCanvas();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // v22.2: ground and building textures (normal maps from Medium up)
   { let on = true; try { on = localStorage.getItem('silkroad_surf') !== '0'; } catch (e) { } SURF.set(on, qName !== 'low'); } SURF.load(renderer, { aniso: qName === 'low' ? 2 : qName === 'medium' ? 4 : 8 });
@@ -124,15 +130,16 @@
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
   if (POST && window.SKIES) { SK = SKIES.create({ W, renderer, scene, seasonWeights }); Object.assign(postMat.uniforms, SK.POST_U); }
   function makeRT() {
-    if (!POST) return; const dpr = renderer.getPixelRatio(); const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (!POST) return; const dpr = renderer.getPixelRatio(); const w = Math.floor(vW() * dpr), h = Math.floor(vH() * dpr);
     if (rt) { if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); } rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa }); postMat.uniforms.tDiffuse.value = rt.texture;
     rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.UnsignedIntType; postMat.uniforms.tDepth.value = rt.depthTexture; postMat.uniforms.uTexel.value.set(1 / w, 1 / h); // gfx-skies: clouds, rain and the final pass read the scene's depth
-    if (typeof SK !== 'undefined' && SK) { SK.resize(window.innerWidth, window.innerHeight, Q.vc[0]); SK.POST_U.tSkDepth.value = rt.depthTexture; }
+    if (typeof SK !== 'undefined' && SK) { SK.resize(vW(), vH(), Q.vc[0]); SK.POST_U.tSkDepth.value = rt.depthTexture; }
   }
   makeRT();
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 3400);
+  const camera = new THREE.PerspectiveCamera(68, vW() / vH(), 0.12, 3400);
   scene.fog = new THREE.Fog(0xe8d3b0, 70, 760);
-  window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight); makeRT(); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); if (mapOpen) drawMap(); });
+  function applyView() { renderer.setPixelRatio(vPR()); fitCanvas(); makeRT(); camera.aspect = vW() / vH(); camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', () => { applyView(); if (mapOpen) drawMap(); });
 
   const hemi = new THREE.HemisphereLight(0xbcd4e6, 0xb98a5a, 1.75); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b0, 3.0); scene.add(sun); scene.add(sun.target);
@@ -1917,7 +1924,7 @@
 
   function setQuality(name) {
     if (!QUALITY[name]) return; qName = name; Q = QUALITY[name]; SURF.set(undefined, name !== 'low'); try { localStorage.setItem('silkroad_quality', name); } catch (e) { }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr)); renderer.setSize(window.innerWidth, window.innerHeight); makeRT();
+    applyView();
     sun.castShadow = Q.shadow > 0; if (Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     VIEW = Q.view; if (GFX.setQuality) GFX.setQuality(); for (const [k, c] of chunks) { disposeChunk(c); chunks.delete(k); } updateChunks(player.x, player.z, 0, 400);
     document.querySelectorAll('#pm-gfx button').forEach(b => b.classList.toggle('on', b.dataset.q === name));
@@ -3521,14 +3528,17 @@
   GFX.warm = () => { GFX._nolimit = true; updateGrass(player.x, player.z, 1); updateRocks(player.x, player.z, 1); gT = rT = 0; gDirty = rDirty = true; updateGrass(player.x, player.z, 1); updateRocks(player.x, player.z, 1); if (GFX._warmLife) GFX._warmLife(); GFX._nolimit = false; };
   GFX._dbg = () => { const o = { gcells: gcells.size, rcells: rcells.size }; for (const k of GKINDS) o[k] = gmesh[k].count; for (const k of RKINDS) o[k] = rmesh[k].count; o.pools = Object.keys(pools).map(k => k + ':' + pools[k].n).join(' '); o.agents = agents.length; o.boats = boats.length; o.flocks = flocks.length; return o; };
 
-  Object.assign(window.__game, { renderer, setQuality });
+  Object.assign(window.__game, { renderer, setQuality, get quality() { return qName; },
+    deckView: on => { if (on === undefined) return VIEWO.deck; VIEWO.deck = !!on; try { localStorage.setItem('silkroad_deckview', on ? '1' : '0'); } catch (e) { } applyView(); return VIEWO.deck; },
+    viewSize: () => ({ w: vW(), h: vH(), pr: renderer.getPixelRatio(), px: Math.round(vW() * renderer.getPixelRatio()) + ' x ' + Math.round(vH() * renderer.getPixelRatio()), deck: VIEWO.deck }) });
   // ---------- loop ----------
   let detT = 0; let last = performance.now(), palT = 0, frames = 0, fpsT = 0;
   function loop() {
     requestAnimationFrame(loop);
     if (window.__combatOn) { if (SK) SK.SH_U.uSkSh.value.z = 0; last = performance.now(); window.COMBAT.frame(last); return; }
     const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (started && !mapOpen && !window.__freeze) updatePlayer(dt); else setCam(0);
+    if (HK.drive) { HK.drive(dt, now); setCam(dt); } // P1: the benchmark flies the camera
+    else if (started && !mapOpen && !window.__freeze) updatePlayer(dt); else setCam(0);
     if (started) { updateHUD(dt); drawMinimap(dt); }
     if (started && HK.frame) HK.frame(dt, now);
     updateChunks(player.x, player.z, 7, 0);
