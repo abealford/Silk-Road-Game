@@ -12,7 +12,7 @@
 //   2. time every requestAnimationFrame callback (the game's main-thread work per frame).
 // Everything else waits for the game to load.
 (() => {
-  const VERSION = 'Caravan 0.6.1 (P1 benchmark)';
+  const VERSION = 'Lodestone 0.1.1 (P1 benchmark)';
   const K_BACKUP = 'silkroad_bench_backup', K_RUN = 'silkroad_bench_run', K_RES = 'silkroad_bench_results';
   const BENCH_KEYS = [K_BACKUP, K_RUN, K_RES];
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } }, del: k => { try { localStorage.removeItem(k); } catch (e) { } } };
