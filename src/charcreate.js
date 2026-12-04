@@ -4,7 +4,7 @@
 // Replaces the v8 character select. Purely cosmetic: the backstory and age (about 20) are fixed.
 // window.HERO holds the look data, the period names, the portrait and merchant's-mark drawings and
 // the 3D figure used for the preview, the third-person view and the story's NPCs.
-// window.openCharCreate(cb) shows the screen; cb('venetian', { mode, hero, chapter }) starts the game.
+// window.openCharCreate(cb) shows the screen; cb('venetian', { mode, hero }) starts the game.
 (() => {
   const SKIN = ['#f0c8a4', '#e2b48e', '#d0a078', '#b88458', '#9a6a44', '#7a5032'];
   const HAIRC = ['#1a1410', '#3a2414', '#6a4022', '#a8743a', '#caa264', '#8e8a84'];
@@ -224,8 +224,6 @@
     if (dragX === null) spin += .006; if (fig) fig.rotation.y = spin; if (ban) { ban.rotation.y = spin; ban.position.set(Math.cos(spin) * -.62 + Math.sin(spin) * -.2, 0, -Math.sin(spin) * -.62 + Math.cos(spin) * -.2); if (ban.userData.flag) ban.userData.flag.rotation.y = Math.sin(performance.now() / 700) * .25; }
     rCam.position.set(0, 1.25, 4.9); rCam.lookAt(0, 1.05, 0); rr.render(rScene, rCam);
   }
-  const chapters = () => { try { return JSON.parse(localStorage.getItem('silkroad_chapters_v2') || '{}'); } catch (e) { return {}; } };
-  const CH_NAMES = { 1: 'The Apprentice', 2: 'The Ring', 3: 'The Broker', 4: 'The Ransom' };
   function stepper(k, list, label) { const n = list.length; const v = look[k] || 0; return `<div class="row"><label>${label}</label><div class="step"><button class="ar" data-a="dec" data-k="${k}" data-n="${n}">◀</button><span>${list[v]}</span><button class="ar" data-a="inc" data-k="${k}" data-n="${n}">▶</button></div></div>`; }
   function sw(k, cols, label) { return `<div class="row"><label>${label}</label><div class="sw">${cols.map((c, i) => `<i data-a="set" data-k="${k}" data-v="${i}" class="${(look[k] || 0) === i ? 'on' : ''}" style="background:${c}" title="${c}"></i>`).join('')}</div></div>`; }
   function render() {

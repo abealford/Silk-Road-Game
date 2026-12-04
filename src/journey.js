@@ -141,7 +141,7 @@ import { EVENTS, pct } from './events.js';
     hudEl.innerHTML = `<div class="mx-date">${SEASONS[seasonNow()].icon} ${dateOf(S.day)} <i>· day ${fmt(Math.floor(S.day) + 1)}</i></div>
       <div class="mx-row">${coinsHtml(S.coins)} ${CURRENCY} <span class="mx-rep" title="Reputation">★ ${Math.round(S.rep)}</span>${S.paiza ? '<span class="mx-paiza" title="Silver paiza">PAIZA</span>' : ''}${facBadge()}</div>
       <div class="mx-row">Cargo <b>${fmt1(load())}</b> / ${capacity()} loads${load() > capacity() ? ' <span class="bad">overloaded</span>' : ''}</div>
-      <div class="mx-row">${bar('Food', S.food, fd, 4, 'ration')} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 4, 'feed') : ''} ${unl('water') && (H.dryAhead ? H.dryAhead() : true) ? bar('Water', S.water, wa, 3, 'waterskin') : ''}</div>${c ? '' : tripHtml()}
+      <div class="mx-row">${bar('Food', S.food, fd, 4, 'ration')} ${fodderUse() > 0 ? bar('Fodder', S.fodder, fo, 4, 'feed') : ''} ${(H.dryAhead ? H.dryAhead() : true) ? bar('Water', S.water, wa, 3, 'waterskin') : ''}</div>${c ? '' : tripHtml()}
       ${c && followers.length ? `<div class="mx-row mx-dim">Your caravan waits at the caravanserai by the gate.</div>` : ''}
       <div class="mx-row mx-dim">${H.paceText ? H.paceText() : `Speed ${mi(speedKm())} mi/day`} · strength ${strength()} · ${S.people()} ${S.people() > 1 ? 'people' : 'person'}${animalCount() ? ', ' + animalCount() + ' animals' : ''}</div>
       ${(S.contracts || []).length ? `<div class="mx-row">Contracts: ${S.contracts.map(k => `${lcName(GOOD[k.g].name)} → ${W.cityById[k.to].name.replace(/ \(.*\)/, '')} <i class="mx-dim">(${Math.max(0, Math.ceil(k.due - S.day))}d)</i>`).join(', ')}</div>` : ''}
@@ -381,7 +381,7 @@ import { EVENTS, pct } from './events.js';
     else if (ui === 'caravan') h = renderCaravanPanel();
     else if (ui === 'audience') h = renderAudience();
     else if (ui === 'restock') { const c = H.getCity() || W.cityById[nearestCityId()]; h = head('Supplies', `${c.name} · ${REALMS[ECON.realmOf(c.id)].name}`) + renderSupplies(c); }
-    else if (ui === 'event' || ui === 'win' || ui === 'intro' || ui === 'story') return;
+    else if (ui === 'event' || ui === 'win' || ui === 'intro') return;
     panel.className = 'mx-panel' + (ui === 'vendor' ? ' wide' : '');
     panel.innerHTML = h;
   }
@@ -392,12 +392,12 @@ import { EVENTS, pct } from './events.js';
     const v = panelState.vendor, c = W.cityById[nearestCityId()];
     const title = `${v.name}, ${ROLES[v.role]}`; const sub = `${c.name} · ${REALMS[ECON.realmOf(c.id)].name}`;
     if (v.role === 'merchant') { const t = panelState.mtab || 'market';
-      const tabs = `<div class="mx-tabs">${[['market', 'Market'], ['provisions', 'Provisions'], ['news', 'Town news']].filter(t => t[0] !== 'news' || unl('news')).map(([k, n]) => `<button data-act="mtab" data-t="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      const tabs = `<div class="mx-tabs">${[['market', 'Market'], ['provisions', 'Provisions'], ['news', 'Town news']].map(([k, n]) => `<button data-act="mtab" data-t="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
       return head(title, sub) + tabs + (t === 'provisions' ? renderSupplies(c) : t === 'news' ? renderTownNews(c) : renderMarket(c)); }
     if (v.role === 'guild') return head(title, sub) + renderGuild(c);
     // v22.3: the town square splits the old stable-master: the smith sells arms and upgrades, the stables animals, carts and men
     if (v.role === 'smith') return head(title, sub) + renderOutfitter(c, ['arms', 'speed', 'special']);
-    if (v.role === 'innkeeper') return head(title, sub) + (H.innHtml ? H.innHtml(c) : '') + (unl('news') ? renderTownNews(c) : '<p class="mx-dim">"Travellers come and go. Ask me again when you know the road a little better."</p>');
+    if (v.role === 'innkeeper') return head(title, sub) + (H.innHtml ? H.innHtml(c) : '') + renderTownNews(c);
     if (v.role === 'broker') return head(title, sub) + '<p class="mx-dim">The broker knows who needs goods carried, and where. (More from him in a later build.)</p>' + renderContracts(c);
     return head(title, sub) + renderOutfitter(c, v.kit ? ['animals', 'wheels', 'hire'] : null);
   }
@@ -486,7 +486,7 @@ import { EVENTS, pct } from './events.js';
     const list = cityContracts(c); const mine = (S.contracts || []);
     let h = `<div class="mx-ct">Delivery contracts</div><table class="mx-tb wide"><tr><th>Consignment</th><th>Deliver to</th><th>Time allowed</th><th>Pay on delivery</th><th></th></tr>`;
     if (!list.length) h += '<tr><td colspan="5" class="mx-dim">No one here needs goods carried right now. Offers change every few weeks.</td></tr>';
-    for (const k of list) { const G = GOOD[k.g]; h += `<tr data-route="${k.from}|${k.to}"${k.id.startsWith('story') ? ' class="mx-hl"' : ''}><td class="mx-gc">${ICONS(k.g, 32)}<div><b>${k.n} ${G.unit}${k.n > 1 ? 's' : ''} of ${lcName(G.name)}</b><br><span class="mx-dim">for ${k.client} · ${fmt1(G.w * k.n)} ${G.w * k.n === 1 ? 'load' : 'loads'}</span></div></td><td>${W.cityById[k.to].name}<br><span class="mx-dim">${k.hops} cities away · ${fmt(mi(k.km))} mi</span></td><td>${k.days} days</td><td><b>${fmt(k.reward)}</b> ${CURRENCY}${k.selfProfit > 0 ? `<br><span class="mx-dim">trading it yourself: about ${fmt(k.selfProfit)}</span>` : ''}</td><td><button data-act="contract" data-id="${k.id}" ${mine.length >= 3 ? 'disabled' : ''}>Accept</button></td></tr>`; }
+    for (const k of list) { const G = GOOD[k.g]; h += `<tr data-route="${k.from}|${k.to}"><td class="mx-gc">${ICONS(k.g, 32)}<div><b>${k.n} ${G.unit}${k.n > 1 ? 's' : ''} of ${lcName(G.name)}</b><br><span class="mx-dim">for ${k.client} · ${fmt1(G.w * k.n)} ${G.w * k.n === 1 ? 'load' : 'loads'}</span></div></td><td>${W.cityById[k.to].name}<br><span class="mx-dim">${k.hops} cities away · ${fmt(mi(k.km))} mi</span></td><td>${k.days} days</td><td><b>${fmt(k.reward)}</b> ${CURRENCY}${k.selfProfit > 0 ? `<br><span class="mx-dim">trading it yourself: about ${fmt(k.selfProfit)}</span>` : ''}</td><td><button data-act="contract" data-id="${k.id}" ${mine.length >= 3 ? 'disabled' : ''}>Accept</button></td></tr>`; }
     h += '</table>';
     if (mine.length) h += `<div class="mx-dim" style="margin:4px 0 0">Your contracts: ${mine.map(k => `<span data-route="${c.id}|${k.to}" style="cursor:help;text-decoration:underline dotted">${k.n} ${lcName(GOOD[k.g].name)} to <b>${W.cityById[k.to].name}</b></span> by day ${Math.floor(k.due)}`).join(' · ')}</div>`;
     return h + '<div class="mx-note">You pay nothing up front: the goods are entrusted to you, and you are paid when you arrive. Miss the deadline or lose the goods and your reputation suffers. At most three contracts at once.</div>';
@@ -495,7 +495,7 @@ import { EVENTS, pct } from './events.js';
   function renderSupplies(c) {
     let h = '<div class="mx-qty"><button data-act="supply1each">Buy 1 of each</button></div><table class="mx-tb wide"><tr><th>Supply</th><th>Price</th><th>You have</th><th>Lasts</th><th>Buy</th></tr>';
     const use = { food: S.people(), water: waterUse(), fodder: fodderUse() };
-    for (const k of ['food', 'water', 'fodder'].filter(k => k !== 'water' || unl('water'))) {
+    for (const k of ['food', 'water', 'fodder']) {
       if (k === 'fodder' && !fodderUse()) { h += `<tr><td><b>Fodder</b></td><td colspan="4" class="mx-dim">You have no animals to feed.</td></tr>`; continue; }
       const p = ECON.supplyPrice(k, c.id);
       h += `<tr><td><b>${SUPPLY[k].name}</b><br><span class="mx-dim">${SUPPLY[k].unit}s · ${fmt1(1 / SUPPLY_W[k])} per load${k === 'water' ? ' · only drunk in dry country' : ''}</span></td><td>${p.toFixed(2)}</td><td>${fmt(S[k])}</td><td>${k === 'water' && !S[k] ? '—' : S[k] / use[k] < 1 ? 'under a day' : fmt(Math.floor(S[k] / use[k])) + ' days'}${k === 'water' ? '<br><span class="mx-dim">in dry country</span>' : ''}</td><td><button data-act="supply" data-k="${k}" data-n="1">+1</button> ${[10, 30, 60].map(d => `<button data-act="supply" data-k="${k}" data-d="${d}">+${d}d</button>`).join(' ')} <button data-act="sellsupply" data-k="${k}" ${S[k] < 1 ? 'disabled' : ''}>Sell 10</button></td></tr>`;
@@ -574,7 +574,7 @@ import { EVENTS, pct } from './events.js';
   function renderJournal() {
     const tab = panelState.tab || 'prices';
     let h = head('Journal', `${dateOf(S.day)} · ${S.visited.length} ${S.visited.length === 1 ? 'city' : 'cities'} visited`);
-    h += `<div class="mx-tabs">${[['prices', 'Prices seen'], ['goods', 'Goods guide'], ['rumours', 'Rumours'], ['goal', S.camp ? 'Your story' : 'Your goal'], ['factions', 'Factions'], ['news', 'Market news'], ['calendar', 'Calendar'], ['help', 'How to trade']].filter(t => (t[0] !== 'news' || unl('news')) && (t[0] !== 'factions' || unl('factions'))).map(([k, n]) => `<button data-act="jtab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    h += `<div class="mx-tabs">${[['prices', 'Prices seen'], ['goods', 'Goods guide'], ['rumours', 'Rumours'], ['goal', 'Your goal'], ['factions', 'Factions'], ['news', 'Market news'], ['calendar', 'Calendar'], ['help', 'How to trade']].map(([k, n]) => `<button data-act="jtab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (tab === 'prices') {
       const cs = Object.keys(S.seen).sort((a, b) => S.seen[b].day - S.seen[a].day).slice(0, 9);
       if (!cs.length) return h + '<p>You have not yet visited a market.</p>';
@@ -594,7 +594,7 @@ import { EVENTS, pct } from './events.js';
     } else if (tab === 'news') h += renderMarketNews();
     else if (tab === 'factions') h += factionsJournalHtml();
     else if (tab === 'calendar') h += renderCalendar();
-    else if (tab === 'goal') h += (S.camp ? campJournalHtml() : goalHtml()) + ((S.contracts || []).length ? '<div class="mx-ct">Delivery contracts</div><ul class="mx-list">' + S.contracts.map(k => `<li data-route="${k.from || nearestCityId()}|${k.to}" style="cursor:help">${k.n} ${GOOD[k.g].unit}s of ${lcName(GOOD[k.g].name)} to <b>${W.cityById[k.to].name}</b> (${fmt(mi(k.km))} mi) by day ${Math.floor(k.due)}: ${fmt(k.reward)} ${CURRENCY}</li>`).join('') + '</ul>' : '');
+    else if (tab === 'goal') h += goalHtml() + ((S.contracts || []).length ? '<div class="mx-ct">Delivery contracts</div><ul class="mx-list">' + S.contracts.map(k => `<li data-route="${k.from || nearestCityId()}|${k.to}" style="cursor:help">${k.n} ${GOOD[k.g].unit}s of ${lcName(GOOD[k.g].name)} to <b>${W.cityById[k.to].name}</b> (${fmt(mi(k.km))} mi) by day ${Math.floor(k.due)}: ${fmt(k.reward)} ${CURRENCY}</li>`).join('') + '</ul>' : '');
     else h += `<ul class="mx-list"><li>The roads are divided into <b>eleven markets</b> (see the <b>Markets</b> layer on the map, <b>M</b>). Each sells its own goods, which fetch little at home and more the further you carry them, most of all in markets that want that kind of good: the Indian kingdoms pay most for horses, the Chinese for spices and gems.</li><li>Goods come in five rarities: <span class="rar-c">common</span>, <span class="rar-u">uncommon</span>, <span class="rar-r">rare</span>, <span class="rar-e">epic</span> and <span class="rar-l">legendary</span>. Commons are always on sale; the rest turn up by chance, and the rarest only in the towns that make them (◆ on the map) or in the market's capital. A merchant's stock changes once you have been away three days or visited another city.</li>
       <li>Each road shows its travel time, and whether your food, water and fodder will last.</li><li>Press <b>R</b> in any city to restock supplies for any road out, or to fill up. Supplies take cargo space (20 rations or fodder bundles, or 10 waterskins, per load).</li><li>Merchants offer <b>delivery contracts</b>: carry their goods to another city and get paid on arrival, with nothing paid up front.</li><li>Pack animals, carts and wagons carry more, but every animal eats, and carts cannot cross the mountains.</li>
       <li>Crossing into a new realm costs a toll on your cargo. A Mongol paiza halves it in Mongol lands.</li><li>Guards, archers, weapons and armour raise your strength against bandits. A guide reduces trouble and finds the wells.</li>
@@ -671,7 +671,7 @@ import { EVENTS, pct } from './events.js';
       case 'contract': { const k = cityContracts(c).find(k => k.id === d.id); if (!k) break; if ((S.contracts || []).length >= 3) { H.showToast('Too many contracts', 'You can carry at most three contracts at once.', 'Contracts'); break; } if (load() + GOOD[k.g].w * k.n > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry this consignment.', 'Contracts'); break; }
         (S.contracts = S.contracts || []).push(Object.assign({}, k, { due: S.day + k.days })); (S.takenC = S.takenC || {})[k.id] = 1; break; }
       case 'buy': { const g = d.g; const st = S.stock[c.id]; let n = 0; for (let k = 0; k < q; k++) { const p = ECON.buyPrice(S, g, c.id, S.day); if (S.coins < p || (st.q[g] ?? 0) < 1) break; if (load() + GOOD[g].w > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry any more.', 'Caravan'); if (n && window.SOUND) SOUND.emit('trade.buy', { g, n }); break; } spend(p); const have = S.cargo[g] || 0; S.basis[g] = ((S.basis[g] || 0) * have + p) / (have + 1); S.cargo[g] = have + 1; st.q[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) - 1; n++; } if (g === 'holyoil' && n) S.rep += 3; break; }
-      case 'sell': { const g = d.g; const qq = d.all ? 1e9 : q; const had = S.cargo[g] || 0; if (S.camp && S.camp.act === 2 && S.cargo[g] > 0) { const mk = MARKET.of(c.id); S.camp.mk2 = S.camp.mk2 || []; if (mk && !S.camp.mk2.includes(mk)) S.camp.mk2.push(mk); } for (let k = 0; k < qq && S.cargo[g] > 0; k++) { const p = ECON.sellPrice(S, g, c.id, S.day); S.coins += p; S.cargo[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) + 1; } if (!S.cargo[g]) { delete S.cargo[g]; delete S.basis[g]; } S.rep = Math.min(100, S.rep + 0.15 * Math.min(q, 25)); if (window.SOUND && had > (S.cargo[g] || 0)) SOUND.emit('trade.sell', { g, n: had - (S.cargo[g] || 0) }); break; }
+      case 'sell': { const g = d.g; const qq = d.all ? 1e9 : q; const had = S.cargo[g] || 0; for (let k = 0; k < qq && S.cargo[g] > 0; k++) { const p = ECON.sellPrice(S, g, c.id, S.day); S.coins += p; S.cargo[g]--; (S.sat[c.id] = S.sat[c.id] || {})[g] = (S.sat[c.id][g] || 0) + 1; } if (!S.cargo[g]) { delete S.cargo[g]; delete S.basis[g]; } S.rep = Math.min(100, S.rep + 0.15 * Math.min(q, 25)); if (window.SOUND && had > (S.cargo[g] || 0)) SOUND.emit('trade.sell', { g, n: had - (S.cargo[g] || 0) }); break; }
       case 'supply': { const k = d.k; const use = { food: S.people(), water: waterUse(), fodder: fodderUse() }[k]; let n = d.n ? +d.n : Math.ceil(use * +d.d); const p = ECON.supplyPrice(k, c.id); n = Math.min(n, Math.floor(S.coins / p), freeSupplySpace(k)); if (n <= 0) { H.showToast('Cannot buy', S.coins < p ? 'Not enough silver.' : 'No room left to carry it.', 'Supplies'); break; } S[k] += n; spend(n * p); break; }
       case 'sellsupply': { const k = d.k; const n = Math.min(10, Math.floor(S[k])); S[k] -= n; S.coins += n * ECON.supplyPrice(k, c.id) * .5; break; }
       case 'dump': S[d.k] = Math.max(0, S[d.k] - 10); break;
@@ -1132,7 +1132,7 @@ import { EVENTS, pct } from './events.js';
     H.minimapDots = () => { const out = []; for (const e of (S.mkt || [])) if (S.day >= e.start && S.day < e.end) { const cc = W.cityById[e.city]; out.push({ x: cc.x, z: cc.z, c: '#e0a020' }); } for (const cv of roadCaravans) { if (cv.wait > 0) continue; const [x, z] = roadPos(cv.e, cv.s, 0); out.push({ x, z, c: '#6a3a1a' }); } return out; };
     H.mapCityInfo = c => { const ev = mktActive(c.id).map(e => `<b>${e.title}</b>: ${Object.keys(e.goods).map(g => lcName(GOOD[g].name)).join(', ')} ×${Object.values(e.goods)[0]}. `).join(''); return ev + mapInfo0(c); }; const mapInfo0 = c => { const s = S.seen[c.id]; if (!s) return S.visited.includes(c.id) ? 'Visited.' : 'You have not been here yet.'; const top = Object.entries(s.sell).sort((a, b) => b[1] / GOOD[b[0]].base - a[1] / GOOD[a[0]].base).slice(0, 3).map(([g, p]) => `${GOOD[g].name} ${p}`).join(', '); return `Prices seen on day ${s.day}. Pays well for: ${top}.`; };
     const sv = mode === 'continue' ? loadSave() : null;
-    S = decorate(migrate(sv || campInitState(H.charId, Object.assign({}, H.campOpts || {}, { mode: 'open' })))); // Caravan 0.1: the old story is switched off; every journey is an open journey
+    S = decorate(migrate(sv || newJourneyState(H.charId, H.campOpts))); // Caravan 0.1: the old story is switched off; every journey is an open journey
     if (sv || S.lastCity !== 'constantinople') H.placeAtCity(S.lastCity);
     if (H.onJourneyStart) H.onJourneyStart(S, !!sv);
     for (const v of S.visited) H.visited.add(v);
@@ -1144,7 +1144,7 @@ import { EVENTS, pct } from './events.js';
   function restart() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
     if (ui) { ui = null; ov.classList.remove('show'); }
-    S = decorate(migrate(campInitState(S && S.char, { mode: 'open', hero: S && S.hero }))); H.visited.clear(); H.visited.add(S.lastCity); if (H.storyReset) H.storyReset();
+    S = decorate(migrate(newJourneyState(S && S.char, { hero: S && S.hero }))); H.visited.clear(); H.visited.add(S.lastCity);
     H.placeAtCity(S.lastCity); H.clearSelected(); applyMount(); rebuildCaravan(); updateHud(true); showIntro();
   }
   function showIntro() {
@@ -1332,10 +1332,10 @@ import { EVENTS, pct } from './events.js';
   }
   function renderGuild(c) {
     const tab = panelState.gtab || 'opps';
-    const tabs = [['opps', 'In the city']]; for (const f of facsIn(c.id)) if (unl('factions')) tabs.push(['fac_' + f, FACTIONS[f].house]); if (unl('property')) tabs.push(['prop', 'Property']);
+    const tabs = [['opps', 'In the city']]; for (const f of facsIn(c.id)) tabs.push(['fac_' + f, FACTIONS[f].house]); tabs.push(['prop', 'Property']);
     let h = `<div class="mx-tabs">${tabs.map(([k, n]) => `<button data-act="gtab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-    if (tab === 'prop' && unl('property')) h += renderProperty(c);
-    else if (tab.startsWith('fac_') && facsIn(c.id).includes(tab.slice(4)) && unl('factions')) h += renderFacHouse(c, tab.slice(4));
+    if (tab === 'prop') h += renderProperty(c);
+    else if (tab.startsWith('fac_') && facsIn(c.id).includes(tab.slice(4))) h += renderFacHouse(c, tab.slice(4));
     else if (tab === 'news') h += renderMarketNews();
     else {
       const o = opportunity(c); const done = (S.oppDone || {})[o.id];
@@ -1388,258 +1388,36 @@ import { EVENTS, pct } from './events.js';
   }
 
   // ============================================================
-  //  v16: THE STORY (campaign). Acts unlock the game a piece at a time;
-  //  each act has objectives, a story card, and a chapter save.
+  //  Vendors, new journeys and the Scuola di San Marco. (The v16-v21 story, its chapters, objective tracker and
+  //  story cards were removed in Lodestone 0.1.2; the story is being rebuilt, see claude/silk-road-direction.md.)
   // ============================================================
-  const CAMP_KEY = 'silkroad_chapters_v2'; // v21: chapters of the new story (v1 held Matteo's acts)
-  GOOD.bailoletter = { id: 'bailoletter', name: 'Letter to the bailo', unit: 'letter', w: 0.05, base: 0, special: true, quest: true, dest: 'To present at the Merchants\' Guild of Constantinople',
-    blurb: 'Your late master\'s letter, sealed with the lion of Saint Mark, recommending you to the bailo of the Venetian quarter in Constantinople.' };
-  GOOD.matteoring = { id: 'matteoring', name: 'Matteo\'s ring', unit: 'ring', w: 0, base: 0, special: true, quest: true, dest: 'Any brother of the Scuola di San Marco will know it',
-    blurb: 'Ser Matteo Corner\'s seal ring, cut with the winged lion of Saint Mark. He pressed it into your hand on the Aleppo road.' };
-  GOOD.griffinletter = { id: 'griffinletter', name: 'Letter with a griffin seal', unit: 'letter', w: 0, base: 0, special: true, quest: true, dest: 'Found on the riders. Read it in your journal',
-    blurb: '"Corner and all he carries to the Tyrian. No one else is to walk away from that road. — L. Z."' };
-  // features each chapter opens up (anything not listed is always on); 5 = after the story
-  const FEATURES = { stables: 2, guild: 2, water: 2, scuola: 2, news: 3, factions: 5 };
-  const ACT_NAMES = { 1: 'The Apprentice', 2: 'The Ring', 3: 'The Broker', 4: 'The Ransom' };
-  window.CAMP_ACT_NAMES = ACT_NAMES;
-  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
-  function unl(k) { if (!S || !S.camp) return true; return S.camp.act >= (FEATURES[k] || 0); }
-  function vendorRoles() { return ['merchant'].concat(unl('stables') ? ['outfitter'] : [], unl('guild') ? ['guild'] : []); }
-  const ev = k => { if (S && S.camp && !S.camp.ev[k]) { S.camp.ev[k] = 1; campCheck(); } };
   const nm = id => W.cityById[id].name.replace(/ \(.*\)/, '');
-  const heroName = () => S && S.hero ? `${S.hero.first} ${S.hero.last}` : 'Matteo Corner';
-
-  // ---------------- new games and chapter saves ----------------
-  function campInitState(cid, o) {
-    if (!o || o.mode !== 'story') { const st = newState(cid); if (o && o.hero) st.hero = o.hero;
-      if (st.hero || cid === 'venetian') Object.assign(st, { lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre'), pack: { mule: 1 }, food: 10, water: 2, fodder: 6 }); // Caravan 0.3: Chapter 1's road starts in Acre, on foot with one pack mule
-      return st; }
-    if (o.chapter) { try { const all = JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); const j = all[o.chapter]; if (j) { const s = JSON.parse(j); s.camp.fresh = true; return s; } } catch (e) { } }
-    const st = newState('venetian');
-    // your own purse is small: the goods you carry are Matteo's, his to sell and yours to learn on
-    Object.assign(st, { coins: 15, food: 12, water: 0, fodder: 0, rep: 5, cargo: { muranoglass: 2, scarlet: 1 }, lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre') });
-    st.hero = o.hero || (window.HERO ? HERO.randomLook() : { first: 'Marco', last: 'Dandolo', gender: 'm' });
-    st.camp = { v21: true, act: 1, ev: {}, done: {}, startDay: 0, base: 1, fresh: true, hints: {}, arrows: 10 };
+  function vendorRoles() { return ['merchant', 'outfitter', 'guild']; }
+  function newJourneyState(cid, o) { // every journey starts in Acre, on foot with one pack mule (Caravan 0.3)
+    const st = newState(cid); if (o && o.hero) st.hero = o.hero;
+    if (st.hero || cid === 'venetian') Object.assign(st, { lastCity: 'acre', visited: ['acre'], lastRealm: ECON.realmOf('acre'), pack: { mule: 1 }, food: 10, water: 2, fodder: 6 });
     return st;
-  }
-  function saveChapter() {
-    if (S && S.adminUsed) return; // v20: games touched by admin mode never overwrite the chapter saves
-    try { const all = JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); const keep = S.camp.fresh; delete S.camp.fresh;
-      all[S.camp.act] = JSON.stringify(S); if (keep) S.camp.fresh = keep; localStorage.setItem(CAMP_KEY, JSON.stringify(all)); } catch (e) { }
-  }
-
-  // ---------------- the chapters ----------------
-  const inCity = id => { const c = H.getCity(); return c && c.id === id; };
-  const E = k => () => !!S.camp.ev[k];
-  const ACTS = {
-    1: {
-      art: 'acre', where: 'Acre, spring 1272',
-      intro: () => `Two summers after the truce of Cremona, Ser Matteo Corner, merchant of Venice and master of the Scuola di San Marco, lands at Acre with his apprentice: you, ${S.hero ? S.hero.first : 'his apprentice'}, about twenty years old, and a hold full of Venetian glass and scarlet cloth. In Acre, the last great harbour of the Crusaders, the roads to the East begin.`,
-      teach: ['Find Matteo beside you and press <b>E</b> to talk to him. He goes everywhere you go.', 'The <b>merchant</b> in each city\'s square buys and sells goods, sells food, and offers delivery contracts.', 'Everyone eats one ration a day. Press <b>R</b> in a town to buy food for the next road.', '<b>J</b> opens your journal, <b>T</b> speeds up walking, <b>M</b> opens the map.'],
-      steps: [
-        { id: 'talk1', t: 'Talk to Matteo on the quay', hint: 'He is right beside you. Walk up to him and press E.', done: E('d11') },
-        { id: 'sell', t: 'Sell the Venetian goods in Acre\'s market', hint: 'Find the stall marked "Merchant" in the square, press E, and sell the glass and the scarlet cloth.', done: () => S.camp.ev.soldVen || (!S.cargo.muranoglass && !S.cargo.scarlet) },
-        { id: 'talk2', t: 'Show Matteo your purse', hint: 'Talk to Matteo again (E).', done: E('d12') },
-        { id: 'buy', t: 'Buy goods to sell farther north', hint: () => `Try ${lcName(GOOD[bestFirstGood()].name)}: light, cheap here, and dear in Constantinople. Keep a little silver for food.`, done: E('bought') },
-        { id: 'contract', t: 'Accept the contract to Aleppo', hint: 'On the merchant\'s Market tab: the linen for Aleppo is the first contract. You pay nothing up front.', done: E('contract') },
-        { id: 'damascus', t: 'Travel to Damascus', hint: 'Buy food first (R). Leave by the gate toward Damascus; at a crossroads press the road\'s number, or F to follow it.', done: () => S.visited.includes('damascus') },
-        { id: 'talk3', t: 'Talk to Matteo in Damascus', hint: 'Someone by the fountain is watching you. Talk to Matteo (E).', done: E('d13') },
-        { id: 'aleppo', t: 'Set out for Aleppo', hint: 'Take the road north from Damascus toward Aleppo.', done: E('ambush') },
-        { id: 'riders', t: 'Survive the riders', hint: 'Dawn in the hills.', done: E('fightA') },
-        { id: 'deliver', opt: true, t: 'Deliver the Aleppo contract (optional)', hint: 'Aleppo is north. You are paid on arrival.', done: () => S.camp.ev.delivered || (S.camp.ev.fightA && !(S.contracts || []).some(k => k.id === 'story-linen')) },
-        { id: 'arrive', t: () => `Reach Constantinople with 250 ${CURRENCY}`, hint: () => S.coins < 250 && S.visited.includes('constantinople') ? `You have ${fmt(S.coins)}. Sell your goods here to make up the rest.` : 'From Aleppo: Ayas on the coast, over the Taurus to Konya, then Smyrna, Nicaea and the Bosporus.',
-          done: () => inCity('constantinople') && S.coins >= 250, v: () => `${fmt(S.coins)} / 250` },
-        { id: 'ghisi', t: 'Find Ser Bartolomeo Ghisi in the Venetian quarter', hint: 'He waits by the Scuola\'s house in the square: look for the banner of Saint Mark, and press E.', done: E('d22') },
-      ],
-      end: 'ghisi',
-      outro: 'Ser Bartolomeo Ghisi lends you three hundred dirham against Matteo\'s name. Somewhere east of Tabriz, men in Genoese pay are carrying your master away.',
-    },
-    2: {
-      art: 'city', where: 'Constantinople',
-      intro: 'The Scuola di San Marco cannot be seen moving against Genoa, not with the truce signed. But you are nobody yet, and nobody can go where a Venetian factor cannot. A broker in Tabriz called Bahram sells every secret between the Black Sea and the Gulf, for fifteen hundred dirham.',
-      teach: ['The <b>stables</b> sell pack animals, carts and speed upgrades, and hire guards, guides and interpreters.', 'The <b>Merchants\' Guild</b> runs caravan ventures and errands in each city.', 'A brother of the <b>Scuola di San Marco</b> waits in every market city. Show him Matteo\'s ring: he passes on news, offers the Scuola\'s contracts and takes repayments on your loan.', '<b>Water</b> now counts: in deserts and dry plateaus everyone drinks. Camels drink least. Animals eat fodder.'],
-      steps: [
-        { id: 'animal', opt: true, t: 'Buy a pack animal (recommended)', hint: 'At the stables: a donkey is cheap and patient, a mule carries more, a camel carries most.', done: () => S.packCount() + draftCount() >= 1 },
-        { id: 'tabriz', t: 'Travel to Tabriz', hint: 'East through Rûm, or by Trebizond: trade on the way. Tabriz is the Ilkhan\'s capital.', done: () => S.visited.includes('tabriz') },
-        { id: 'bahram', t: () => `Pay Bahram the Broker 1,500 ${CURRENCY}`, hint: () => inCity('tabriz') ? 'Bahram keeps a table in the caravanserai by the great bazaar. Look for his sign and press E.' : 'Bahram keeps a table in the caravanserai by the great bazaar of Tabriz.', done: E('paidBahram'), v: () => `${fmt(S.coins)} / 1,500` },
-      ],
-      end: 'bahram',
-      outro: '"All the way to Delhi, beyond the Khyber. Five thousand dirham, paid in person at that house." Bahram\'s answer cost you fifteen hundred.',
-    },
-    3: {
-      art: 'road', where: 'Tabriz to Delhi',
-      intro: 'Two months ago Matteo came through Tabriz in chains, and the Tyrian\'s men rode east with him to Delhi, where the Compagna has rented a house to court Sultan Balban\'s officials. The price of his life is five thousand dirham, paid in person. Delhi pays well for the right goods.',
-      teach: ['<b>Market news</b> is now open: festivals, gluts and shortages change prices for weeks.', 'Mountain passes close with winter snow, and the summer monsoon slows travel in India. Plan your road with the calendar in your journal.', 'The road from Tabriz runs by Rayy, Nishapur, Herat and Kabul, and down through the Khyber to Lahore and Delhi.'],
-      steps: [
-        { id: 'raise', live: true, t: () => `Raise 5,000 ${CURRENCY}`, hint: 'Delhi pays extra for horses and other animals, furs, gems and fine textiles from the west.', done: () => S.coins >= 5000, v: () => `${fmt(S.coins)} / 5,000` },
-        { id: 'delhi', t: 'Travel to Delhi', hint: 'Delhi is the Sultanate\'s capital, at the end of the Khyber road.', done: () => S.visited.includes('delhi') && !!H.getCity() && H.getCity().id === 'delhi' },
-      ],
-      end: 'delhi',
-      outro: 'You come into Delhi past the red walls and the great victory tower. Somewhere in this city, behind a small griffin banner, the Compagna is waiting for your silver.',
-    },
-    4: {
-      art: 'delhi', where: 'Delhi',
-      intro: 'The Compagna\'s house is a walled merchant\'s house with a courtyard, new, small and secret. A small griffin banner hangs over the door.',
-      teach: ['Bring five thousand dirham to the door of the Compagna\'s house and ask for Matteo.'],
-      steps: [
-        { id: 'ransom', live: true, t: () => `Carry 5,000 ${CURRENCY} for the ransom`, hint: 'Trade in Delhi and nearby cities if you are short.', done: () => S.coins >= 5000 || !!S.camp.ev.paidRansom, v: () => `${fmt(S.coins)} / 5,000` },
-        { id: 'house', t: 'Pay the ransom at the Compagna\'s house', hint: 'Look for the griffin banner in Delhi\'s square, and the guard at the door. Press E.', done: E('paidRansom') },
-        { id: 'escape', t: 'Fight your way out of the house', hint: 'Matteo is beside you.', done: E('fightB') },
-        { id: 'matteo', t: 'Stay with Matteo', hint: '', done: E('d42') },
-      ],
-      end: 'matteo',
-    },
-  };
-  function bestFirstGood() { // the light good from Acre that gains most by Constantinople, for the guided first trade
-    let best = null; for (const g of ECON.offers('acre')) { const G = GOOD[g]; if (G.special || G.w > 0.25) continue; const r = ECON.sellPrice(S, g, 'constantinople', S.day) / ECON.buyPrice(S, g, 'acre', S.day); if (!best || r > best.r) best = { g, r }; }
-    return best ? best.g : 'linen';
-  }
-  function stepsOf(n) { const a = ACTS[n]; if (!a) return []; return typeof a.steps === 'function' ? a.steps() : a.steps; }
-  const txt = v => typeof v === 'function' ? v() : v;
-  function stepDone(st) { if (!st.live && S.camp.done[st.id]) return true; let d = false; try { d = !!st.done(); } catch (e) { } if (d && !st.live) S.camp.done[st.id] = 1; return d; }
-
-  // ---------------- checking progress ----------------
-  let checking = false;
-  function campCheck() {
-    if (!S || !S.camp || checking || S.camp.act > 4) return; checking = true;
-    try {
-      const a = S.camp.act, A = ACTS[a]; const steps = stepsOf(a); let newly = [];
-      for (const st of steps) { const was = !!S.camp.done[st.id]; if (stepDone(st) && !was && !st.live) newly.push(st); }
-      const finished = stepDone(steps.find(s => s.id === A.end));
-      if (finished && !ui && !(H.dlgOpen && H.dlgOpen()) && !window.__combatOn) { if (a < 4) advance(); else finish(); return; }
-      if (newly.length) { trackerFlash = 1; updateTracker(true); }
-    } finally { checking = false; }
-  }
-  function advance() {
-    const from = S.camp.act, A = ACTS[from]; const to = from + 1;
-    S.camp.act = to; S.camp.ev = Object.assign({}, S.camp.ev); S.camp.base = S.visited.length; S.camp.startDay = S.day;
-    if (to === 2) { S.water = Math.max(S.water, 10); }
-    refreshVendors();
-    saveChapter(); save();
-    showStory(to, A.outro, from);
-  }
-  function finish() { // Chapter IV ends with Matteo's death: the brotherhood, then free play
-    S.camp.act = 5; const F = facState(S); F.venice.m = true; F.venice.s = Math.max(F.venice.s, 12); S.rep = Math.min(100, S.rep + 10); delete S.cargo.griffinletter;
-    refreshVendors(); save(); if (H.storyFinale) H.storyFinale(); else showFinale();
   }
   function refreshVendors() {
     const c = H.getCity(); if (!c) { for (const [id, v] of vendorSets) { H.scene.remove(v.group); vendorSets.delete(id); } return; }
     const v = vendorSets.get(c.id); if (v) { H.scene.remove(v.group); vendorSets.delete(c.id); } c._vcol = false; spawnVendors(c);
   }
 
-  // ---------------- story cards ----------------
-  function sceneSVG(kind) {
-    const ink = '#4a2a14', sky = '#efd9a8', sea = '#b9c7b0', red = '#8e2c18';
-    let s = `<svg viewBox="0 0 400 130" class="mx-scene" preserveAspectRatio="xMidYMid slice"><rect width="400" height="130" fill="${sky}"/><circle cx="318" cy="38" r="20" fill="#f6e6b8" stroke="#c9a24a"/>`;
-    const st = `stroke="${ink}" stroke-width="1.4" stroke-linejoin="round"`;
-    if (kind === 'acre') {
-      s += `<rect y="86" width="400" height="44" fill="${sea}"/><path d="M0 92 q20 -4 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#7a8a72"/>`;
-      s += `<path d="M190 86 V52 h10 v-8 h8 v8 h10 V40 h12 v46 Z M240 86 V60 h40 v26 Z M282 86 V48 h14 v-6 h6 v6 h10 v44 Z" fill="#d8bf8a" ${st}/><path d="M244 60 v-6 h6 v6 M258 60 v-6 h6 v6 M272 60 v-6 h6 v6" fill="none" ${st}/>`;
-      s += `<path d="M60 96 h70 l-10 12 h-50 Z" fill="#7a4a24" ${st}/><path d="M96 96 V40 M96 42 L70 88 L96 88 Z M98 46 L122 86 L98 86 Z" fill="#f3e7cc" ${st}/><path d="M96 40 l10 -4 l-10 -2" fill="${red}" ${st}/>`;
-    } else if (kind === 'city') {
-      s += `<rect y="92" width="400" height="38" fill="${sea}"/>`;
-      s += `<path d="M120 92 V66 h160 v26 Z" fill="#d8bf8a" ${st}/><path d="M150 66 a50 34 0 0 1 100 0 Z" fill="#c8ab72" ${st}/><path d="M138 66 a14 12 0 0 1 28 0 M234 66 a14 12 0 0 1 28 0" fill="#c8ab72" ${st}/><path d="M200 32 v-8 M196 27 h8" ${st}/>`;
-      s += `<path d="M30 92 V74 h70 v18 M300 92 V70 h20 v-6 h10 v6 h50 v22" fill="#d8bf8a" ${st}/><path d="M104 92 V40 l4 -8 l4 8 V92 M288 92 V44 l4 -8 l4 8 V92" fill="#e4cf9c" ${st}/>`;
-      for (let i = 0; i < 6; i++) s += `<path d="M${20 + i * 64} 108 h26 l-4 6 h-18 Z M${33 + i * 64} 108 V94" fill="#7a4a24" ${st}/>`;
-    } else if (kind === 'road') {
-      s += `<path d="M0 96 Q80 70 160 92 T320 86 T400 90 V130 H0 Z" fill="#dcc08a" ${st}/><path d="M0 78 L60 50 L110 76 L170 40 L230 78 L290 56 L340 74 L400 60 V90 H0 Z" fill="#c9b08a" opacity=".55"/>`;
-      const camel = x => `<path d="M${x} 100 q4 -14 14 -12 q6 -10 12 0 q6 -2 8 -10 l6 2 l-4 12 q-2 6 -8 8 v12 M${x + 2} 100 v14 M${x + 10} 102 v12 M${x + 26} 100 v14" fill="#9a6a3a" ${st}/>`;
-      s += camel(90) + camel(150) + camel(210) + `<path d="M272 114 v-22 l6 -6 l6 6 v22 M268 96 h20" fill="${red}" ${st}/>`;
-    } else if (kind === 'harbour') {
-      s += `<rect y="84" width="400" height="46" fill="${sea}"/><path d="M0 84 Q60 50 120 70 T240 60 T400 72 V86 H0 Z" fill="#c9b08a" ${st}/><path d="M250 70 V48 h8 v-6 h6 v6 h8 V70 M300 72 V54 h20 v18" fill="#d8bf8a" ${st}/>`;
-      s += `<path d="M70 104 h120 q-6 12 -20 12 h-84 q-12 0 -16 -12 Z" fill="#7a4a24" ${st}/><path d="M128 104 V44 M128 46 Q96 66 100 98 L128 98 Z" fill="#f3e7cc" ${st}/><path d="M128 44 l14 -5 l-14 -3" fill="${red}" ${st}/>`;
-      for (let i = 0; i < 7; i++) s += `<path d="M${84 + i * 14} 112 l-8 12" ${st}/>`;
-    } else if (kind === 'delhi') {
-      s += `<rect y="96" width="400" height="34" fill="#d8b888"/><path d="M0 96 V70 h120 v-6 h8 v6 h40 v26 Z M250 96 V72 h150 v24 Z" fill="#c08a6a" ${st}/>`;
-      for (let i = 0; i < 12; i++) s += `<path d="M${i * 10 + 2} 70 v-5 h6 v5" fill="#c08a6a" ${st}/>`;
-      s += `<path d="M196 96 L200 16 h10 L214 96 Z" fill="#b9775a" ${st}/><path d="M197 72 h16 M198 52 h14 M199 34 h12" ${st}/><path d="M196 16 h18 l-3 -5 h-12 Z" fill="#c08a6a" ${st}/>`;
-      s += `<path d="M300 72 V54 h12 v18 M306 54 V40" fill="none" ${st}/><path d="M306 40 l16 4 l-16 4 Z" fill="#f0ece0" ${st}/><path d="M306 44 h16" stroke="#a8201a" stroke-width="2"/>`;
-    } else if (kind === 'palace') {
-      s += `<rect y="100" width="400" height="30" fill="#c8ab72"/><path d="M110 100 V70 h180 v30 Z" fill="#b84a2c" ${st}/><path d="M86 72 Q200 54 314 72 L290 58 Q200 44 110 58 Z" fill="#3a5a4a" ${st}/><path d="M130 48 Q200 30 270 48 L254 38 Q200 26 146 38 Z" fill="#3a5a4a" ${st}/><path d="M150 58 V48 h100 v10" fill="#b84a2c" ${st}/>`;
-      for (let i = 0; i < 7; i++) s += `<path d="M${124 + i * 26} 100 V74" ${st}/>`;
-    }
-    return s + `<rect x="1" y="1" width="398" height="128" fill="none" stroke="#a67c43" stroke-width="2"/></svg>`;
-  }
-  function showStory(n, prevText, prevAct) {
-    const A = ACTS[n]; if (!A) return;
-    ui = 'story'; for (const k in H.keys) H.keys[k] = false; H.player.auto = false; if (document.pointerLockElement) document.exitPointerLock(); H.setPauseWanted(false);
-    panel.className = 'mx-panel mx-storyp';
-    const done = prevAct ? `<div class="mx-done">Chapter ${ROMAN[prevAct]} complete · ${ACT_NAMES[prevAct]}</div><p class="mx-prev">${prevText}</p><div class="mx-orn"></div>` : '';
-    const goals = stepsOf(n).filter(s => !s.opt).map(s => `<li>${txt(s.t)}</li>`).join('');
-    panel.innerHTML = `<div class="mx-win mx-story">${sceneSVG(A.art)}${done}<div class="mx-eyebrow">${A.where}</div><div class="mx-wt">Chapter ${ROMAN[n]}: ${ACT_NAMES[n]}</div><div class="mx-orn"></div>
-      <p>${txt(A.intro)}</p>${A.teach ? `<div class="mx-ct">${n === 1 ? 'How it works' : 'Now open to you'}</div><ul class="mx-list">${A.teach.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
-      <div class="mx-ct">Objectives</div><ul class="mx-list mx-goals">${goals}</ul><button class="mx-big" data-act="close">${prevAct ? 'Continue' : 'Set out'}</button></div>`;
-    ov.classList.add('show');
-  }
-
-  // ---------------- objective tracker ----------------
-  let trk = null, trkT = 0, trackerFlash = 0;
-  function updateTracker(force) {
-    if (!S) return; if (!trk) { trk = document.createElement('div'); trk.className = 'mx-obj'; $('hud').appendChild(trk); }
-    if (!S.camp) { trk.style.display = 'none'; return; }
-    trkT--; if (trkT > 0 && !force) return; trkT = 20;
-    const a = Math.min(4, S.camp.act); const steps = stepsOf(a);
-    if (S.camp.act > 4) { trk.innerHTML = `<div class="mx-ot">The story · Chapters I–IV complete</div><div class="mx-oh">A brother of the Scuola di San Marco. The road is yours; Lanfranco Zaccaria is still out there.</div>`; trk.style.display = ''; return; }
-    const open = steps.filter(st => !stepDone(st)); const cur = open.find(st => !st.opt);
-    const shown = steps.filter(st => stepDone(st)).slice(-2).concat(open.slice(0, 4));
-    trk.innerHTML = `<div class="mx-ot">Chapter ${ROMAN[a]} · ${ACT_NAMES[a]}</div>` + shown.map(st => { const d = stepDone(st); return `<div class="mx-oi${d ? ' ok' : ''}${st === cur ? ' cur' : ''}${st.opt ? ' opt' : ''}">${d ? '✔' : '○'} ${txt(st.t)}${st.v && !d ? ` <i>${txt(st.v)}</i>` : ''}</div>`; }).join('') +
-      (cur && txt(cur.hint) ? `<div class="mx-oh">${txt(cur.hint)}</div>` : '');
-    trk.style.display = ''; if (hudEl) trk.style.top = (hudEl.offsetTop + hudEl.offsetHeight + 10) + 'px';
-    if (trackerFlash) { trackerFlash = 0; trk.classList.remove('flash'); void trk.offsetWidth; trk.classList.add('flash'); }
-  }
-  function campJournalHtml() {
-    const a = Math.min(4, S.camp.act); const h0 = S.hero;
-    let h = `<div class="mx-introhead">${h0 && window.HERO ? HERO.portrait(h0, 74) : ''}<div><p><b>${heroName()}</b>, ${S.camp.act > 4 ? 'a brother of the Scuola di San Marco' : 'Ser Matteo Corner\'s apprentice'}. ${S.camp.act > 4 ? 'Chapters I–IV are complete. The road is yours.' : `Chapter ${ROMAN[a]}: <b>${ACT_NAMES[a]}</b>.`}</p></div>${h0 && window.HERO ? `<div style="margin-left:auto" title="Your merchant's mark">${HERO.sealSVG(h0, 58)}</div>` : ''}</div>`;
-    if (S.camp.act <= 4) h += '<ul class="mx-checks">' + stepsOf(a).map(st => { const d = stepDone(st); return `<li class="${d ? 'ok' : ''}">${d ? '✔' : '○'} ${txt(st.t)}${st.v ? ` <span class="mx-dim">(${txt(st.v)})</span>` : ''}<br><span class="mx-dim">${txt(st.hint) || ''}</span></li>`; }).join('') + '</ul>';
-    if (S.scuolaDebt > 0) h += `<p>You owe the Scuola di San Marco <b>${fmt(S.scuolaDebt)} ${CURRENCY}</b>. Repay it to any brother of the Scuola, when you can.</p>`;
-    if (S.cargo.griffinletter || S.camp.ev.letter) h += `<div class="mx-ct">The letter with the griffin seal</div><blockquote class="mx-letter">"Corner and all he carries to the Tyrian. No one else is to walk away from that road."<br><span>— L. Z.</span></blockquote>`;
-    h += `<div class="mx-ct">The story so far</div><ol class="mx-list">${[1, 2, 3, 4].map(n => `<li class="${n < S.camp.act ? 'mx-ok' : n === S.camp.act ? '' : 'mx-dim'}">Chapter ${ROMAN[n]}: ${ACT_NAMES[n]}${n < S.camp.act ? ' ✔' : ''}</li>`).join('')}</ol>`;
-    return h + `<p class="mx-dim"><b>${charOf(S).ability.name}:</b> ${charOf(S).ability.text} Every chapter you reach is saved: replay it from the character screen.</p>`;
-  }
-
-  // ---------------- hooks into the game ----------------
-  // the HUD runs every frame: refresh the tracker, and check once a second for things that change while you walk
-  let campT = 0;
-  { const o = updateHud; updateHud = function (force) { o(force); if (MODE !== 'journey') return; updateTracker(force); const now = performance.now(); if (S && S.camp && !ui && now - campT > 1000) { campT = now; campCheck(); } }; }
-  { const o = waterUse; waterUse = function (s = S) { return unl('water') ? o(s) : 0; }; }
-  { const o = showIntro; showIntro = function () { if (S && S.camp) { if (S.camp.act > 4) return; if (S.camp.fresh) { delete S.camp.fresh; saveChapter(); } if (H.storyIntro && H.storyIntro()) return; showStory(Math.min(4, S.camp.act)); return; } o(); }; }
-  { const o = maybeEvent; maybeEvent = function () { if (S && S.camp && S.camp.act <= 1 && rnd() < 0.55) return; if (S && S.camp && H.storyNoEvents && H.storyNoEvents()) return; return o(); }; }
-  { const o = openUI; openUI = function (name) { if (S && S.camp && name === 'vendor' && panelState.vendor) ev('talk_' + panelState.vendor.role); return o(name); }; }
-  { const o = act; act = function (a, d) {
-    if (!S || !S.camp) return o(a, d);
-    const foodB = S.food; const had = (S.cargo.muranoglass || 0) + (S.cargo.scarlet || 0); o(a, d);
-    if (a === 'buy') ev('bought');
-    if ((a === 'supply' && d.k === 'food') || a === 'restock' || a === 'supply1each') { if (S.food > foodB) ev('food'); }
-    if (a === 'contract' && (S.contracts || []).some(k => k.id === 'story-linen')) ev('contract');
-    if (a === 'sell' && had && !S.cargo.muranoglass && !S.cargo.scarlet && S.camp.act === 1) ev('soldVen');
-    campCheck(); };
-  }
-  // profit shown on every sale, story or not
+  // profit shown on every sale
   { const o = act; act = function (a, d) {
     if (a !== 'sell' || !S || !d.g) return o(a, d);
     const g = d.g, n0 = S.cargo[g] || 0, c0 = S.coins, basis = S.basis[g] || 0; o(a, d);
     const sold = n0 - (S.cargo[g] || 0); if (sold <= 0) return; const got = S.coins - c0;
-    if (basis > 0) { const pr = got - basis * sold; S.profit = (S.profit || 0) + pr; if (pr > 0 && S.camp) ev('profit');
+    if (basis > 0) { const pr = got - basis * sold; S.profit = (S.profit || 0) + pr;
       H.showToast('Sold', `${sold} ${GOOD[g].unit}${sold > 1 ? 's' : ''} of ${lcName(GOOD[g].name)} for ${fmt(got)} ${CURRENCY}: <b class="${pr >= 0 ? 'mx-ok' : 'mx-bad'}">${pr >= 0 ? 'profit' : 'loss'} ${fmt(Math.abs(pr))}</b>.`, 'Market'); }
-    else { S.profit = (S.profit || 0) + got; H.showToast('Sold', `${sold} ${GOOD[g].unit}${sold > 1 ? 's' : ''} of ${lcName(GOOD[g].name)} for ${fmt(got)} ${CURRENCY}.`, 'Market'); if (S.camp) ev('profit'); }
+    else { S.profit = (S.profit || 0) + got; H.showToast('Sold', `${sold} ${GOOD[g].unit}${sold > 1 ? 's' : ''} of ${lcName(GOOD[g].name)} for ${fmt(got)} ${CURRENCY}.`, 'Market'); }
   }; }
-  { const o = H.onCity; H.onCity = function (c) {
-    const deliv = S && S.camp && c && (S.contracts || []).some(k => k.to === c.id && k.id === 'story-linen');
-    o(c); if (deliv) ev('delivered');
-    if (S && S.camp && S.camp.act === 1 && S.camp.ev.fightA && c && c.id === 'constantinople' && S.coins < 250) setTimeout(() => H.showToast('Constantinople', `You have reached the Queen of Cities with ${fmt(S.coins)} ${CURRENCY}. Sell your goods to make up 250 before you look for Ser Bartolomeo.`, 'Chapter I'), 5000);
-    campCheck(); }; }
-  { const o = cityContracts; cityContracts = function (c) {
-    const out = o(c); if (!S || !S.camp || S.camp.act !== 1 || c.id !== 'acre' || (S.takenC && S.takenC['story-linen'])) return out;
-    const km = Math.round(distFrom('acre').aleppo || 510);
-    return [{ id: 'story-linen', g: 'linen', n: 8, to: 'aleppo', from: 'acre', km, hops: 2, reward: 90, days: 60, selfProfit: 0, client: 'Ser Bonaventura, an old friend of Matteo\'s' }].concat(out.slice(0, 2)); }; }
-  // the Khan's audience is not part of this story: it stays open in the open journey only
-  { const o = findInteraction; findInteraction = function () { o(); if (S && S.camp && near && near.kind === 'audience') near = null; }; }
 
   // ---------------- the Scuola di San Marco: a brother in every market city ----------------
   const SCUOLA_NAMES = ['Ser Pietro Badoer', 'Ser Giacomo Zeno', 'Ser Marino Morosini', 'Ser Nicolò Querini', 'Ser Lorenzo Soranzo', 'Ser Andrea Michiel', 'Ser Tommaso Bembo', 'Ser Filippo Giustinian'];
   const SCUOLA_CITIES = new Set((typeof MARKETS_DATA !== 'undefined' ? MARKETS_DATA.flatMap(m => m.stars || []) : []));
   ROLES.scuola = 'brother of the Scuola di San Marco';
-  { const o = vendorRoles; vendorRoles = function (c) { const r = o(c); if (c && S && unl('scuola') && SCUOLA_CITIES.has(c.id) && (!S.camp || S.camp.act >= 2)) r.push('scuola'); return r; }; }
+  { const o = vendorRoles; vendorRoles = function (c) { const r = o(c); if (c && S && SCUOLA_CITIES.has(c.id)) r.push('scuola'); return r; }; }
   function scuolaContracts(c) {
     const period = Math.floor(S.day / 25); const r = seeded('scuola' + c.id + period); const dist = distFrom(c.id), hops = hopsFrom(c.id);
     const dests = [...SCUOLA_CITIES].filter(id => id !== c.id && dist[id] < 2600 && hops[id] >= 2); const goods = ECON.offers(c.id).filter(g => !GOOD[g].special && 'cur'.includes(GOOD[g].rar || 'c')); if (!dests.length || !goods.length) return [];
@@ -1649,11 +1427,10 @@ import { EVENTS, pct } from './events.js';
     return out;
   }
   function scuolaNews() {
-    if (!S.camp || S.camp.act > 4) return 'Lanfranco Zaccaria\'s galleys have been seen off Pera. The brothers watch the Genoese, and the Genoese watch the brothers.';
-    return { 1: 'Bartolomeo Ghisi is waiting for you in Constantinople.', 2: 'Bahram the Broker keeps his table in the caravanserai by the great bazaar of Tabriz. Speak Matteo\'s name softly there: the Genoese are as thick as flies.', 3: 'The road to Delhi runs by Rayy, Nishapur, Herat and Kabul, then through the Khyber to Lahore. Delhi pays well for horses, furs, gems and good cloth from the west.', 4: 'The Compagna\'s house in Delhi is new, small and secret. Go armed.' }[S.camp.act] || '';
+    return 'Lanfranco Zaccaria\'s galleys have been seen off Pera. The brothers watch the Genoese, and the Genoese watch the brothers.';
   }
   function renderScuola(c) {
-    const v = panelState.vendor; let h = `<div class="mx-dlgq"><p><i>${S.camp && S.camp.act <= 4 ? `"Matteo Corner's ring! Then you're one of ours, near enough. Almost one of us, mind: you're not a brother yet."` : `"Brother ${S.hero ? S.hero.first : ''}! Welcome. What does the Scuola owe you, or you the Scuola?"`}</i></p></div>`;
+    const v = panelState.vendor; let h = `<div class="mx-dlgq"><p><i>"Brother ${S.hero ? S.hero.first : ''}! Welcome. What does the Scuola owe you, or you the Scuola?"</i></p></div>`;
     h += `<div class="mx-ct">News from the brothers</div><p>${scuolaNews()}</p><p class="mx-dim">${M.rumour ? M.rumour() : ''}</p>`;
     if (S.scuolaDebt > 0) h += `<div class="mx-ct">Your debt to the Scuola</div><p>You owe <b>${fmt(S.scuolaDebt)} ${CURRENCY}</b>, lent against Matteo's name. No interest; the Scuola has a long memory and even longer ledgers.</p><p>${[100, 300].map(a => `<button data-act="screpay" data-a="${a}" ${S.coins < 1 ? 'disabled' : ''}>Repay ${a}</button>`).join(' ')} <button data-act="screpay" data-a="all" ${S.coins < 1 ? 'disabled' : ''}>Repay all you can</button></p>`;
     const list = scuolaContracts(c); const mine = S.contracts || [];
@@ -1667,21 +1444,11 @@ import { EVENTS, pct } from './events.js';
     if (a === 'sccontract') { const c = W.cityById[nearestCityId()]; const k = scuolaContracts(c).find(k => k.id === d.id); if (!k) return; if ((S.contracts || []).length >= 3) { H.showToast('Too many contracts', 'You can carry at most three contracts at once.', 'Contracts'); return; } if (load() + GOOD[k.g].w * k.n > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry this consignment.', 'Contracts'); return; }
       (S.contracts = S.contracts || []).push(Object.assign({}, k, { due: S.day + k.days })); (S.takenC = S.takenC || {})[k.id] = 1; render(); return; }
     return o(a, d); }; }
-  // ---------------- styles ----------------
   { const st = document.createElement('style'); st.textContent = `
-    html body .mx-obj { position:absolute; left:16px; top:160px; width:280px; padding:8px 12px 9px; background:rgba(247,236,211,.62); border:1px solid rgba(122,31,18,.3); box-shadow:0 3px 10px rgba(40,20,0,.18); border-radius:3px; color:var(--ink, #3a2414); font-family:var(--book, Georgia, serif); font-size:13.5px; line-height:1.35; pointer-events:none; }
-    html body .mx-obj .mx-ot { font-family:var(--disp, Cinzel, serif); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--rubric, #7a1f12); margin-bottom:4px; border-bottom:1px solid rgba(122,31,18,.25); padding-bottom:3px; }
-    html body .mx-obj .mx-oi { margin:2px 0; } html body .mx-obj .mx-oi.ok { opacity:.55; text-decoration:line-through; } html body .mx-obj .mx-oi.cur { font-weight:600; } html body .mx-obj .mx-oi.opt { font-style:italic; opacity:.8; }
-    html body .mx-obj .mx-oi i { font-style:normal; opacity:.75; font-size:12.5px; } html body .mx-obj .mx-oh { margin-top:5px; font-size:12.5px; font-style:italic; opacity:.85; border-top:1px dotted rgba(122,31,18,.3); padding-top:4px; }
-    html body .mx-obj.flash { animation:mxflash 1.2s ease-out; } @keyframes mxflash { 0% { box-shadow:0 0 0 3px rgba(201,164,74,.9); } 100% { box-shadow:0 3px 10px rgba(40,20,0,.18); } }
-    html body .mx-story .mx-scene { width:100%; height:auto; max-height:140px; display:block; margin:-4px 0 8px; }
-    html body .mx-story .mx-done { font-family:var(--disp, Cinzel, serif); letter-spacing:.14em; font-size:13px; color:#3a6a2a; text-transform:uppercase; } html body .mx-story .mx-prev { font-style:italic; }
-    html body .mx-story .mx-goals li { margin:1px 0; } html body .mx-storyp { max-width:660px; } html body .mx-story p { margin:6px 0; } html body .mx-story .mx-list li { margin:1px 0; } html body .mx-story .mx-wt { font-size:27px; margin:2px 0; } html body .mx-story .mx-orn { margin:6px 0 8px; }
     html body .mx-introhead { display:flex; gap:16px; align-items:center; text-align:left; } html body .mx-introhead svg.portrait { border:2px solid #8a6a3a; flex:none; }
     html body .mx-letter { margin:6px 0; padding:8px 14px; font-style:italic; background:#f8eed6; border-left:3px solid #a8201a; } html body .mx-letter span { display:block; text-align:right; font-style:normal; }
     html body .mx-dlgq { padding:4px 12px; background:rgba(201,164,74,.12); border-left:3px solid #b8862a; margin-bottom:6px; }
     html body tr.mx-hl td { background:rgba(201,164,74,.22); } html body tr.mx-hl td:first-child { box-shadow:inset 3px 0 0 var(--rubric, #7a1f12); }
-    body:not(.journey) .mx-obj { display:none; }
   `; document.head.appendChild(st); }
 
   // ============================================================
@@ -1693,7 +1460,6 @@ import { EVENTS, pct } from './events.js';
     const R = FACTIONS[f].rival; if (n > 0 && R && st.m) FS()[R].s = Math.max(0, FS()[R].s - n * 0.5);
     const after = facRank(S, f); if (after !== before && n > 0 && st.m) setTimeout(() => H.showToast(FACTIONS[f].name, `You are now a <b>${after}</b> of the ${FACTIONS[f].name}. ${rankPerk(after)}`, 'Promotion'), 1200);
     else if (!quiet && Math.abs(n) >= 1) H.showToast(FACTIONS[f].name, `Standing ${n > 0 ? '+' : '−'}${Math.round(Math.abs(n))} (now ${Math.round(st.s)}).`, 'Faction');
-    if (S.camp) campCheck();
   }
   function rankPerk(r) { return { Associate: 'The house\'s contracts now pay 20% more.', Member: 'You may buy the guild\'s own goods at its houses.', Factor: 'You get 4% better prices in all the guild\'s cities.', Master: 'You buy the guild\'s goods 15% cheaper, and its highest offices are open to you.' }[r] || ''; }
   function facBadge() { if (!S || !S.fac) return ''; const f = FAC_ORDER.find(f => S.fac[f].m); if (!f) return ''; return `<span class="mx-fac" style="border-color:${FACTIONS[f].color}" title="${FACTIONS[f].name}: standing ${Math.round(S.fac[f].s)}">⚑ ${FACTIONS[f].short} · ${facRank(S, f)}</span>`; }
@@ -1726,7 +1492,6 @@ import { EVENTS, pct } from './events.js';
     }
     // ranks
     h += `<table class="mx-tb wide"><tr><th>Rank</th><th>Standing</th><th>What it gives you</th></tr>` + FAC_RANKS.slice(1).map(([t, n], i) => `<tr class="${rk >= i + 1 ? 'mx-ok' : ''}"><td><b>${n}</b></td><td>${t}</td><td>${rankPerk(n)}${n === 'Master' && F.cities.length ? '' : ''}</td></tr>`).join('') + '</table>';
-    h += missionHtml(c, f);
     // goods: sold at the house's quarter merchant (v18)
     if (F.goods.length) h += `<div class="mx-ct">The ${F.short} goods</div><p class="mx-dim">${F.goods.map(g => GOOD[g].name).join(' and ')} are sold to members of rank Member and above at the <b>${F.quarter || F.house}</b>, in another part of town.</p>`;
     if (F.spices) h += `<div class="mx-note">${st.m ? 'As a member, you buy spices, pepper, incense and sugar 5% cheaper in Kārimī cities.' : `Outsiders pay up to 12% more for spices, pepper, incense and sugar in Kārimī cities. At your standing the markup is ${Math.round(12 * (1 - st.s / 100))}%.`}</div>`;
@@ -1737,34 +1502,17 @@ import { EVENTS, pct } from './events.js';
     for (const k of list) { const G = GOOD[k.g]; h += `<tr data-route="${k.from}|${k.to}"><td class="mx-gc">${ICONS(k.g, 32)}<div><b>${k.n} ${G.unit}${k.n > 1 ? 's' : ''} of ${lcName(G.name)}</b><br><span class="mx-dim">${fmt1(G.w * k.n)} loads</span></div></td><td>${W.cityById[k.to].name}<br><span class="mx-dim">${fmt(mi(k.km))} mi</span></td><td>${k.days} days</td><td><b>${fmt(k.reward)}</b><br><span class="mx-dim">and standing +6</span></td><td><button data-act="fcontract" data-f="${f}" data-id="${k.id}" ${mine.length >= 3 ? 'disabled' : ''}>Accept</button></td></tr>`; }
     return h + '</table><div class="mx-note">Standing also rises when you sell at a profit in the house\'s cities, and when you back ventures at the guild there. Members lose standing with their rivals as they rise.</div>';
   }
-  // ---------------- Act IV missions ----------------
-  const A4 = () => null; // v21: the Act IV missions are out of the story for now
-  function missionHtml(c, f) {
-    const m = A4(); if (!m) return ''; let h = '';
-    if (f === 'genoa' && c.id === 'caffa' && FS().venice.m && !S.camp.ev.outbid) h += `<div class="mx-ct">Mission: the furs of Caffa</div><p>A caravan of sable has come down from the north, and the Genoese mean to have it. Outbid them for the guild: 300 ${CURRENCY} for 6 bundles (6 loads). The Genoese will not forget it.</p><button data-act="foutbid" ${S.coins < 300 || freeSpace() < 6 ? 'disabled' : ''}>Outbid the Genoese (300)</button>${freeSpace() < 6 ? ' <span class="mx-dim">You need room for 6 loads.</span>' : ''}`;
-    if (f === 'venice' && c.id === 'tana' && S.camp.ev.outbid && !S.camp.ev.furs) h += `<div class="mx-ct">Mission: the furs for Tana</div><p>The Venetian factor at Tana is waiting for the sable you won at Caffa.</p><button data-act="ffurs" ${(S.cargo.furs || 0) < 6 ? 'disabled' : ''}>Hand over 6 bundles of sable (+520)</button>${(S.cargo.furs || 0) < 6 ? ' <span class="mx-dim">You carry ' + (S.cargo.furs || 0) + '.</span>' : ''}`;
-    if (f === 'venice' && c.id === 'tabriz' && FS().venice.m && FS().venice.s >= 80 && !S.camp.ev.consul) h += `<div class="mx-ct">The consulship of Tabriz</div><p>The old consul is going home to Venice, and the Signoria has written your name on his letter of appointment.</p><button data-act="fconsul" data-f="venice" class="mx-big">Become Venetian consul at Tabriz</button>`;
-    if (f === 'genoa' && c.id === 'caffa' && FS().genoa.m && FS().genoa.s >= 80 && !S.camp.ev.consul) h += `<div class="mx-ct">The consulship of Caffa</div><p>The Commune of Genoa needs a man who knows the road to the Khan. The consulate of Caffa is yours if you want it.</p><button data-act="fconsul" data-f="genoa" class="mx-big">Become Genoese consul at Caffa</button>`;
-    return h;
-  }
   function facAct(a, d, c) {
     switch (a) {
       case 'fjoin': { const f = d.f, F = FACTIONS[f]; if (!facCanJoin(S, f)) return true; const R = F.rival;
-        if (R && FS()[R].m) { FS()[R].m = false; FS()[R].traitor = 1; FS()[R].s = 0; if (S.camp) { S.camp.side = f; S.rep = Math.max(0, S.rep - 10); } H.showToast(F.name, `You go over to the ${F.short}s. In every ${FACTIONS[R].short} house your name is spat on (reputation −10).`, 'Betrayal'); }
-        FS()[f].m = true; FS()[f].s = Math.max(FS()[f].s, 12); if (S.camp && S.camp.act === 4 && !S.camp.side) S.camp.side = f;
-        if (S.camp && S.camp.act === 4 && f === 'venice' && !S.camp.ev.letters && !S.cargo.guildletters) { const dist = distFrom(c.id); const to = FACTIONS.venice.cities.filter(x => x !== c.id).sort((x, y) => dist[x] - dist[y])[0]; (S.camp.a4 = S.camp.a4 || {}).lettersTo = to; S.cargo.guildletters = 1;
-          H.showToast('The Venetian guild', `${FACTIONS.venice.head.charAt(0).toUpperCase() + FACTIONS.venice.head.slice(1)}'s man embraces you as a brother of the guild, and hands you a packet of letters for the Venetian house at ${nm(to)}.`, 'Act IV'); }
-        else H.showToast(F.name, `You are now an Associate of the ${F.name}.`, 'Faction');
-        if (S.camp) campCheck(); return true; }
+        if (R && FS()[R].m) { FS()[R].m = false; FS()[R].traitor = 1; FS()[R].s = 0; H.showToast(F.name, `You go over to the ${F.short}s. In every ${FACTIONS[R].short} house your name is spat on (reputation −10).`, 'Betrayal'); }
+        FS()[f].m = true; FS()[f].s = Math.max(FS()[f].s, 12);
+        H.showToast(F.name, `You are now an Associate of the ${F.name}.`, 'Faction');
+        return true; }
       case 'fcontract': { const k = facContracts(c, d.f).find(k => k.id === d.id); if (!k) return true; if ((S.contracts || []).length >= 3) { H.showToast('Too many contracts', 'You can carry at most three contracts at once.', 'Contracts'); return true; } if (load() + GOOD[k.g].w * k.n > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry this consignment.', 'Contracts'); return true; }
         (S.contracts = S.contracts || []).push(Object.assign({}, k, { due: S.day + k.days })); (S.takenC = S.takenC || {})[k.id] = 1; return true; }
       case 'fbuy': { const g = d.g; const q = panelState.qty || 1; let n = 0; for (let i = 0; i < q; i++) { const p = ECON.buyPrice(S, g, c.id, S.day); const left = facStock(c, g); if (left < 1 || S.coins < p) break; if (load() + GOOD[g].w > capacity() + 1e-6) { H.showToast('No room', 'Your animals cannot carry any more.', 'Caravan'); break; }
           S.coins -= p; const have = S.cargo[g] || 0; S.basis[g] = ((S.basis[g] || 0) * have + p) / (have + 1); S.cargo[g] = have + 1; S.fstock[c.id + g + Math.floor(S.day / 25)]--; n++; } return true; }
-      case 'foutbid': { if (S.coins < 300 || freeSpace() < 6) return true; S.coins -= 300; S.cargo.furs = (S.cargo.furs || 0) + 6; S.basis.furs = 50; S.camp.ev.outbid = 1; facAdd('genoa', -15, true); facAdd('venice', 6, true);
-        H.showToast('Caffa', 'The Genoese factors curse you in the street, but the sable is yours. Take it to the Venetian factor at Tana. (Venetian standing +6, Genoese −15.)', 'Act IV'); campCheck(); return true; }
-      case 'ffurs': { if ((S.cargo.furs || 0) < 6) return true; S.cargo.furs -= 6; if (!S.cargo.furs) { delete S.cargo.furs; delete S.basis.furs; } S.coins += 520; S.camp.ev.furs = 1; facAdd('venice', 10, true);
-        H.showToast('Tana', 'The factor counts the bundles twice and pays you 520 dirhams. Word of how you beat the Genoese at Caffa goes round every Venetian house (standing +10).', 'Act IV'); campCheck(); return true; }
-      case 'fconsul': { S.camp.ev.consul = 1; S.camp.consulOf = d.f; campCheck(); return true; }
     }
     return false;
   }
@@ -1776,21 +1524,12 @@ import { EVENTS, pct } from './events.js';
     return h + '</table><div class="mx-note">Every house is a tab in the Merchants\' Guild of its cities. Members of rank Member and above can buy the house\'s own goods there: Venetian glass and scarlet broadcloth for the Scuola, Phocaean alum and Chian mastic for Genoa.</div>';
   }
 
-  // ---------------- the old Act IV (the consulships) left the main story in v21 ----------------
-  function showFinale() {
-    ui = 'story'; if (document.pointerLockElement) document.exitPointerLock(); H.setPauseWanted(false); panel.className = 'mx-panel mx-storyp';
-    panel.innerHTML = `<div class="mx-win mx-story">${sceneSVG('delhi')}<div class="mx-done">Chapter IV complete · ${ACT_NAMES[4]}</div><div class="mx-wt">A Brother of the Scuola</div><div class="mx-orn"></div><p>Ser Matteo Corner, merchant of Venice, died in Delhi in the year of our Lord 1273. His apprentice carried his ring home.</p><button class="mx-big" data-act="close">Continue</button></div>`;
-    ov.classList.add('show');
-  }
-
   // ---------------- hooks ----------------
   { const o = guildAct; guildAct = function (a, d, c) { if (facAct(a, d, c)) return true; return o(a, d, c); }; }
   { const o = H.onCity; H.onCity = function (c) {
     if (!S || !c) return o(c); facState(S); const fk = (S.contracts || []).filter(k => k.fac && k.to === c.id).map(k => k.fac);
     o(c);
     for (const f of fk) facAdd(f, 6);
-    if (S.camp && S.camp.act === 4 && S.cargo.guildletters && S.camp.a4 && S.camp.a4.lettersTo === c.id) { delete S.cargo.guildletters; S.coins += 150; S.camp.ev.letters = 1; facAdd('venice', 8, true);
-      setTimeout(() => H.showToast(c.name, `The Venetian consul breaks the seals and reads the guild's letters at once. He pays you 150 ${CURRENCY} and asks you to dine (standing +8).`, 'Act IV'), 3500); campCheck(); }
   }; }
   // trading at a profit, and backing ventures, in a house's city
   { const o = act; act = function (a, d) {
@@ -1801,8 +1540,7 @@ import { EVENTS, pct } from './events.js';
   // when you talk to the guild in a city with houses during Act IV, open the house you need
   { const o = openUI; openUI = function (name) {
     if (S && name === 'vendor' && panelState.vendor && panelState.vendor.role === 'guild') { const c = H.getCity(); const fs = c ? facsIn(c.id) : [];
-      if (panelState.gtab && panelState.gtab.startsWith('fac_') && !fs.includes(panelState.gtab.slice(4))) panelState.gtab = 'ventures';
-      if (A4() && fs.length) { const want = S.camp.side || (c.id === 'caffa' && FS().venice.m && !S.camp.ev.outbid ? 'genoa' : 'venice'); panelState.gtab = 'fac_' + (fs.includes(want) ? want : fs[0]); } }
+      if (panelState.gtab && panelState.gtab.startsWith('fac_') && !fs.includes(panelState.gtab.slice(4))) panelState.gtab = 'ventures'; }
     return o(name); }; }
 
   { const st = document.createElement('style'); st.textContent = `
@@ -1815,7 +1553,6 @@ import { EVENTS, pct } from './events.js';
   // ============================================================
   //  v18: SHIPS ON AUTOPILOT, QUARTER MERCHANTS, PROPERTY, WARS
   // ============================================================
-  FEATURES.ships = 5; FEATURES.property = 5; // v21: after the story (Chapter IV)
   Object.assign(FACTIONS.venice, { quarter: 'Venetian fondaco', qrole: 'factor of the Venetian fondaco' });
   Object.assign(FACTIONS.genoa, { quarter: 'Genoese loggia', qrole: 'factor of the Genoese loggia' });
   Object.assign(FACTIONS.karimi, { quarter: 'Kārimī funduq', qrole: 'agent of the Kārimī funduq' });
@@ -1829,7 +1566,7 @@ import { EVENTS, pct } from './events.js';
   const PORTS = new Set(SEA_LANES.flatMap(l => [l[0], l[1]]));
   const ITALIANS = { venice: ['Marino', 'Pietro', 'Giacomo', 'Andrea', 'Nicolò', 'Lorenzo'], genoa: ['Benedetto', 'Simone', 'Lanfranco', 'Ugolino', 'Oberto', 'Guglielmo'] };
   function vendorLabel(role) { if (role.startsWith('quarter_')) return FACTIONS[role.slice(8)].quarter; return { merchant: 'Merchant', outfitter: 'Stables & Hiring', guild: 'Merchants\' Guild', harbour: 'Harbour master', scuola: 'Scuola di San Marco', smith: 'Blacksmith', innkeeper: 'Innkeeper', broker: 'Broker' }[role] || role; }
-  { const o = vendorRoles; vendorRoles = function (c) { const r = o(c); if (!c) return r; if (unl('ships') && PORTS.has(c.id)) r.push('harbour'); if (unl('factions')) for (const f of facsIn(c.id)) r.push('quarter_' + f); return r; }; }
+  { const o = vendorRoles; vendorRoles = function (c) { const r = o(c); if (!c) return r; if (PORTS.has(c.id)) r.push('harbour'); for (const f of facsIn(c.id)) r.push('quarter_' + f); return r; }; }
   { const o = spawnVendors; spawnVendors = function (c) { const had = vendorSets.has(c.id); o(c); if (had) return; const vs = vendorSets.get(c.id); if (!vs) return;
     for (const v of vs.vendors) { if (v.role === 'scuola' || v.spot === 'Scuola di San Marco') { let h = 0; for (const ch of c.id + 'sc') h = (h * 31 + ch.charCodeAt(0)) >>> 0; v.name = c.id === 'constantinople' ? 'Ser Bartolomeo Ghisi' : SCUOLA_NAMES[h % SCUOLA_NAMES.length]; } const f = v.role.startsWith('quarter_') && v.role.slice(8); if (f && ITALIANS[f]) { let h = 0; for (const ch of c.id + f + (S.seed || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; v.name = ITALIANS[f][h % ITALIANS[f].length]; } } }; }
   { const o = renderVendor; renderVendor = function () { const v = panelState.vendor; const c = W.cityById[nearestCityId()];
@@ -2077,7 +1814,7 @@ import { EVENTS, pct } from './events.js';
     return h + o(); }; }
   // sea lanes and war-closed roads on the big map
   H.mapExtra = (g, z, dpr) => { if (!W) return; g.save();
-    if (unl('ships')) { g.setLineDash([5 * dpr / z, 4 * dpr / z]); g.lineWidth = 1.6 * dpr / z; g.strokeStyle = 'rgba(40,70,90,.75)'; for (const L of lanes()) { g.beginPath(); L.pts.forEach((p, i) => { const x = W.degX(p[0]), y = -W.degY(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } g.setLineDash([]); }
+    { g.setLineDash([5 * dpr / z, 4 * dpr / z]); g.lineWidth = 1.6 * dpr / z; g.strokeStyle = 'rgba(40,70,90,.75)'; for (const L of lanes()) { g.beginPath(); L.pts.forEach((p, i) => { const x = W.degX(p[0]), y = -W.degY(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } g.setLineDash([]); }
     g.strokeStyle = 'rgba(170,20,10,.9)'; g.lineWidth = 3 * dpr / z; for (const e of W.edges) { if (!warClosed(e)) continue; const A = W.cityById[e.a], Bc = W.cityById[e.b]; const mx = (W.degX(A.lon) + W.degX(Bc.lon)) / 2, my = -(W.degY(A.lat) + W.degY(Bc.lat)) / 2, r = 5 * dpr / z; g.beginPath(); g.moveTo(mx - r, my - r); g.lineTo(mx + r, my + r); g.moveTo(mx + r, my - r); g.lineTo(mx - r, my + r); g.stroke(); }
     g.restore(); };
   // ---------------- free roam: ships from any port, free of charge ----------------
@@ -2113,18 +1850,12 @@ import { EVENTS, pct } from './events.js';
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); sp.scale.set(1.5, 1.5, 1); sp.position.set(mx, 10.4, mz); vs.group.add(sp);
       v.label.scale.set(2.3, .57, 1); v.label.position.y = 3.4; v.mast = { x: c.x + mx, z: c.z + mz }; } }; }
   { const o = H.onCity; H.onCity = function (c) { o(c);
-    if (MODE === 'journey' && S && c && unl('ships') && PORTS.has(c.id) && !(S.harbourSeen = S.harbourSeen || {})[c.id]) { S.harbourSeen[c.id] = 1;
+    if (MODE === 'journey' && S && c && PORTS.has(c.id) && !(S.harbourSeen = S.harbourSeen || {})[c.id]) { S.harbourSeen[c.id] = 1;
       setTimeout(() => { if (!ui) H.showToast('A port', `Ships sail from ${nm(c.id)}. The harbour master stands in the square under a tall mast with a blue pennant, marked ⚓ on the minimap.`, 'Harbour'); }, 7500); } }; }
   { const o = H.minimapDots; H.minimapDots = function () { const out = o ? o() : []; const c = H.getCity(); const vs = c && vendorSets.get(c.id); if (vs) for (const v of vs.vendors) if (v.role === 'harbour') out.push({ x: v.x, z: v.z, c: '#2a5a8a', big: true }); return out; }; }
 
-  // where each story objective is done, for the map's quest pins
-  const STEP_CITY = { talk1: 'acre', sell: 'acre', talk2: 'acre', buy: 'acre', contract: 'acre', damascus: 'damascus', talk3: 'damascus', aleppo: 'aleppo', deliver: 'aleppo', arrive: 'constantinople', ghisi: 'constantinople',
-    tabriz: 'tabriz', bahram: 'tabriz', delhi: 'delhi', house: 'delhi', escape: 'delhi' };
   function questPins() {
     if (MODE !== 'journey' || !S) return []; const out = [];
-    if (S.camp && S.camp.act <= 4) { const steps = stepsOf(S.camp.act); let first = true;
-      for (const st of steps) { if (st.opt || stepDone(st)) continue; const m = STEP_CITY[st.id]; const city = typeof m === 'function' ? m() : m;
-        if (city && W.cityById[city]) { const same = out.find(q => q.story && q.city === city); if (same) same.text += `; ${txt(st.t)}`; else out.push({ city, color: '#b8860b', icon: '★', text: `<b>Chapter ${ROMAN[S.camp.act]}:</b> ${txt(st.t)}`, story: true, cur: first }); } first = false; } }
     for (const k of (S.contracts || [])) { const left = Math.max(0, Math.ceil(k.due - S.day)); out.push({ city: k.to, color: left <= 5 ? '#d0451b' : '#7a1f12', icon: String(left), text: `<b>Contract:</b> ${k.n} ${GOOD[k.g].unit}${k.n > 1 ? 's' : ''} of ${lcName(GOOD[k.g].name)} for ${k.client || 'a client'}, due in ${left} day${left === 1 ? '' : 's'}` }); }
     for (const e of (S.errands || [])) { if (!W.cityById[e.to] || e.done) continue; const left = Math.max(0, Math.ceil(e.due - S.day)); if (left <= 0) continue;
       out.push({ city: e.to, color: '#2a5a8a', icon: e.type === 'book' ? 'B' : 'G', text: e.type === 'book' ? `<b>Errand:</b> deliver the scholar's manuscript (pays ${fmt(e.pay)}, ${left} days left)` : `<b>Commission:</b> bring ${e.n} ${GOOD[e.g] ? lcName(GOOD[e.g].name) : e.g} to the governor (pays ${fmt(e.pay)}, ${left} days left)` }); }
@@ -2139,14 +1870,14 @@ import { EVENTS, pct } from './events.js';
   // what the admin tools reach inside the journey
   H.J = { get S() { return S; }, get MODE() { return MODE; }, get ui() { return ui; }, get voy() { return voy; }, M, EVENTS, dropOverflow: () => dropOverflow(), strength: () => strength(), goodsValue: id => goodsValue(id),
     act: (a, d) => act(a, d), passDays: n => passDays(n, terrainAt(H.player.x, H.player.z)), triggerEvent: id => { const ev = EVENTS.find(e => e.id === id); if (ev) triggerEvent(ev, eventContext()); }, eventContext: () => eventContext(),
-    rebuildCaravan: () => rebuildCaravan(), applyMount: () => applyMount(), hud: () => updateHud(true), save: () => save(), saveChapter: () => saveChapter(), refreshVendors: () => refreshVendors(),
-    ACTS, ACT_NAMES, stepsOf: n => stepsOf(n), stepDone: st => stepDone(st), campCheck: () => campCheck(), advance: () => advance(), showStory: (n, p, a) => showStory(n, p, a), updateTracker: () => updateTracker(true), goalChecks: () => goalChecks(),
-    netWorth: () => netWorth(), capacity: () => capacity(), load: () => load(), speedKm: () => speedKm(), distFrom: id => distFrom(id), nearestCityId: () => nearestCityId(), dateOf, fmt, nm, unl: k => unl(k),
+    rebuildCaravan: () => rebuildCaravan(), applyMount: () => applyMount(), hud: () => updateHud(true), save: () => save(), refreshVendors: () => refreshVendors(),
+    goalChecks: () => goalChecks(),
+    netWorth: () => netWorth(), capacity: () => capacity(), load: () => load(), speedKm: () => speedKm(), distFrom: id => distFrom(id), nearestCityId: () => nearestCityId(), dateOf, fmt, nm,
     wars: () => wars(), activeWars: () => activeWars(), warDef: id => warDef(id), spawnMarketEvent: q => spawnMarketEvent(q), RARE, PORTS, closeUI: () => closeUI(), openUI: n => openUI(n), resetTrail: () => resetTrail(),
-    restart: () => restart(), seasonNow: () => seasonNow(), facState: () => FS(), chapters: () => { try { return JSON.parse(localStorage.getItem(CAMP_KEY) || '{}'); } catch (e) { return {}; } }, CAMP_KEY, SAVE_KEY,
-    ev: k => ev(k), finish: () => finish(), heroName, makePerson: (...a) => makePerson(...a), makeAnimal: (...a) => makeAnimal(...a), animate: (...a) => animate(...a), textSprite: t => textSprite(t), vendors: id => (vendorSets.get(id) || {}).vendors || [], render: () => render(), set ui(v) { ui = v; },
+    restart: () => restart(), seasonNow: () => seasonNow(), facState: () => FS(), SAVE_KEY,
+    makePerson: (...a) => makePerson(...a), makeAnimal: (...a) => makeAnimal(...a), animate: (...a) => animate(...a), textSprite: t => textSprite(t), vendors: id => (vendorSets.get(id) || {}).vendors || [], render: () => render(), set ui(v) { ui = v; },
     rebuild: () => { rebuildCaravan(); updateHud(true); }, get followers() { return followers; }, terrainAt: (x, z) => terrainAt(x, z), fodderUse: () => fodderUse(), waterUse: () => waterUse(), seasonMul: (k, t) => seasonMul(k, t), monthOf: d => monthOf(d), recordPrices: id => recordPrices(id),
-    passDaysOpt: (n, opt) => passDays(n, terrainAt(H.player.x, H.player.z), opt), paceFactor: () => speedKm() / BASE_SPEED, mi: x => mi(x), coinsHtml: n => coinsHtml(n), lcName: x => lcName(x), resetTrailBehind: () => resetTrail(), seasonOfMonth: m => seasonOfMonth(m), monthFloat: d => monthFloat(d), yearDay: d => yearDay(d), passClosed: e => passClosed(e), showWin: (t, x) => showWin(t, x), inCity, scuolaContracts: id => scuolaContracts(W.cityById[id]), ROMAN };
+    passDaysOpt: (n, opt) => passDays(n, terrainAt(H.player.x, H.player.z), opt), paceFactor: () => speedKm() / BASE_SPEED, mi: x => mi(x), coinsHtml: n => coinsHtml(n), lcName: x => lcName(x), resetTrailBehind: () => resetTrail(), seasonOfMonth: m => seasonOfMonth(m), monthFloat: d => monthFloat(d), yearDay: d => yearDay(d), passClosed: e => passClosed(e), showWin: (t, x) => showWin(t, x), scuolaContracts: id => scuolaContracts(W.cityById[id]) };
 
   // ---------------- per-frame ----------------
   let slowT = 0;

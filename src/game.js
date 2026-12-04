@@ -1999,7 +1999,6 @@ import { MARKET_LAYER } from './markets_layer.js';
     if (HK.viewFrame) HK.viewFrame(dt || 0);
     if (window.SQUARE_KIT) window.SQUARE_KIT.frame(player, dt || 0);
     if (window.KITS) KITS.frame(player, dt || 0, RIM_U.uNight.value);
-    if (HK.cineCam) HK.cineCam(camera, dt || 0); // v21: the story's cutscenes take the camera
   }
   function jump() { if (player.jy > 0 || player.vy > 0 || (HK.frozen && HK.frozen()) || pauseOpen() || (HK.canJump && !HK.canJump())) return; player.vy = 5.6; player.jy = 0.001; }
   function autoDir() {
@@ -2432,7 +2431,7 @@ import { MARKET_LAYER } from './markets_layer.js';
   $('zin').onclick = () => { mv.z = clamp(mv.z * 1.4, mapMinZoom(), 140); drawMap(); };
   $('zout').onclick = () => { mv.z = clamp(mv.z / 1.4, mapMinZoom(), 140); drawMap(); };
   $('mclose').onclick = () => toggleMap(false);
-  { const qb = document.createElement('button'); qb.id = 'mquests'; qb.className = 'on'; qb.textContent = 'Quests'; qb.title = 'Show your contracts and story objectives on the map'; const zi = $('zin'); zi.parentNode.insertBefore(qb, zi);
+  { const qb = document.createElement('button'); qb.id = 'mquests'; qb.className = 'on'; qb.textContent = 'Quests'; qb.title = 'Show your contracts and errands on the map'; const zi = $('zin'); zi.parentNode.insertBefore(qb, zi);
     qb.onclick = () => { mapQuests = !mapQuests; qb.classList.toggle('on', mapQuests); drawMap(); }; }
   document.querySelectorAll('.layer').forEach(bt => bt.onclick = () => { mapLayer = bt.dataset.l; document.querySelectorAll('.layer').forEach(x => x.classList.toggle('on', x === bt)); buildLegend(); drawMap(); });
   function buildLegend() {

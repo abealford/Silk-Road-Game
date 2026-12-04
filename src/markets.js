@@ -89,8 +89,6 @@ const MARKET = (() => {
       const ci = offers.map((o, i) => [o, i]).filter(([o]) => o.rar === 'c'); const lo = ci.length ? ci[Math.floor(r() * ci.length)][1] : offers.findIndex(o => o.rar === 'u');
       if (lo >= 0 && offers.length >= n) offers.splice(lo, 1); offers.push(g); if (rar !== 'u') hits.push(g.id);
     }
-    // story: Act I's trade goods are always on sale at Acre
-    if (s && s.camp && (s.camp.act || 1) <= 1 && cid === 'acre') for (const id of ['rosewater', 'linen', 'sugar']) if (GOOD[id] && !offers.includes(GOOD[id])) { const ci = offers.findIndex(o => o.rar === 'c' && !['linen', 'sugar'].includes(o.id)); if (ci >= 0) offers.splice(ci, 1); offers.push(GOOD[id]); }
     offers.sort((a, b) => RAR_ORDER.indexOf(b.rar) - RAR_ORDER.indexOf(a.rar) || a.name.localeCompare(b.name));
     const max = {}; for (const g of offers) max[g.id] = M.quantity(g, cid, r, (s && s.day) || 0);
     return { offers: offers.map(g => g.id), max, hits };
