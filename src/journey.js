@@ -926,6 +926,7 @@
 
   // ---------------- your own caravan (followers) ----------------
   const trail = []; let followers = [], mountView = null;
+  H.caravanFeet = () => { const o = []; for (const f of followers) if (f.obj.visible && f.obj.parent) o.push([f.obj.position.x, f.obj.position.y, f.obj.position.z, f.kind === 'animal' || (f.obj.userData && f.obj.userData.kind === 'animal') ? 1 : 0.6]); return o; }; // gfx-light: footfall dust
   function rebuildCaravan() {
     if (MODE !== 'journey') return;
     for (const f of followers) H.scene.remove(f.obj); followers = [];

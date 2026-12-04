@@ -182,6 +182,13 @@
         h += `<div class="row"><span class="note">Send a front from upwind (about 7 km away; watch it come):</span>${['storm', 'rain', 'monsoon', 'sand', 'snow', 'blizzard', 'overcast'].map(k => `<button class="b" data-a="wx" data-k="${k}" data-m="front">${esc(T[k].label)}</button>`).join('')}<button class="b" data-a="wxbolt">Lightning strike</button></div>`;
         h += `<div class="row"><span class="note">Time of day:</span>${[['Dawn', 0.01, 1], ['Morning', 0.1, 15], ['Noon', 0.25, 45], ['Golden hour', 0.45, 80], ['Dusk', 0.5, 89], ['Night', 0.72, 112]].map(([n, t, sec]) => `<button class="b" data-a="wxtime" data-n="${t}" data-s="${sec}">${n}</button>`).join('')}</div>`;
       }
+      // gfx-light: switch each part of the Light build on and off, to compare looks and FPS
+      if (window.__gfx && __gfx.atm && __gfx.atm.ao !== undefined) { const A = __gfx.atm, LS = __gfx.light ? __gfx.light.state : null;
+        const parts = [['ao', 'Shading in corners'], ['rays', 'Sun rays'], ['ssr', 'Water reflections'], ['soft', 'Soft shadows'], ['dof', 'Far blur'], ['rim', 'Rim light'], ['grade', 'Colour grade'], ['bloom', 'Glow'], ['fireShadow', 'Fire shadows (High)'], ['valleyFog', 'Valley fog'], ['motes', 'Fireflies and motes'], ['dust', 'Footfall dust']];
+        h += `<h4>Light (gfx-light test)</h4><p class="note">Click a part to switch it off or on.${LS ? ` Now: valley fog ${Math.round(LS.vfog * 100)}% (top ${Math.round(LS.vfogY)} m) · fireflies ${Math.round(LS.fire * 100)}% · motes ${Math.round(LS.mote * 100)}% · dusty ground ${Math.round(LS.dustK * 100)}%` : ''}</p>`;
+        h += `<div class="row">${parts.map(([k, n]) => `<button class="b ${A[k] ? 'on' : ''}" data-a="ltpart" data-k="${k}">${n}</button>`).join('')}<button class="b" data-a="ltall" data-n="0">All off</button><button class="b" data-a="ltall" data-n="1">All on</button></div>`;
+        h += `<div class="row"><span class="note">Force (for testing):</span><button class="b" data-a="ltforce" data-k="vfog">Valley fog now</button><button class="b" data-a="ltforce" data-k="fire">Fireflies now</button><button class="b" data-a="ltforce" data-k="off">Back to natural</button></div>`;
+      }
       if (jr) {
         h += `<h4>Save</h4><div class="row"><button class="b" data-a="copysave">Copy this save</button><button class="b" data-a="savenow">Save now</button><span class="note">Paste a copied save into a GitHub issue so a bug can be repeated exactly.</span></div>`;
         h += `<div class="row"><textarea id="adm-load" rows="3" style="width:100%" placeholder="Paste a save here…"></textarea></div><div class="row"><button class="b red" data-a="loadsave">Load the pasted save</button><span class="note">Replaces the current journey and reloads the page.</span></div>`;
@@ -288,6 +295,9 @@
       case 'encnext': if (window.__enc) { window.__enc.despawn(); window.__enc.setNext(3); } break;
       case 'encclear': if (window.__enc) window.__enc.despawn(); break;
       case 'wx': if (window.__gfx) __gfx.setWeather(d.k || null, d.m); break;
+      case 'ltpart': if (window.__gfx && __gfx.atm) __gfx.atm[d.k] = __gfx.atm[d.k] ? 0 : 1; break;
+      case 'ltall': if (window.__gfx && __gfx.atm) for (const k in __gfx.atm) __gfx.atm[k] = +d.n; break;
+      case 'ltforce': if (window.__gfx && __gfx.light) __gfx.light.force = d.k === 'off' ? null : d.k; break;
       case 'wxbolt': if (window.__gfx && __gfx.sky) { const g = window.__game.player; __gfx.sky.strikeNow(g.x, g.z); } break;
       case 'wxtime': { const t = +d.n; if (S() && window.__cv && window.__cv.setT) window.__cv.setT(+d.s); else if (window.__gfx) __gfx.setTime(t); break; }
       case 'encheal': if (window.__enc) window.__enc.healAll(); break;

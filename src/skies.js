@@ -255,7 +255,7 @@ float skCloudShadow( vec3 viewPos ) {
   const POST_DECL = `
     uniform sampler2D tSkCloud; uniform vec2 uSkCPx; uniform sampler2D tSkDepth; uniform sampler2D tSkPart; uniform sampler2D tSkWx2; uniform sampler2D tSkN22;
     uniform mat4 uSkInvProj; uniform mat4 uSkCam; uniform vec3 uSkPos; uniform vec2 uSkNF; uniform vec4 uSkWxO2; uniform vec2 uSkDrift;
-    uniform vec4 uSkL; uniform vec3 uSkDustC; uniform vec3 uSkRainC; uniform vec4 uSkBow; uniform float uSkShim; uniform float uSkTime;
+    uniform vec4 uSkL; uniform vec3 uSkDustC; uniform vec3 uSkRainC; uniform vec4 uSkBow; uniform float uSkShim; uniform float uSkTime; uniform float uSkFogFar;
     ${COMMON}
     vec3 skRay(vec2 uv, out vec3 vd){ vec4 vp = uSkInvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vd = normalize(vp.xyz / vp.w); return normalize((uSkCam * vec4(vd, 0.0)).xyz); }
     vec2 skShimmer(vec2 uv){
@@ -275,7 +275,7 @@ float skCloudShadow( vec3 viewPos ) {
         col = col * (1.0 - c.a * m) + c.rgb * m;
       }
       if (uSkL.w > 0.0) {
-        float tMax = min(D, 9000.0); vec3 Ll = vec3(0.0); float Tl = 1.0; float j = 0.5; // midpoints: the curtains are smooth, so no jitter (no grain)
+        float tMax = mix(min(D, 9000.0), 9000.0, smoothstep(uSkFogFar * 0.75, uSkFogFar, D)); /* gfx-light fix: ground faded into the fog takes the same dust as the sky behind it (no hard band seen from high ground) */ vec3 Ll = vec3(0.0); float Tl = 1.0; float j = 0.5; // midpoints: the curtains are smooth, so no jitter (no grain)
         for (int i = 0; i < 14; i++) {
           float a0 = pow(float(i) / 14.0, 1.6), a1 = pow((float(i) + 1.0) / 14.0, 1.6), f = pow((float(i) + j) / 14.0, 1.6);
           float t = tMax * f, dtv = tMax * (a1 - a0);
@@ -528,7 +528,7 @@ float skCloudShadow( vec3 viewPos ) {
       uSkInvProj: { value: u2m(cloudMat.uniforms.uInvProj) }, uSkCam: { value: u2m(cloudMat.uniforms.uCamMat) }, uSkPos: { value: cloudMat.uniforms.uCamPos.value }, uSkNF: { value: cloudMat.uniforms.uNF.value },
       uSkWxO2: { value: SH_U.uSkWxO.value }, uSkDrift: { value: cloudMat.uniforms.uDrift.value },
       uSkL: { value: new THREE.Vector4(500, 0, 1, 1) }, uSkDustC: { value: new THREE.Color(0.8, 0.6, 0.4) }, uSkRainC: { value: new THREE.Color(0.5, 0.55, 0.6) },
-      uSkBow: { value: new THREE.Vector4(0, 0, 0, 0) }, uSkShim: { value: 0 }, uSkTime: { value: 0 },
+      uSkBow: { value: new THREE.Vector4(0, 0, 0, 0) }, uSkShim: { value: 0 }, uSkTime: { value: 0 }, uSkFogFar: { value: 1e7 },
     };
     function u2m(un) { return un.value; }
     return { S, TYPES, ORDER, cloudMat, SH_U, POST_U, POST_DECL, partScene, update, resize, renderClouds, renderParticles, regionOdds, fieldAt, localType: () => S.local,
