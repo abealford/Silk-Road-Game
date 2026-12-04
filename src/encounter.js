@@ -30,6 +30,11 @@
   put('authority', 'pervane derbent mamluk_patrol yam chagatai_war song_patrol xiangyang_siege aden_customs ilkhan_search kd_caught khans_hunt kublai_envoys khmer_procession kd_token truce_post');
   put('trader', 'rival rumour genoese barid turkomans kipchak bucephalus ruby_smuggler jade_river tea_horse mastiffs frankincense karimi hajj elephant_market pearl_divers cowrie_money paper_money venetian_factor');
   put('need', 'stuck_caravan veteran old_man nestorians dervish ararat monastery nat_shrine temple_festival treasure_hunters maragheh astro_gift astro_khan astro_angry om_fugitive om_debt cache guards_wages lost_pilgrims');
+  const FATE = {}; // the cards that are not met in the world yet, and when they come back
+  'wolves tiger wild_elephants bamboo'.split(' ').forEach(id => { FATE[id] = 'Caravan 0.5 (animal foes)'; });
+  'simoom kara_buran snow_pass sayl monsoon steppe_fire nile_flood sheepskin_raft grand_canal dry_well qanat pamir_fire badakhshan_fever jungle_fever lop_voices'.split(' ').forEach(id => { FATE[id] = 'Phase 4 (hazards)'; });
+  'buried_city hegra prayer_flags argali'.split(' ').forEach(id => { FATE[id] = 'Phase 5 (points of interest)'; });
+  'lame_animal seljuk_han dice'.split(' ').forEach(id => { FATE[id] = 'Retired'; });
   // how many men a hostile card brings (before cargo and guards)
   const FOES = { brigands: 3, kurds: 4, qaraunas: 5, mewati: 4, kaidu: 5, khafara: 4, mongol_raid: 6, om_revenge: 3, kd_revenge: 6 };
   const RIDERS = { kaidu: 1, khafara: 1, mongol_raid: 1, kd_revenge: 1 };          // come down the road at you (on foot until 0.5 brings horses into fights)
@@ -151,8 +156,8 @@
   function cultureAt(x, z) { const c = W.nearestCity(x, z).c; return c.culture || 'arab'; }
 
   let enc = null; // the one encounter on the road at a time
-  function spawn(force, forceId) {
-    const ahead = roadAhead(rr(165, 200)) || roadAhead(130) || roadAhead(105); if (!ahead) return false;
+  function spawn(force, forceId, dist) {
+    const ahead = dist ? (roadAhead(dist) || roadAhead(dist * 2)) : (roadAhead(rr(165, 200)) || roadAhead(130) || roadAhead(105)); if (!ahead) return false;
     let ch;
     if (forceId) { const ev = J().EVENTS.find(e => e.id === forceId); if (!ev) return false; ch = { ev, kind: KIND[ev.id] || 'need', X: J().eventContext() }; }
     else ch = chooseCard(ahead, force); if (!ch) return false;
@@ -217,6 +222,7 @@
   let promptEl = null, tickT = 0;
   function showPrompt(html) { if (!promptEl) return; if (!html) { promptEl.classList.remove('show'); return; } promptEl.innerHTML = html; promptEl.classList.add('show'); }
   function canSpawnNow() {
+    if (H.adm && H.adm.noEvents) return false;
     if (H.getCity() || (H.inCamp && H.inCamp()) || J().ui || J().voy || ui || F.on) return false;
     if (document.getElementById('pause') && document.getElementById('pause').classList.contains('show')) return false;
     return true;
@@ -672,7 +678,12 @@
   // ---------------------------------------------------------------- test hooks
   window.__enc = {
     roadAhead: d => roadAhead(d || 180), get enc() { return enc; }, get F() { return F; }, get ui() { return ui; }, KIND,
-    spawn: (kind, id) => { if (enc) despawn(); return spawn(kind, id); }, despawn: () => despawn(),
+    spawn: (kind, id) => { if (enc) despawn(); return spawn(kind, id); }, despawn: () => despawn(), FATE,
+    // admin: an encounter close by, met at once (hostile ones as an ambush)
+    meetNow: id => { if (F.on || ui) return false; if (enc) despawn(); const okS = KIND[id] ? spawn(null, id, 16) : spawn(id, null, 16); if (!okS) return false; if (enc && !enc.noSpawn) { if (enc.kind === 'hostile') { enc.ambushed = true; enc.spotted = true; surround(); } openParley(enc); } return true; },
+    ahead: id => { if (F.on || ui) return false; if (enc) despawn(); return KIND[id] ? spawn(null, id) : spawn(id || null); },
+    healAll: () => { const s = S(); if (s) { s.wounds = 0; J().hud(); } }, addArrows: n => { const s = S(); if (s) s.arrows = (s.arrows || 0) + (n || 24); },
+    resetSeq: () => { E().seq = 0; },
     meet: () => { if (enc) { if (enc.kind === 'hostile' && !enc.spotted) { enc.ambushed = true; enc.spotted = true; surround(); } openParley(enc); } },
     choose: i => choose(i), after: () => after(), choices: () => cur_ && cur_.choices && cur_.choices.map(c => c.t),
     fight: () => { if (!enc) return; if (ui) closePanel(); startFight(enc); }, attack: () => attack(), killAll: () => { for (const f of F.foes) if (!f.down) hitFoe(f, 9, 1, 0, false); },

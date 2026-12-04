@@ -33,7 +33,7 @@
     return c;
   }
   const CV = () => ensureCv(S());
-  function hint(id, title, text) { const c = CV(); if (c.hints[id]) return; c.hints[id] = 1; H.showToast(title, text, 'Caravan 0.3'); }
+  function hint(id, title, text) { const c = CV(); if (c.hints[id]) return; c.hints[id] = 1; H.showToast(title, text, 'Caravan'); }
 
   // ---------------------------------------------------------------- pace, grade and fatigue
   // Caravan 0.3b: the pace is constant; climbing (and walking at night) costs strength instead of speed
