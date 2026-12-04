@@ -586,3 +586,32 @@ EVENTS.push(
     ] },
 );
 
+
+// ============================================================
+//  Caravan 0.4: encounters on Chapter 1 ground (Acre, Galilee, Damascus, Homs, Hama, Aleppo)
+//  These are met in the world like every other encounter (src/encounter.js).
+// ============================================================
+const LEVANT = X => inBox(X, 34.6, 31.4, 38.2, 36.6);
+EVENTS.push(
+  { id:'truce_post', title:'A Mamluk Post on the Truce Road', npc:'soldiers', w:(X, S) => LEVANT(X) && !(S.flags.truceChit !== undefined && S.day - S.flags.truceChit < 4) ? 2.2 : 0, where:LEVANT,
+    text:'A post of the Sultan\'s horsemen sits across the road under a striped awning. This spring Baybars swore a ten-year truce with Acre at Caesarea, and merchants may come and go, but every load is counted and every stranger asked his business. An emir\'s secretary dips his pen. "Name, goods, and where you are bound."',
+    choices: [
+      { t:'Declare everything and pay the duty', ok:(S, X, M) => { const d = Math.max(4, Math.round(X.cargo * .04)); M.coins(-d); M.rep(1); S.flags.truceChit = S.day; return `The secretary counts your loads twice, writes for a long time and takes ${d} ${CURRENCY}. He hands you a chit with the emir's seal: no post on this road will stop you again for a few days.`; } },
+      { t:'Declare half and hope', p:() => .55, ok:(S, X, M) => { const d = Math.max(2, Math.round(X.cargo * .02)); M.coins(-d); return `He does not look under the second bale. You pay ${d} ${CURRENCY} and go on.`; }, bad:(S, X, M) => { const d = Math.max(10, Math.round(X.cargo * .1)); M.coins(-d); M.rep(-3); return `A soldier slits a bale and finds what you left off the list. The fine is ${d} ${CURRENCY}, and they write your name in a book.`; } },
+      { t:'Name a Damascus merchant who will vouch for you', p:(S) => .25 + S.rep / 120, why:S => `Depends on your reputation (${Math.round(S.rep)})`, ok:(S, X, M) => { M.rep(1); return 'The secretary knows the name. He waves you through with a nod and no fee.'; }, bad:(S, X, M) => { const d = Math.max(6, Math.round(X.cargo * .06)); M.coins(-d); return `"Never heard of him." You pay ${d} ${CURRENCY}, and a little more for wasting his time.`; } },
+    ] },
+  { id:'venetian_factor', title:'A Venetian Going Down to Acre', npc:'caravan', w:X => LEVANT(X) ? 1.6 : 0, where:LEVANT,
+    text:'A Venetian factor and two Syrian muleteers are walking down to the coast with bales of cotton and alum for the galleys at Acre. He hears your accent and stops at once. "A countryman! What are they paying in Damascus? I have been on this road a week and heard nothing true."',
+    choices: [
+      { t:'Trade news for news', ok:(S, X, M) => { M.rep(1); return M.rumour(); } },
+      { t:'Sell him part of your load at a coastal price', ok:(S, X, M) => M.sellFrac(0.2, 1.12) },
+      { t:'Wish him a fair wind', ok:() => '"And you a cool road." He goes on towards the sea.' },
+    ] },
+  { id:'lost_pilgrims', title:'Pilgrims Off the Road', npc:'traveller', w:X => LEVANT(X) ? 1.3 : 0, where:LEVANT,
+    text:'Three Frankish pilgrims sit by the road with blistered feet. They left Acre for the shrines of Galilee, took a wrong turn and have no Arabic. Their water is gone, and one of them is feverish.',
+    choices: [
+      { t:'Give them water and walk them to the next village', ok:(S, X, M) => { M.supply('water', -1); M.rep(5); return 'At the village the headman takes them in, and the pilgrims swear they will light candles for you in Nazareth. Word of a kind merchant travels along this road.'; } },
+      { t:'Point the way and give them a ration', ok:(S, X, M) => { M.supply('food', -1); M.rep(2); return 'They thank you in three languages, none of which help.'; } },
+      { t:'Walk on', ok:(S, X, M) => { M.rep(-1); return 'Their voices follow you down the road for a while.'; } },
+    ] },
+);

@@ -28,6 +28,7 @@
   // third person is allowed on the road only
   function allowed3p() {
     if (window.__combatOn) return false;
+    if (H.viewAllowed && !H.viewAllowed()) return false; // Caravan 0.4: first person in a fight
     if (H.getCity && H.getCity()) return false;
     if (H.J && H.J.voy) return false;
     if (H.isMapOpen && H.isMapOpen()) return false;

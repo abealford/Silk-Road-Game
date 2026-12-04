@@ -41,7 +41,7 @@
   let gradeS = 0, paceF = 1, paceFT = 0, paceNow = 1;
   const isNight = () => CV().t > DAY;
   function fatMul() { const f = CV().fat; return f < 0.08 ? 0.65 : f < 0.25 ? 0.85 : 1; }
-  function statusMul() { const c = CV(); return (c.lame ? 0.85 : 1) * (c.chill >= 2 ? 0.7 : c.chill ? 0.85 : 1); }
+  function statusMul() { const c = CV(); return (c.lame ? 0.85 : 1) * (c.chill >= 2 ? 0.7 : c.chill ? 0.85 : 1) * (H.woundMul ? H.woundMul() : 1); }
   function updatePace(dt) {
     paceFT -= dt; if (paceFT < 0) { paceFT = 1; try { paceF = clamp(J().paceFactor(), 0.3, 1.6); } catch (e) { paceF = 1; } }
     const p = H.player; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
@@ -63,7 +63,7 @@
   };
   H.paceText = () => {
     const c = CV(); const pct = Math.round(paceNow * 100);
-    const why = []; if (isNight()) why.push('in the dark'); if (c.fat < 0.08) why.push('exhausted'); else if (c.fat < 0.25) why.push('tired'); if (c.lame) why.push('lame animal'); if (c.chill) why.push(c.chill >= 2 ? 'badly chilled' : 'chilled');
+    const why = []; if (isNight()) why.push('in the dark'); if (c.fat < 0.08) why.push('exhausted'); else if (c.fat < 0.25) why.push('tired'); if (c.lame) why.push('lame animal'); if (c.chill) why.push(c.chill >= 2 ? 'badly chilled' : 'chilled'); if (S().wounds) why.push(S().wounds > 1 ? S().wounds + ' wounds' : 'wounded');
     return `Pace <b>${pct}%</b>${why.length ? ' <i>(' + why.join(', ') + ')</i>' : ''}`;
   };
   // seconds of travel along an edge (outside the two cities), both ways, at the base pace with grades
@@ -566,6 +566,7 @@
     else if (ev === 'dogs') lines.push('In the small hours the dogs drive off someone prowling round your packs.');
     else { lines.push(nomad ? 'A rider in from the steppe talks late by the stove.' : 'A pedlar staying with the headman talks of the road.'); lines.push(hearNewsAt(v.x, v.z, 1).replace(/<p class="cv-dim">.*<\/p>/, '')); }
     if (was.lame) { if (rnd() < 0.6) { c.lame = 0; lines.push('The lame animal is sound again.'); } else lines.push('The animal is still lame.'); }
+    if (H.onRest) { const l = H.onRest(v.type); if (l) lines.push(l); }
     const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = c.chill >= 2 ? 0.85 : 1; c.nights++;
     const p = H.player; p.x = v.mouthX + v.tx * 3; p.z = v.mouthZ + v.tz * 3; p.yaw = Math.atan2(v.tx, v.tz); c.pos = { x: p.x, z: p.z, yaw: p.yaw }; J().save();
     innNightHtml = `<h3>A night in ${v.name}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. ${c.chill ? 'Chilled: −15% pace.' : 'You wake rested.'} <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Take the road')}</div>`;
@@ -829,6 +830,7 @@
     if (st.tended) late += TEND_LATE;
     if (st.watch === 'self') { late += WATCH_LATE; }
     c.chill = chill; if (!chill && was.chill) lines.push('A warm night: the chill has gone.');
+    if (H.onRest) { const l = H.onRest(camp.type); if (l) lines.push(l); } // Caravan 0.4: wounds heal with rest
     // the day turns
     const before = s.day; const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true });
     c.t = late; c.dayStart = Math.floor(s.day); c.nights++; c.campPos = null; c.fat = chill >= 2 ? 0.8 : chill ? 0.9 : 1; // Caravan 0.3b: a night's rest restores strength
@@ -867,7 +869,7 @@
     const s = S(), c = CV(); emit('inn.sleep', { city: H.getCity() && H.getCity().id }); await fade(true, 700);
     c.ate = { food: true, fodder: true }; const was = c.chill; c.chill = 0; if (c.lame && rnd() < 0.8) c.lame = 0;
     J().passDaysOpt(Math.max(0.001, Math.floor(s.day) + 1 - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = 1; c.pos = null; J().save();
-    innNightHtml = `<h3>A night at the inn</h3><ul><li>A hot supper, a straw mattress and a door that locks.</li>${was ? '<li>The chill has gone.</li>' : ''}<li>Your animals are fed in the stable yard.</li></ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. You have a full day of light ahead. <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Go out into the morning')}</div>`;
+    const healed = H.onRest ? H.onRest('inn') : ''; innNightHtml = `<h3>A night at the inn</h3><ul><li>A hot supper, a straw mattress and a door that locks.</li>${was ? '<li>The chill has gone.</li>' : ''}${healed ? `<li>${healed}</li>` : ''}<li>Your animals are fed in the stable yard.</li></ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. You have a full day of light ahead. <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Go out into the morning')}</div>`;
     sleepT = 0.75; openPanel('inn');
   }
   async function innDawn() { closePanel(); sleepT = null; if (!H.getCity()) J().resetTrailBehind(); await fade(false, 900); J().hud(); }
@@ -877,7 +879,7 @@
     if (o) o(s, loaded); W = H.W; buildDom(); const c = ensureCv(s); camp = null;
     if (loaded && c.pos && !H.getCity()) { const p = H.player; p.x = c.pos.x; p.z = c.pos.z; p.yaw = c.pos.yaw || 0; if (H.buildNear) H.buildNear(600); if (H.updateChunks) H.updateChunks(); p.y = W.walkHeight(p.x, p.z) + 1.7; }
     if (!loaded) c.t = 4;
-    setTimeout(() => { if (isJ() && !loaded) hint('start', 'Caravan 0.3: the day and the camp', 'You set out from Acre on foot with one pack mule. The sun is your clock: about 90 seconds of walking from dawn to dusk, and you must camp every night. Damascus is about a day east; Aleppo two more days north. Caravanserais stand along the road.'); }, 9000);
+    setTimeout(() => { if (isJ() && !loaded) hint('start', 'Caravan 0.4: trouble on the road', 'You set out from Acre on foot with a pack mule, a dagger and a sling. The sun is your clock: about 90 seconds of walking from dawn to dusk. Caravanserais and villages stand along the road. Watch the road ahead: you will meet traders, toll posts, people in need, and men who want what you carry. Damascus is about a day east; Aleppo two more days north.'); }, 9000);
   }; }
   { const o = H.onCity; H.onCity = (c) => { if (isJ()) { CV().pos = null; } if (o) o(c); }; }
   { const o = H.frame; H.frame = (dt, now) => {
@@ -892,6 +894,17 @@
   // a save made on the road remembers where you stood (cities use the last city, as before)
   { const wrapSave = () => { const o = H.save; if (!o || o.cvWrapped) return; const f = () => { if (isJ() && !H.getCity()) { const c = CV(); c.pos = { x: camp ? camp.x : H.player.x, z: camp ? camp.z : H.player.z, yaw: H.player.yaw }; } o(); }; f.cvWrapped = true; H.save = f; };
     const o = H.onJourneyStart; H.onJourneyStart = (s, l) => { o(s, l); wrapSave(); }; }
+
+  // Caravan 0.4: knocked down on the road, you come to at the next dawn (no supper, half your strength)
+  H.wakeAtDawn = () => {
+    const s = S(), c = CV(); syncDay(); const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true });
+    c.t = 0; c.dayStart = Math.floor(s.day); c.fat = 0.5; c.ate = { food: false, fodder: false }; c.pos = { x: H.player.x, z: H.player.z, yaw: H.player.yaw };
+    emit('day.dawn:robbed', { day: Math.floor(s.day) }); J().hud();
+  };
+  H.inCamp = () => !!camp;
+  H.safePlaces = () => [...serais, ...roadVillages];
+  H.cvNight = () => isJ() && isNight();
+  H.cvGolden = () => isJ() && CV().t > DAY - GOLD && CV().t <= DAY;
 
   // ---------------------------------------------------------------- test hooks
   window.__cv = {

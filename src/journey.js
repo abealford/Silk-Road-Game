@@ -62,7 +62,7 @@
   function waterUse(s = S) { let a = 0; if (s.mount !== 'foot') a += MOUNTS[s.mount].water; for (const k in s.pack) a += PACK[k].water * s.pack[k]; for (const k in s.veh) a += VEHICLES[k].water * s.veh[k]; return s.people() + a * 2; } // Caravan 0.3b: waterskins a day in dry country
   function wages(s = S) { let w = 0; for (const k in s.hires) w += HIRES[k].wage * s.hires[k]; if (s.speed && s.speed.master) w += SPEED_UPS.master.wage; return w; }
   function strength(s = S) {
-    let st = 2 + (s.arms.weapon ? ARMS[s.arms.weapon].str : 0) + (s.arms.armour ? ARMS[s.arms.armour].str : 0);
+    let st = 2 + (s.arms.weapon ? ARMS[s.arms.weapon].str : 0) + (s.arms.ranged ? ARMS[s.arms.ranged].str : 0) + (s.arms.armour ? ARMS[s.arms.armour].str : 0);
     st += (s.hires.guard || 0) * (3 + (s.up.guardArms ? 2 : 0)) + (s.hires.archer || 0) * 6 + (s.up.dog || 0) * 2;
     st += 0.5 * ((s.hires.guide || 0) + (s.hires.interpreter || 0) + (s.hires.handler || 0));
     if (s.char === 'engineer') st += 3;
@@ -537,7 +537,9 @@
       for (const k of Object.keys(HIRES)) { const hh = HIRES[k]; if (hh.special && !S.hires[k]) continue; if (k === 'archer' && !REALMS[ECON.realmOf(c.id)].mongol) continue;
         h += row(`${hh.name} <span class="mx-dim">× ${S.hires[k] || 0}</span>`, `${hh.blurb}${hh.str ? ` (+${hh.str} strength)` : ''} · wage ${hh.wage}/day`, fmt(hh.cost), `<button data-act="hire" data-k="${k}" ${S.coins < hh.cost ? 'disabled' : ''}>Hire</button> <button data-act="fire" data-k="${k}" ${!S.hires[k] ? 'disabled' : ''}>Dismiss</button>`); }
     } else if (tab === 'arms') {
-      for (const k of Object.keys(ARMS)) { const a = ARMS[k]; const have = S.arms[a.slot] === k; h += row(a.name, `+${a.str} strength (${a.slot})`, fmt(a.cost), have ? '<i>owned</i>' : `<button data-act="arms" data-k="${k}" ${S.coins < a.cost ? 'disabled' : ''}>Buy</button>`); }
+      const SL = { weapon: 'hand weapon, key 1', ranged: 'ranged, key 2', armour: 'armour' };
+      for (const k of Object.keys(ARMS)) { const a = ARMS[k]; const have = S.arms[a.slot] === k; const cur = S.arms[a.slot] && S.arms[a.slot] !== k ? ` Replaces your ${lcName(ARMS[S.arms[a.slot]].name)}.` : ''; h += row(a.name, `${a.blurb || ''} <span class="mx-dim">(${SL[a.slot]})${cur}</span>`, fmt(a.cost), have ? '<i>carried</i>' : `<button data-act="arms" data-k="${k}" ${S.coins < a.cost ? 'disabled' : ''}>Buy</button>`); }
+      h += row(`${ARROWS.name} <span class="mx-dim">× ${S.arrows || 0}</span>`, `${ARROWS.n} arrows for the bow.`, fmt(ARROWS.cost), `<button data-act="arrows" ${S.coins < ARROWS.cost || S.arms.ranged !== 'bow' ? 'disabled' : ''}>Buy ${ARROWS.n}</button>`);
       const u = UPGRADES.guardArms; const gc = (S.hires.guard || 0); h += row(u.name, u.blurb, `${u.cost} per guard`, S.up.guardArms ? '<i>done</i>' : `<button data-act="guardArms" ${!gc || S.coins < u.cost * gc ? 'disabled' : ''}>Arm ${gc} guards</button>`);
     } else if (tab === 'special') {
       const u = UPGRADES.bags; h += row(u.name, `+${u.cap} loads · ${u.blurb}`, fmt(u.cost), S.up.bags ? '<i>owned</i>' : `<button data-act="bags" ${S.coins < u.cost ? 'disabled' : ''}>Buy</button>`);
@@ -550,7 +552,7 @@
   function renderCaravanPanel() {
     let h = head('Your Caravan', `${dateOf(S.day)} · ${fmt(mi(S.kmTotal))} mi travelled · ${S.events} adventures on the road`);
     h += '<div class="mx-cols"><div><div class="mx-ct">People & animals</div><table class="mx-tb">';
-    h += `<tr><td>You</td><td>${S.arms.weapon ? '' : 'Unarmed'}${S.arms.weapon ? ', ' + ARMS[S.arms.weapon].name : ''}${S.arms.armour ? ', ' + ARMS[S.arms.armour].name : ''}</td></tr>`;
+    h += `<tr><td>You</td><td>${[S.arms.weapon, S.arms.ranged, S.arms.armour].filter(Boolean).map(k => ARMS[k].name).join(', ') || 'Unarmed'}${S.arms.ranged === 'bow' ? ` (${S.arrows || 0} arrows)` : ''}${S.wounds ? `<br><span class="mx-warn">${S.wounds} light wound${S.wounds > 1 ? 's' : ''}</span>` : ''}</td></tr>`;
     for (const k in S.hires) h += `<tr><td>${HIRES[k].name}</td><td>× ${S.hires[k]}</td></tr>`;
     for (const k in S.pack) if (S.pack[k]) h += `<tr><td>${PACK[k].name}</td><td>× ${S.pack[k]}</td></tr>`;
     for (const k in S.veh) if (S.veh[k]) h += `<tr><td>${VEHICLES[k].name}</td><td>× ${S.veh[k]}</td></tr>`;
@@ -677,7 +679,8 @@
       case 'sellveh': if (S.veh[d.k]) { S.veh[d.k]--; S.coins += VEHICLES[d.k].cost * .5; if (!S.veh[d.k]) delete S.veh[d.k]; dropOverflow(); rebuildCaravan(); } break;
       case 'hire': { const hh = HIRES[d.k]; if (S.coins < hh.cost) break; spend(hh.cost); S.hires[d.k] = (S.hires[d.k] || 0) + 1; rebuildCaravan(); break; }
       case 'fire': if (S.hires[d.k]) { S.hires[d.k]--; if (!S.hires[d.k]) delete S.hires[d.k]; rebuildCaravan(); } break;
-      case 'arms': { const ar = ARMS[d.k]; if (S.coins < ar.cost) break; spend(ar.cost); S.arms[ar.slot] = d.k; break; }
+      case 'arms': { const ar = ARMS[d.k]; if (S.coins < ar.cost) break; spend(ar.cost); S.arms[ar.slot] = d.k; if (d.k === 'bow') S.arrows = (S.arrows || 0) + ARROWS.n; if (window.SOUND) SOUND.emit('shop.arms:' + d.k); break; }
+      case 'arrows': { if (S.coins < ARROWS.cost) break; spend(ARROWS.cost); S.arrows = (S.arrows || 0) + ARROWS.n; break; }
       case 'guardArms': { const n = S.hires.guard || 0; if (!n || S.coins < UPGRADES.guardArms.cost * n) break; spend(UPGRADES.guardArms.cost * n); S.up.guardArms = 1; break; }
       case 'bags': if (S.coins >= UPGRADES.bags.cost) { spend(UPGRADES.bags.cost); S.up.bags = 1; } break;
       case 'dog': if (S.coins >= UPGRADES.dog.cost) { spend(UPGRADES.dog.cost); S.up.dog = (S.up.dog || 0) + 1; } break;
@@ -710,6 +713,7 @@
   }
   function maybeEvent() {
     if (H.adm && H.adm.noEvents) return; // v20 admin
+    if (H.encountersOn) return; // Caravan 0.4: the cards are met in the world now (src/encounter.js)
     if (ui || S.cool > 0) return; if (H.getCity()) return;
     if (rnd() > 0.22) return;
     const X = eventContext();
@@ -2126,7 +2130,7 @@
   Object.assign(H.lifeKit, { textSprite: t => textSprite(t), makePerson: (...a) => { W = W || H.W; B = B || H.B; return makePerson(...a); }, makeAnimal: (...a) => { W = W || H.W; B = B || H.B; return makeAnimal(...a); }, animate });
   H.canJump = () => !voy && !ui;
   // what the admin tools reach inside the journey
-  H.J = { get S() { return S; }, get MODE() { return MODE; }, get ui() { return ui; }, get voy() { return voy; }, M, EVENTS,
+  H.J = { get S() { return S; }, get MODE() { return MODE; }, get ui() { return ui; }, get voy() { return voy; }, M, EVENTS, dropOverflow: () => dropOverflow(), strength: () => strength(), goodsValue: id => goodsValue(id),
     act: (a, d) => act(a, d), passDays: n => passDays(n, terrainAt(H.player.x, H.player.z)), triggerEvent: id => { const ev = EVENTS.find(e => e.id === id); if (ev) triggerEvent(ev, eventContext()); }, eventContext: () => eventContext(),
     rebuildCaravan: () => rebuildCaravan(), applyMount: () => applyMount(), hud: () => updateHud(true), save: () => save(), saveChapter: () => saveChapter(), refreshVendors: () => refreshVendors(),
     ACTS, ACT_NAMES, stepsOf: n => stepsOf(n), stepDone: st => stepDone(st), campCheck: () => campCheck(), advance: () => advance(), showStory: (n, p, a) => showStory(n, p, a), updateTracker: () => updateTracker(true), goalChecks: () => goalChecks(),

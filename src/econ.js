@@ -126,12 +126,14 @@ const HIRES = {
   interpreter: { name:'Interpreter',      cost:70,  wage:.5, blurb:'Speaks Persian, Turkic and Mongol. Better prices in every market.' },
   handler:     { name:'Camel driver',     cost:25,  wage:.5, blurb:'Each driver can handle six more animals.' },
 };
-const ARMS = {
-  dagger: { name:'Dagger',              cost:12,  str:1, slot:'weapon' },
-  sword:  { name:'Sword',               cost:70,  str:3, slot:'weapon' },
-  bow:    { name:'Composite bow',       cost:110, str:4, slot:'weapon' },
-  mail:   { name:'Lamellar armour',     cost:160, str:3, slot:'armour' },
+const ARMS = { // Caravan 0.4: a hand weapon (1) and a ranged weapon (2), used in fights on the road
+  dagger: { name:'Dagger',              cost:12,  str:1, slot:'weapon', blurb:'Short and quick. Every traveller carries one.' },
+  sword:  { name:'Arming sword',        cost:70,  str:3, slot:'weapon', blurb:'A longer reach and one clean cut fells most men. Knocks arrows aside if you swing in time.' },
+  sling:  { name:'Sling',               cost:4,   str:1, slot:'ranged', blurb:'Stones are free everywhere. Hard to aim; the stone drops with distance.' },
+  bow:    { name:'Simple bow',          cost:45,  str:3, slot:'ranged', blurb:'Flat, fast and far. Comes with 12 arrows; walk over spent ones to pick them up.' },
+  mail:   { name:'Lamellar armour',     cost:160, str:3, slot:'armour', blurb:'Takes one more blow before you go down.' },
 };
+const ARROWS = { name:'Arrows', n:12, cost:6 };
 const UPGRADES = {
   bags:   { name:'Saddlebags',          cost:25,  cap:3, max:1, blurb:'Extra room for a few more goods.' },
   dog:    { name:'Tibetan mastiff',     cost:60,  str:2, max:2, only:['tibet'], blurb:'Polo wrote these dogs were as big as donkeys.' },
