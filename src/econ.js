@@ -532,11 +532,6 @@ const SIZES = { bulky: { w: 1, name: 'Bulky' }, medium: { w: 0.25, name: 'Medium
 })();
 const BASE_CARRY = 8;
 // how many days of supplies the caravan can carry
-function supplyDays(s) {
-  let d = 10; for (const k in s.pack) d += (k === 'camel' || k === 'elephant' ? 8 : k === 'yak' ? 5 : 4) * s.pack[k];
-  for (const k in s.veh) d += 6 * s.veh[k] * (k === 'wagon' ? 2 : 1);
-  return d;
-}
 
 // space taken by one unit of each supply (food was halved in v10)
 const SUPPLY_W = { food: 0.1, water: 0.5, fodder: 0.4 }; // Caravan 0.3b: loads per ration, waterskin and feed

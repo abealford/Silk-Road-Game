@@ -7,7 +7,8 @@ const WORLD = (() => {
   const COS = Math.cos(38 * Math.PI / 180);
   const LON0 = 75, LAT0 = 38;
   W.WALK = 8; W.SPRINT = 16; W.TARGET_SECONDS = 4860; // Caravan 0.2: 2x Classic v22.3 (was 2430 = 40 min; v22.2 1620; v1 9 min)
-  W.HS = 6.0; // vertical scale for mountains/plateaus (Caravan 0.2: was 2.9; the world is 2x wider, so 2.9 -> 5.8 keeps the old slopes)
+  W.HS = 5.2; // vertical scale for mountains/plateaus. Caravan 0.6 Foundations: 5.2, lower relief (Caravan 0.2: 6.0; was 2.9 before the 2x world)
+  W.ENV_SLOPE = 1.0; // Caravan 0.6: steepest average flank of a mountain range's envelope (see bakeTerrainGrids)
   W.VR = W.HS / 2.9; // heights relative to Classic: scale every absolute height threshold (snow cap, altitude tint, scree) by this
   W.VF = 2.9; W.SC = 2; // rough-hill amplitude (was HS / 1.3 = 2.23)
   W.ROAD_F0 = 0.5; W.ROAD_GRADE = 0.14; // Caravan 0.2: mountains keep half their height at the road (was 0.14); max sustained road grade
@@ -67,7 +68,7 @@ const WORLD = (() => {
   const G = { lon0: 23, lat0: -1.0, d: 0.1, NX: 1031, NY: 536 };
   const B = { lon0: 23, lat0: -1.0, d: 0.2, NX: 516, NY: 269 };
   const gsize = G.NX * G.NY, bsize = B.NX * B.NY;
-  const mtnG = new Float32Array(gsize), baseG = new Float32Array(gsize), seaG = new Float32Array(gsize), pdG = new Float32Array(gsize);
+  const mtnG = new Float32Array(gsize), baseG = new Float32Array(gsize), seaG = new Float32Array(gsize), pdG = new Float32Array(gsize), rvG = new Float32Array(gsize); // rvG: Caravan 0.6, distance to a river (deg)
   const lakeG = new Float32Array(gsize), lakeId = new Uint8Array(gsize), lakeIdD = new Uint8Array(gsize);
   W.lakeG = lakeG; W.lakeId = lakeId; W.lakeIdD = lakeIdD;
   const bio = {
@@ -120,7 +121,11 @@ const WORLD = (() => {
     }
     // mountain ranges (distance in deg-space)
     for (const [pts, H0, W0] of RANGES) {
-      const H = H0 * 0.6 * W.HS, Wd = W0 * 1.2;
+      // Caravan 0.6 Foundations: no range flank steeper than ENV_SLOPE on average. Narrow tall ranges (the volcano cones of
+      // Ararat, Damavand, Erciyes, the Kongur/Muztagh pair, Kailash) had flanks of 2-4.5 (65-77 degrees): widen them up to
+      // 1.6x, then lower what is still too steep.
+      let H = H0 * 0.6 * W.HS, Wd = W0 * 1.2;
+      const need = 1.05 * H / (W.ENV_SLOPE * W.K); if (need > Wd) { Wd = Math.min(Wd * 1.6, need); H = Math.min(H, W.ENV_SLOPE * Wd * W.K / 1.05); }
       const P = pts.map(p => [degX(p[0]), degY(p[1])]);
       let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
       for (const p of pts) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
@@ -347,11 +352,18 @@ const WORLD = (() => {
   W.pathQuery = pathQuery;
 
   // coarse path distance grid (deg-space distances), chamfer transform
-  function bakePathDistance() {
+  function bakePathDistance() { bakeDist(pdG, W.edges.map(e => e.deg)); }
+  // Caravan 0.6: the same distance field for rivers (GEO.rivers, lon/lat x100), so mountains open into valleys along them
+  function bakeRiverDistance() {
+    const lines = GEO.rivers.map(r => { const pts = []; for (let i = 0; i < r.pts.length; i += 2) pts.push([degX(r.pts[i] / 100), degY(r.pts[i + 1] / 100)]); return pts; });
+    bakeDist(rvG, lines);
+  }
+  function bakeDist(pdG, lines) {
     const INF = 1e6; pdG.fill(INF);
     const dx = G.d * COS, dy = G.d, dd = Math.hypot(dx, dy);
-    for (const e of W.edges) {
-      const r = resample(e.deg, 0.03);
+    for (const deg of lines) {
+      if (deg.length < 2) continue;
+      const r = resample(deg, 0.03);
       for (const p of r) {
         const lon = p[0] / COS + LON0, lat = p[1] + LAT0;
         const ix = Math.round((lon - G.lon0) / G.d), iy = Math.round((lat - G.lat0) / G.d);
@@ -376,7 +388,7 @@ const WORLD = (() => {
       pdG[i] = v;
     }
   }
-  W.pdG = pdG;
+  W.pdG = pdG; W.rvG = rvG;
 
   // Caravan 0.2: fine road-distance field in world units (10-unit cells, 0..255 units), for the narrow pass corridor.
   // The 0.1-degree pdG is ~50 units a cell at the 2x scale, too coarse for a corridor a few hundred units wide.
@@ -476,11 +488,23 @@ const WORLD = (() => {
     const rd = pd < 260 ? Math.min(roadDist(x, z), Math.max(pd, 0)) : pd;
     const pass = W.ROAD_F0 + (1 - W.ROAD_F0) * smooth(6, 170, rd);
     mtn *= pass; rough *= 0.45 + 0.55 * smooth(0, 90, rd);
-    const r1 = 1 - Math.abs(N1(x * 0.0035, z * 0.0035));
-    const r2 = 1 - Math.abs(N2(x * 0.0115, z * 0.0115));
-    const r3 = 1 - Math.abs(N3(x * 0.04, z * 0.04));
-    let h = base + mtn * (0.42 + 0.58 * r1 * r1) + mtn * 0.17 * (r2 - 0.5) + mtn * 0.035 * (r3 - 0.5); // Caravan 0.2: finer ridges softened (0.2, 0.06) now that peaks are twice as tall
-    h += rough * (N1(x * 0.0048 + 50, z * 0.0048) * 0.6 + N3(x * 0.017, z * 0.017) * 0.27 + N2(x * 0.06, z * 0.06) * 0.08 + N1(x * 0.16, z * 0.16) * 0.025);
+    // Caravan 0.6 Foundations: mountains rebuilt (the user: too steep, spiky, look off). Measured with
+    // tools/terrain/slope_stats.js: before, 38% of mountain ground was steeper than 45 degrees and the Pamirs had 100-unit cliffs.
+    //  * valleys open along rivers (rvG), so rivers run in valleys instead of cutting gorges through peaks
+    //  * a domain warp bends the ridges so they don't run in straight noise lines
+    //  * soft-crested ridges (no |n| crease, which made knife edges and needle peaks)
+    //  * the ridge wavelength grows with the range's height: tall ranges get broad massifs, low ranges keep finer ridges
+    //  * the finer octaves are capped in absolute size, so the Pamirs don't get 100-unit-high ripples 40 units apart
+    const rv = bil(rvG, G, lon, lat) * W.K; mtn *= 0.3 + 0.7 * smooth(30, 340, rv); rough *= 0.55 + 0.45 * smooth(0, 160, rv);
+    const wx = x + 110 * N2(x * 0.0011 + 31, z * 0.0011), wz = z + 110 * N3(x * 0.0011, z * 0.0011 - 17);
+    const rid = n => 1 - Math.sqrt(n * n + 0.03); // soft crest
+    const big = smooth(140, 560, mtn);
+    const ra = rid(N1(wx * 0.0034, wz * 0.0034)), rb = rid(N1(wx * 0.0016 + 70, wz * 0.0016 - 40));
+    const r1 = Math.max(0, (ra + (rb - ra) * big) / 0.83);
+    const fine = Math.min(mtn, 130);
+    const r2 = rid(N2(wx * 0.0095, wz * 0.0095)) / 0.83;
+    const depth = 0.6 - 0.3 * big; rough *= 1 - 0.45 * big; let h = base + mtn * (1 - depth + depth * Math.pow(r1, 1.6)) + fine * 0.11 * (r2 - 0.5) + fine * 0.018 * N3(x * 0.03, z * 0.03);
+    h += rough * (N1(x * 0.0048 + 50, z * 0.0048) * 0.6 + N3(x * 0.017, z * 0.017) * 0.27 + N2(x * 0.06, z * 0.06) * 0.06 + N1(x * 0.16, z * 0.16) * 0.012); // Caravan 0.6: finest two octaves halved
     if (dunes > 0.01) {
       const crest = 1 - Math.abs(N3(x * 0.012 + 9, z * 0.02));
       h += dunes * (8 * crest * crest + 1.4 * N2(x * 0.055, z * 0.055) + 0.35 * Math.sin(x * 0.9 + N1(x * 0.05, z * 0.05) * 6)) * smooth(3, 22, pd);
@@ -797,15 +821,53 @@ const WORLD = (() => {
 
   // ---------- flat building pads (villages, landmarks, caravanserais) ----------
   W.flats = []; const flatHash = new Hash(64); W.villages = []; const vilHash = new Hash(96);
+  // Caravan 0.6 Foundations: a pad's level is the mean of the ground over its footprint (least cut and fill), measured on the
+  // ground without pads, and pads are applied LAST in height() so roads, city blends and river carves can't tilt them.
   W.addFlat = function (x, z, r, fall, ref) {
-    const h = height(x, z); const f = { x, z, r, fall, h, ref };
-    for (let ix = Math.floor((x - r - fall) / 64); ix <= Math.floor((x + r + fall) / 64); ix++) for (let iz = Math.floor((z - r - fall) / 64); iz <= Math.floor((z + r + fall) / 64); iz++) {
+    let s = height(x, z, true), k = 1;
+    for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; s += height(x + Math.cos(an) * r * 0.7, z + Math.sin(an) * r * 0.7, true); k++; }
+    const f = { x, z, r, fall, h: s / k, ref };
+    for (let ix = Math.floor((x - r - fall - 4) / 64); ix <= Math.floor((x + r + fall + 4) / 64); ix++) for (let iz = Math.floor((z - r - fall - 4) / 64); iz <= Math.floor((z + r + fall + 4) / 64); iz++) {
       const k = flatHash.key(ix, iz); let a = flatHash.map.get(k); if (!a) { a = []; flatHash.map.set(k, a); } a.push(f);
     }
     W.flats.push(f); return f;
   };
+  W.removeFlat = function (f) {
+    if (!f) return; const i = W.flats.indexOf(f); if (i >= 0) W.flats.splice(i, 1);
+    for (const [, a] of flatHash.map) { const j = a.indexOf(f); if (j >= 0) a.splice(j, 1); }
+  };
+  // ---------- Caravan 0.6 Foundations: one shared placement map ----------
+  // Every generator reserves its footprint here and asks before placing. Priorities: city 5 > landmark 4 (caravanserais,
+  // gates, monuments) > village 3 > prop 2. Roads and rivers are checked by distance (pathQuery / riverQuery) and always win.
+  W.PRIO = { city: 5, landmark: 4, village: 3, prop: 2 };
+  const occHash = new Hash(64); W.occ = [];
+  W.reserve = function (x, z, r, prio, kind, ref) {
+    const o = { x, z, r, prio, kind, ref };
+    for (let ix = Math.floor((x - r) / 64); ix <= Math.floor((x + r) / 64); ix++) for (let iz = Math.floor((z - r) / 64); iz <= Math.floor((z + r) / 64); iz++) {
+      const k = occHash.key(ix, iz); let a = occHash.map.get(k); if (!a) { a = []; occHash.map.set(k, a); } a.push(o);
+    }
+    W.occ.push(o); return o;
+  };
+  W.unreserve = function (o) { o.dead = true; };
+  // entries overlapping a circle with priority >= minPrio (gap: extra clearance)
+  W.blockers = function (x, z, r, minPrio, gap) {
+    const out = []; const seen = new Set(); gap = gap || 0;
+    for (let ix = Math.floor((x - r - 64) / 64); ix <= Math.floor((x + r + 64) / 64); ix++) for (let iz = Math.floor((z - r - 64) / 64); iz <= Math.floor((z + r + 64) / 64); iz++) {
+      const a = occHash.map.get(occHash.key(ix, iz)); if (!a) continue;
+      for (const o of a) { if (o.dead || seen.has(o) || o.prio < minPrio) continue; seen.add(o); if (Math.hypot(o.x - x, o.z - z) < o.r + r + gap) out.push(o); }
+    }
+    return out;
+  };
+  // the ground test every generator shares: off roads and rivers, out of cities, on dry land, not too steep
+  W.groundOk = function (x, z, r, maxRise) {
+    const q = pathQuery(x, z); if (q.i >= 0 && q.d < r + 3) return false;
+    const rq = riverQuery(x, z); if (rq.i >= 0 && rq.d < rq.hw + r + 2) return false;
+    const nc = nearestCity(x, z); if (nc.d < nc.c.R + r + 4) return false;
+    if (maxRise !== undefined) { let mn = 1e9, mx = -1e9; for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; const h = height(x + Math.cos(an) * r, z + Math.sin(an) * r, true); if (OUT.sea > 0.05 || OUT.lake > 0.05) return false; mn = Math.min(mn, h); mx = Math.max(mx, h); } if (mx - mn > maxRise) return false; }
+    return true;
+  };
   // Caravan 0.3b: roadside villages (walkable) and clear zones (caravanserai courtyards: no grass or trees)
-  W.addVillage = function (v) { W.villages.push(v); vilHash.add(v.x, v.z, v); W.addFlat(v.x, v.z, v.r, 18, v); return v; };
+  W.addVillage = function (v) { W.villages.push(v); vilHash.add(v.x, v.z, v); v.flat = W.addFlat(v.x, v.z, v.r, 18, v); v.occ = W.reserve(v.x, v.z, v.r, W.PRIO.village, 'village', v); return v; };
   W.addClear = function (x, z, r, culture) { vilHash.add(x, z, { x, z, r, n: 0, type: 'clear', culture }); };
   function nearestVillage(x, z) {
     const cx = Math.floor(x / 96), cz = Math.floor(z / 96); let best = null, bd = 1e18;
@@ -815,11 +877,9 @@ const WORLD = (() => {
   // ---------- final height ----------
   const OUT = { pd: 1e9, ph: 0, pi: -1, city: null, cd: 1e9, rd: 1e9, rhw: 0, rh: 0, sea: 0, lake: 0, lakeLevel: 0, raw: 0, vil: null, vd: 1e9 };
   W.OUT = OUT;
-  function height(x, z) {
+  function height(x, z, noFlat) {
     let h = rawHeight(x, z);
-    OUT.sea = RAW.sea; OUT.lake = RAW.lake; OUT.lakeLevel = RAW.lakeLevel; OUT.raw = h;
-    { const arr = flatHash.get(Math.floor(x / 64), Math.floor(z / 64));
-      if (arr) for (const f of arr) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + f.fall) h = lerp(f.h, h, smooth(f.r, f.r + f.fall, d)); } }
+    OUT.sea = RAW.sea; OUT.lake = RAW.lake; OUT.lakeLevel = RAW.lakeLevel; OUT.raw = h; OUT.flat = null;
     nearestVillage(x, z);
     const q = pathQuery(x, z); OUT.pd = q.d; OUT.pi = q.i;
     if (q.i >= 0 && q.d < 46) {
@@ -836,12 +896,37 @@ const WORLD = (() => {
     if (r.i >= 0 && r.d < 46) {
       // Caravan 0.2: banks steepen into gorge walls beyond the floodplain, and the carve fades out at the query's reach
       // (with the taller mountains a fixed 0.85 slope left sheer walls where it stopped at 46 units)
-      const target = r.d < r.hw ? r.h - 1.5 : r.h - 1.5 + (r.d - r.hw) * 0.85 + Math.max(0, r.d - r.hw - 10) * 1.8;
-      if (target < h) h = lerp(target, h, smooth(32, 46, r.d));
+      const target = r.d < r.hw ? r.h - 1.5 : r.h - 1.5 + (r.d - r.hw) * 0.85 + Math.max(0, r.d - r.hw - 10) * 0.6; // Caravan 0.6: gorge walls 1.45 (was 2.65); rivers now run in valleys
+      // Caravan 0.6: inside city walls the city's level wins (the city builders know nothing of rivers yet; 0.12's blueprints will)
+      const cityKeep = smooth(nc.c.R + 2, nc.c.R + 40, nc.d);
+      if (target < h && cityKeep > 0) h = lerp(h, lerp(target, h, smooth(32, 46, r.d)), cityKeep);
+    }
+    if (!noFlat) {
+      const arr = flatHash.get(Math.floor(x / 64), Math.floor(z / 64));
+      if (arr) {
+        // roads and river channels win over pads (placement priority: roads > rivers > buildings)
+        const keep = smooth(2.3, 4.6, OUT.pd) * (r.i >= 0 ? smooth(r.hw + 1, r.hw + 6, r.d) : 1) * smooth(nc.c.R + 1, nc.c.R + 8, nc.d); // ...and city floors
+        if (keep > 0) {
+          // the pad with the strongest pull wins (a neighbour's fall-off can't tilt a pad's core)
+          let best = null, bw = 0;
+          for (const f of arr) { const d = Math.hypot(x - f.x, z - f.z), fr = f.r + W.MESH_STEP * 1.5; if (d < fr + f.fall) { const w = 1 - smooth(fr, fr + f.fall, d); if (w >= bw) { bw = w; best = f; } if (d < f.r) OUT.flat = f; } } // core grows by a mesh cell so the visible triangles at the edge are flat too
+          if (best) h = lerp(h, best.h, keep * bw);
+        }
+      }
     }
     return h;
   }
   W.height = height;
+  // Caravan 0.6 Foundations: the ground you SEE. Terrain chunks are 128 units with LOD0 = 64 cells (2 units a cell), split
+  // along the b-c diagonal (game.js buildTerrain: triangles a,c,b and b,c,d). Placement and the checker sample this, so an
+  // object's base matches the mesh under it rather than the smooth height between mesh vertices.
+  W.MESH_STEP = 2;
+  W.meshHeight = function (x, z, step) {
+    const st = step || W.MESH_STEP; const gx = x / st, gz = z / st; const i = Math.floor(gx), j = Math.floor(gz); const fx = gx - i, fz = gz - j;
+    const x0 = i * st, z0 = j * st;
+    if (fx + fz <= 1) { const ha = height(x0, z0), hb = height(x0 + st, z0), hc = height(x0, z0 + st); return ha + (hb - ha) * fx + (hc - ha) * fz; }
+    const hb = height(x0 + st, z0), hc = height(x0, z0 + st), hd = height(x0 + st, z0 + st); return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
+  };
   W.walkHeight = function (x, z) { const h = height(x, z); if (OUT.pd < 2.7) return Math.max(h, OUT.ph + 0.08); return h; };
 
   // ---------- villages & farmsteads in densely settled lands ----------
@@ -875,7 +960,7 @@ const WORLD = (() => {
           const side = rng() < .5 ? -1 : 1; const vx = x - tz * off * side, vz = z + tx * off * side;
           if (!ok(vx, vz, r)) return;
           const v = { x: vx, z: vz, r, n, type, culture: type === 'nomad' ? 'mongol' : cul, seed: (rng() * 1e9) | 0, faceX: x, faceZ: z, lat: -vz / W.K + LAT0 };
-          W.villages.push(v); vilHash.add(vx, vz, v); W.addFlat(vx, vz, r, 18, v);
+          W.villages.push(v); vilHash.add(vx, vz, v); v.flat = W.addFlat(vx, vz, r, 18, v); v.occ = W.reserve(vx, vz, r, W.PRIO.village, type, v);
         };
         for (let t = 0; t < 2; t++) if (rng() < d * 0.75) { const n = 4 + Math.round(d * 9 + rng() * 4); place(40 + rng() * 220, 9 + n * 1.1, 'village', n); }
         if (rng() < d * 0.8) place(15 + rng() * 26, 7, 'farm', 1);
@@ -896,7 +981,7 @@ const WORLD = (() => {
     }]);
     steps.push(['Raising the mountains', () => bakeTerrainGrids()]);
     steps.push(['Painting the lands', () => { bakeBiomes(); bakeSettle(); }]);
-    steps.push(['Measuring the distances', () => { bakePathDistance(); buildPathHash(); bakeRoadDist(); }]);
+    steps.push(['Measuring the distances', () => { bakePathDistance(); bakeRiverDistance(); buildPathHash(); bakeRoadDist(); }]);
     steps.push(['Filling the lakes', () => {
       for (const L of W.lakes) {
         let mn = 1e9;

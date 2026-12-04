@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silk Road — dev map</title>
+<style>
+  :root { --ink: #2b2520; --paper: #f3ecdd; --sea: #9fb7bf; --panel: rgba(250,246,236,.96); --line: #d9cdb4; --red: #c0392b; --muted: #7a6f62; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--sea); overflow: hidden; }
+  canvas { display: block; position: fixed; inset: 0; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  #panel { position: fixed; top: 10px; left: 10px; width: 270px; max-height: calc(100% - 20px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  h1 { font-size: 15px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 11.5px; margin-bottom: 10px; }
+  .grp { margin: 10px 0 4px; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  label.l { display: flex; align-items: center; gap: 7px; padding: 2px 0; cursor: pointer; }
+  label.l .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.2); }
+  input[type=search] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; }
+  #stats { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px; }
+  #stats b { font-variant-numeric: tabular-nums; }
+  #stats .bad { color: var(--red); }
+  #coord { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+  #info { position: fixed; top: 10px; right: 10px; width: 290px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: none; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  #info h2 { font-size: 14px; margin: 0 0 4px; }
+  #info .row { color: var(--muted); }
+  #info code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font-size: 11.5px; }
+  #toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #zoom { position: fixed; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+  #zoom button { width: 32px; height: 32px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; font-size: 18px; cursor: pointer; }
+  .hint { color: var(--muted); font-size: 11.5px; margin-top: 8px; }
+  @media (max-width: 640px) { #panel { width: 220px; font-size: 12px; } #info { width: 220px; top: auto; bottom: 50px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>Silk Road — dev map</h1>
+  <div class="sub" id="sub"></div>
+  <input type="search" id="q" placeholder="Find a city, landmark, caravanserai…" list="names">
+  <datalist id="names"></datalist>
+  <div id="layers"></div>
+  <div id="stats"></div>
+  <div class="hint">Drag to pan, wheel or ± to zoom. Click anywhere to copy its coordinates for a bug report; click a mark for details.</div>
+</div>
+<div id="info"></div>
+<div id="coord">Move the pointer over the map</div>
+<div id="toast"></div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<script>
+const D = /*DATA*/null;
+const COS = Math.cos(38 * Math.PI / 180);
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const view = { cx: 58, cy: 37, s: 14 }; // centre lon/lat, pixels per degree of latitude
+const P = (lon, lat) => [(lon - view.cx) * COS * view.s + W / 2, (view.cy - lat) * view.s + H / 2];
+const U = (x, y) => [(x - W / 2) / (COS * view.s) + view.cx, view.cy - (y - H / 2) / view.s];
+const w2ll = (x, z) => [x / D.K / COS + 75, -z / D.K + 38];
+const CULT = { byz: '#7a2a8a', armenian: '#a0522d', georgian: '#8a6d3b', rum: '#b03a2a', arab: '#c8962e', persian: '#2f7f8f', central: '#3f8f4f', tarim: '#6a8f3a', mongol: '#c0712a', steppe: '#b0803a', chinese: '#b02a1e', song: '#2a7a6a', tibet: '#a8352a', indian: '#d0702a', sea: '#2a6a9a', yemen: '#8a5a2a', latin: '#2c5fa8' };
+const VCOL = { village: '#8a6a3c', farm: '#6f8f3a', nomad: '#c0712a' };
+const BUGC = { float: '#d62828', buried: '#7b2cbf', road: '#f77f00', river: '#1d70b8', overlap: '#e63995', cityFloor: '#111', padNotFlat: '#9a6b00' };
+const BUGN = { float: 'floating', buried: 'buried', road: 'in a road', river: 'in a river', overlap: 'overlapping', cityFloor: 'city floor not flat', padNotFlat: 'pad not flat' };
+
+const serais = D.sites.filter(s => s.type === 'caravanserai'), lms = D.sites.filter(s => s.type !== 'caravanserai');
+const LAYERS = [
+  ['World', [['land', 'Land', '#d6c9a8', 1, true], ['rivers', 'Rivers', '#4a86a8', D.rivers.length, true], ['lakes', 'Lakes', '#6fa0b8', D.lakes.length, true]]],
+  ['Roads', [['roads', 'Roads', '#8a5a2a', D.roads.length, true], ['main', 'Main route (Constantinople–Khanbaliq)', '#c0392b', D.roads.filter(r => r.main).length, true], ['passes', 'Passes', '#5a4a8a', D.passes.length, true]]],
+  ['Places', [['cities', 'Cities (by culture)', '#2c5fa8', D.cities.length, true], ['labels', 'City names', '#2b2520', '', true], ['serais', 'Caravanserais', '#7a4a1a', serais.length, true], ['lms', 'Landmarks', '#1a6a5a', lms.length, true],
+    ['vroad', 'Roadside villages (walkable)', '#5a3a1a', D.villages.filter(v => v.walk).length, true], ['vill', 'Villages', VCOL.village, D.villages.filter(v => !v.walk && v.type === 'village').length, false],
+    ['farm', 'Farmsteads', VCOL.farm, D.villages.filter(v => v.type === 'farm').length, false], ['nomad', 'Nomad camps', VCOL.nomad, D.villages.filter(v => v.type === 'nomad').length, true], ['props', 'Roadside props', '#9a8a6a', D.props.length, false]]],
+  ['Bugs (placement checker)', [['bugs', 'Now', '#d62828', D.bugs.length, true], ['baseline', 'Before Foundations', '#999', D.baseline.length, false]]],
+];
+const on = {}; for (const [, ls] of LAYERS) for (const l of ls) on[l[0]] = l[4];
+{
+  const el = document.getElementById('layers'); let h = '';
+  for (const [g, ls] of LAYERS) { h += `<div class="grp">${g}</div>`; for (const [k, name, col, n, def] of ls) h += `<label class="l"><input type="checkbox" data-k="${k}" ${def ? 'checked' : ''}><span class="sw" style="background:${col}"></span>${name}<span class="n">${n}</span></label>`; }
+  el.innerHTML = h; el.addEventListener('change', e => { on[e.target.dataset.k] = e.target.checked; draw(); });
+  document.getElementById('sub').textContent = `Built ${D.built}${D.version ? ' · ' + D.version : ''} · generated from the game's data`;
+  const st = D.stats, bs = D.baseStats; const row = (k, lbl) => `<div>${lbl}: <b class="${st[k] ? 'bad' : ''}">${st[k] || 0}</b>${bs ? ` <span style="color:var(--muted)">(was ${bs[k] || 0})</span>` : ''}</div>`;
+  document.getElementById('stats').innerHTML = `<div><b>${st.objects.toLocaleString()}</b> objects checked</div>` + row('float', 'Floating > 0.3 m') + row('bury', 'Buried > 1.2 m') + row('overlap', 'Overlapping') + row('road', 'In a road') + row('river', 'In a river') + row('padNotFlat', 'Pad not flat') + row('cityFloor', 'City floor not flat');
+  const dl = document.getElementById('names'); const nm = new Set(); for (const c of D.cities) nm.add(c.name); for (const s of D.sites) if (s.name) nm.add(s.name); for (const p of D.passes) if (p.name) nm.add(p.name);
+  dl.innerHTML = [...nm].sort().map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+}
+const landImg = new Image(); landImg.onload = () => draw(); landImg.src = 'data:image/png;base64,' + D.land;
+
+function resize() { DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); draw(); }
+function line(pts, close) { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = P(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (close) ctx.closePath(); }
+function dot(ll, r, fill, stroke) { const [x, y] = P(ll[0], ll[1]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } }
+function shape(ll, kind, r, fill) {
+  const [x, y] = P(ll[0], ll[1]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return; ctx.beginPath();
+  if (kind === 'sq') ctx.rect(x - r, y - r, 2 * r, 2 * r); else if (kind === 'di') { ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r, y); ctx.closePath(); }
+  else if (kind === 'tri') { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r, y + r * .8); ctx.lineTo(x - r, y + r * .8); ctx.closePath(); }
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function cross(ll, r, col, w) { const [x, y] = P(ll[0], ll[1]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return; ctx.strokeStyle = '#fff'; ctx.lineWidth = w + 2; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
+let sel = null;
+function draw() {
+  if (!W) return; ctx.fillStyle = '#9fb7bf'; ctx.fillRect(0, 0, W, H);
+  const g = D.grid; const z = view.s;
+  if (on.land && landImg.complete) { const [x0, y0] = P(g.lon0, g.lat0 + g.ny * g.d), [x1, y1] = P(g.lon0 + g.nx * g.d, g.lat0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(landImg, x0, y0, x1 - x0, y1 - y0); }
+  if (on.lakes) { ctx.fillStyle = '#9fb7bf'; for (const L of D.lakes) { line(L.pts, true); ctx.fill(); } }
+  if (on.rivers) { ctx.strokeStyle = '#4a86a8'; ctx.lineWidth = Math.max(1, z / 20); for (const r of D.rivers) { line(r.pts); ctx.stroke(); } }
+  if (on.roads) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const r of D.roads) { ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = Math.max(1.2, z / 14); line(r.pts); ctx.stroke(); } }
+  if (on.main) { ctx.strokeStyle = 'rgba(192,57,43,.75)'; ctx.lineWidth = Math.max(2.2, z / 8); for (const r of D.roads) if (r.main) { line(r.pts); ctx.stroke(); } }
+  const vr = Math.max(1.2, Math.min(4, z / 18));
+  if (on.farm) for (const v of D.villages) if (v.type === 'farm') dot(v.ll, vr * .8, VCOL.farm);
+  if (on.vill) for (const v of D.villages) if (!v.walk && v.type === 'village') dot(v.ll, vr, VCOL.village);
+  if (on.nomad) for (const v of D.villages) if (v.type === 'nomad') dot(v.ll, vr, VCOL.nomad, v.walk ? '#fff' : null);
+  if (on.vroad) for (const v of D.villages) if (v.walk && v.type === 'village') dot(v.ll, vr * 1.2, '#5a3a1a', '#fff');
+  if (on.props && z > 25) for (const p of D.props) dot(p.ll, 1.6, '#9a8a6a');
+  if (on.serais) for (const s of serais) shape(s.ll, 'sq', Math.max(2.5, Math.min(5, z / 12)), '#7a4a1a');
+  if (on.lms) for (const s of lms) shape(s.ll, 'di', Math.max(3, Math.min(6, z / 10)), '#1a6a5a');
+  if (on.passes) for (const p of D.passes) shape(p.ll, 'tri', Math.max(3.5, Math.min(7, z / 9)), '#5a4a8a');
+  if (on.cities) for (const c of D.cities) dot(c.ll, Math.max(2.5 + (c.tier || 1) * 0.8, c.R / D.K * z * 1.4), CULT[c.culture] || '#2c5fa8', '#fff');
+  if (on.labels) { ctx.font = '600 11px system-ui, sans-serif'; ctx.textBaseline = 'middle'; for (const c of D.cities) { const t = c.tier || 1; if (t < 4 && z < 22) continue; if (t < 3 && z < 45) continue; const [x, y] = P(c.ll[0], c.ll[1]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(243,236,221,.9)'; ctx.strokeText(c.name, x + 7, y); ctx.fillStyle = '#2b2520'; ctx.fillText(c.name, x + 7, y); } }
+  if (on.baseline) for (const b of D.baseline) cross(b.ll, 3.5, '#888', 1.5);
+  if (on.bugs) for (const b of D.bugs) cross(b.ll, 6, BUGC[b.type] || '#d62828', 2.5);
+  if (sel) { const [x, y] = P(sel.ll[0], sel.ll[1]); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.2832); ctx.stroke(); }
+}
+// interaction
+let drag = null, moved = false;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; moved = false; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  const [lon, lat] = U(e.clientX, e.clientY); const x = (lon - 75) * COS * D.K, zz = -(lat - 38) * D.K;
+  document.getElementById('coord').textContent = `${lon.toFixed(3)}°E, ${lat.toFixed(3)}°N · world x ${x.toFixed(0)}, z ${zz.toFixed(0)}`;
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  view.cx = drag.cx - dx / (COS * view.s); view.cy = drag.cy + dy / view.s; draw();
+});
+cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); const d = drag; drag = null; if (!moved && d) click(e.clientX, e.clientY); });
+function zoomAt(f, x, y) { const [a, b] = U(x, y); view.s = Math.max(4, Math.min(4000, view.s * f)); const [a2, b2] = U(x, y); view.cx += a - a2; view.cy += b - b2; draw(); }
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+document.getElementById('zin').onclick = () => zoomAt(1.6, W / 2, H / 2);
+document.getElementById('zout').onclick = () => zoomAt(1 / 1.6, W / 2, H / 2);
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1600); }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied: ' + t), () => toast(t)); }
+function near(list, x, y, r) { let best = null, bd = r * r; for (const o of list) { const [px, py] = P(o.ll[0], o.ll[1]); const d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = o; } } return best; }
+function click(x, y) {
+  const groups = [];
+  if (on.bugs) groups.push(['bug', D.bugs]); if (on.baseline) groups.push(['was', D.baseline]); if (on.cities) groups.push(['city', D.cities]); if (on.passes) groups.push(['pass', D.passes]);
+  if (on.lms) groups.push(['landmark', lms]); if (on.serais) groups.push(['caravanserai', serais]);
+  const vl = D.villages.filter(v => (on.vroad && v.walk) || (on.vill && !v.walk && v.type === 'village') || (on.farm && v.type === 'farm') || (on.nomad && v.type === 'nomad')); groups.push(['village', vl]);
+  let hit = null, kind = ''; for (const [k, l] of groups) { const o = near(l, x, y, 9); if (o) { hit = o; kind = k; break; } }
+  const [lon, lat] = U(x, y); const wx = (lon - 75) * COS * D.K, wz = -(lat - 38) * D.K;
+  const info = document.getElementById('info');
+  if (!hit) { sel = null; info.style.display = 'none'; draw(); copy(`${lon.toFixed(3)}, ${lat.toFixed(3)} (world ${wx.toFixed(0)}, ${wz.toFixed(0)})`); return; }
+  sel = hit; draw(); const w = hit.x !== undefined ? `world ${hit.x}, ${hit.z}` : `world ${wx.toFixed(0)}, ${wz.toFixed(0)}`;
+  let h = '';
+  if (kind === 'bug' || kind === 'was') h = `<h2>${kind === 'was' ? 'Before Foundations: ' : ''}${BUGN[hit.type] || hit.type}</h2><div>${hit.kind}${hit.name ? ' — ' + hit.name : ''} <span class="row">(${hit.src})</span></div><div class="row">${hit.gap !== undefined ? 'gap ' + hit.gap + ' m' : hit.depth !== undefined ? 'buried ' + hit.depth + ' m' : hit.dev !== undefined ? 'off by ' + hit.dev + ' m' : ''}</div>`;
+  else if (kind === 'city') h = `<h2>${hit.name}</h2><div class="row">${hit.polity || ''} · ${hit.culture} · tier ${hit.tier} · radius ${hit.R} · level ${hit.h}</div><div class="row">id <code>${hit.id}</code></div>`;
+  else if (kind === 'pass') h = `<h2>${hit.name || 'Pass'}</h2><div class="row">height ${hit.h}${hit.grade ? ' · grade ' + hit.grade + '%' : ''}</div>`;
+  else if (kind === 'village') h = `<h2>${hit.walk ? 'Roadside ' : ''}${hit.type}</h2><div class="row">${hit.culture} · ${hit.n} houses${hit.walk ? ' · walkable, you can stay the night' : ''}</div>`;
+  else h = `<h2>${hit.name || hit.type}</h2><div class="row">${hit.type}</div>`;
+  const ct = `${hit.ll[0].toFixed(3)}, ${hit.ll[1].toFixed(3)} (${w})`;
+  info.innerHTML = h + `<div style="margin-top:6px"><code>${ct}</code></div>`; info.style.display = 'block'; copy(ct);
+}
+document.getElementById('q').addEventListener('change', e => {
+  const v = e.target.value.trim().toLowerCase(); if (!v) return;
+  const o = D.cities.find(c => c.name.toLowerCase() === v) || D.sites.find(s => (s.name || '').toLowerCase() === v) || D.passes.find(p => (p.name || '').toLowerCase() === v) || D.cities.find(c => c.name.toLowerCase().includes(v)) || D.sites.find(s => (s.name || '').toLowerCase().includes(v));
+  if (!o) { toast('Not found'); return; } view.cx = o.ll[0]; view.cy = o.ll[1]; view.s = Math.max(view.s, 90); sel = o; draw();
+});
+addEventListener('resize', resize); resize();
+</script>
+</body>
+</html>

@@ -1,0 +1,8823 @@
+{
+"stats": {
+"objects": 15345,
+"float": 392,
+"bury": 288,
+"road": 1,
+"river": 2,
+"overlap": 12,
+"cityFloor": 15,
+"padNotFlat": 171,
+"bugs": 881,
+"ms": 3943,
+"byKind": {
+"padNotFlat:farm": 34,
+"float:village": 78,
+"padNotFlat:village": 115,
+"buried:village": 29,
+"float:nomad": 4,
+"padNotFlat:nomad": 22,
+"buried:nomad": 1,
+"float:landmark": 96,
+"buried:landmark": 112,
+"river:landmark": 2,
+"float:prop": 214,
+"buried:prop": 146,
+"road:prop": 1,
+"overlap:village / prop": 1,
+"overlap:village / landmark": 1,
+"overlap:landmark / prop": 9,
+"overlap:landmark / landmark": 1,
+"cityFloor:city": 15
+}
+},
+"bugs": [
+{
+"type": "padNotFlat",
+"dev": 2.2,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -18323.6,
+"z": -925.7,
+"parent": "v35"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -18498.1,
+"z": -822.5,
+"parent": "v38"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -18756.4,
+"z": -716,
+"parent": "v45"
+},
+{
+"type": "padNotFlat",
+"dev": 2,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -16340.3,
+"z": -136.3,
+"parent": "v76"
+},
+{
+"type": "padNotFlat",
+"dev": 2.6,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -15335.4,
+"z": -611.9,
+"parent": "v102"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15073.6,
+"z": -724,
+"parent": "v104"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -14543.9,
+"z": -801.1,
+"parent": "v108"
+},
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -14551,
+"z": -815.1,
+"parent": "v108"
+},
+{
+"type": "padNotFlat",
+"dev": 1.4,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -14532,
+"z": -950.1,
+"parent": "v109"
+},
+{
+"type": "float",
+"gap": 9.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -14234,
+"z": -777.2,
+"parent": "v113"
+},
+{
+"type": "padNotFlat",
+"dev": 13.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -14223.4,
+"z": -765.3,
+"parent": "v113"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -12643.9,
+"z": -864.9,
+"parent": "v124"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -15108.7,
+"z": 1553.3,
+"parent": "v149"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -15072.1,
+"z": 1667.3,
+"parent": "v152"
+},
+{
+"type": "padNotFlat",
+"dev": 2.1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -12248.2,
+"z": -1521,
+"parent": "v168"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -9904,
+"z": 1073,
+"parent": "v312"
+},
+{
+"type": "padNotFlat",
+"dev": 1.3,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -5804.1,
+"z": 641.8,
+"parent": "v332"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -5453.9,
+"z": 1619.3,
+"parent": "v347"
+},
+{
+"type": "padNotFlat",
+"dev": 1.7,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -3667.3,
+"z": -973.5,
+"parent": "v395"
+},
+{
+"type": "padNotFlat",
+"dev": 1.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -1302.2,
+"z": -1230.7,
+"parent": "v440"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 245.9,
+"z": -666.1,
+"parent": "v448"
+},
+{
+"type": "padNotFlat",
+"dev": 23.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 299.2,
+"z": -561.5,
+"parent": "v454"
+},
+{
+"type": "padNotFlat",
+"dev": 18.6,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 246.1,
+"z": -558.9,
+"parent": "v455"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -2632.6,
+"z": -1123.6,
+"parent": "v507"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -1733.2,
+"z": -2413.8,
+"parent": "v518"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 506.7,
+"z": -834.5,
+"parent": "v549"
+},
+{
+"type": "padNotFlat",
+"dev": 2.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 11000.5,
+"z": 141.1,
+"parent": "v583"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11231.2,
+"z": 956.6,
+"parent": "v585"
+},
+{
+"type": "float",
+"gap": 4.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11218.1,
+"z": 960.8,
+"parent": "v585"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11237.6,
+"z": 954.6,
+"parent": "v585"
+},
+{
+"type": "float",
+"gap": 10,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11224,
+"z": 956.7,
+"parent": "v585"
+},
+{
+"type": "float",
+"gap": 24,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11228,
+"z": 949,
+"parent": "v585"
+},
+{
+"type": "padNotFlat",
+"dev": 25.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11228.7,
+"z": 963.6,
+"parent": "v585"
+},
+{
+"type": "padNotFlat",
+"dev": 34,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 14294.7,
+"z": -1055.2,
+"parent": "v697"
+},
+{
+"type": "float",
+"gap": 7.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 14408.3,
+"z": -1018.2,
+"parent": "v698"
+},
+{
+"type": "padNotFlat",
+"dev": 2.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 14421.4,
+"z": -1020.5,
+"parent": "v698"
+},
+{
+"type": "float",
+"gap": 4.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 14171,
+"z": 2557.6,
+"parent": "v810"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15128.7,
+"z": 3359,
+"parent": "v817"
+},
+{
+"type": "padNotFlat",
+"dev": 3.1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 15989.3,
+"z": 4160.9,
+"parent": "v825"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 17538.3,
+"z": 3822.1,
+"parent": "v844"
+},
+{
+"type": "float",
+"gap": 13.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15542.5,
+"z": 3058.5,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15539.1,
+"z": 3036.4,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 32,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15551.4,
+"z": 3037.4,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 24.1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15547.9,
+"z": 3051,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 13.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15545.3,
+"z": 3027.3,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 18.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15546.1,
+"z": 3037.7,
+"parent": "v884"
+},
+{
+"type": "padNotFlat",
+"dev": 47.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -15541.2,
+"z": 3042.1,
+"parent": "v884"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -16884.4,
+"z": 3578.2,
+"parent": "v889"
+},
+{
+"type": "float",
+"gap": 2.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -16884.4,
+"z": 3572.3,
+"parent": "v889"
+},
+{
+"type": "padNotFlat",
+"dev": 2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16870.9,
+"z": 3580.3,
+"parent": "v889"
+},
+{
+"type": "padNotFlat",
+"dev": 3,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -11526.1,
+"z": 11322.2,
+"parent": "v988"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -282.9,
+"z": 9061.1,
+"parent": "v1185"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 84.1,
+"z": 9251.1,
+"parent": "v1194"
+},
+{
+"type": "padNotFlat",
+"dev": 2.2,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 333.1,
+"z": 11275.5,
+"parent": "v1230"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 926.6,
+"z": 12511.4,
+"parent": "v1259"
+},
+{
+"type": "padNotFlat",
+"dev": 10.3,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4057.3,
+"z": 6195.2,
+"parent": "v1391"
+},
+{
+"type": "padNotFlat",
+"dev": 10.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 4020.4,
+"z": 6104.4,
+"parent": "v1393"
+},
+{
+"type": "padNotFlat",
+"dev": 14.5,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4086.6,
+"z": 6079.8,
+"parent": "v1395"
+},
+{
+"type": "padNotFlat",
+"dev": 8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4111.5,
+"z": 6025.4,
+"parent": "v1396"
+},
+{
+"type": "padNotFlat",
+"dev": 12.9,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4030.1,
+"z": 5888.2,
+"parent": "v1398"
+},
+{
+"type": "padNotFlat",
+"dev": 19.2,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4137.6,
+"z": 5815.1,
+"parent": "v1401"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 4130.4,
+"z": 5665.1,
+"parent": "v1404"
+},
+{
+"type": "buried",
+"depth": 7.1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 4119.9,
+"z": 5648.3,
+"parent": "v1404"
+},
+{
+"type": "buried",
+"depth": 24,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 4138,
+"z": 5659.9,
+"parent": "v1404"
+},
+{
+"type": "buried",
+"depth": 29.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 4126.3,
+"z": 5642.6,
+"parent": "v1404"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 4112.7,
+"z": 5642.5,
+"parent": "v1404"
+},
+{
+"type": "padNotFlat",
+"dev": 36.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 4120.8,
+"z": 5658,
+"parent": "v1404"
+},
+{
+"type": "padNotFlat",
+"dev": 20.4,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4140.7,
+"z": 5541.1,
+"parent": "v1405"
+},
+{
+"type": "padNotFlat",
+"dev": 15.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4114.7,
+"z": 5496.4,
+"parent": "v1406"
+},
+{
+"type": "padNotFlat",
+"dev": 28.9,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 4034.9,
+"z": 5511.4,
+"parent": "v1407"
+},
+{
+"type": "padNotFlat",
+"dev": 24.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 3953.4,
+"z": 5380.6,
+"parent": "v1409"
+},
+{
+"type": "padNotFlat",
+"dev": 9.8,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 10054.9,
+"z": 6252.1,
+"parent": "v1437"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 9756.9,
+"z": 6230.5,
+"parent": "v1438"
+},
+{
+"type": "buried",
+"depth": 7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 9753,
+"z": 6237.4,
+"parent": "v1438"
+},
+{
+"type": "padNotFlat",
+"dev": 6.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 9741.7,
+"z": 6227.7,
+"parent": "v1438"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10120.2,
+"z": 11385.2,
+"parent": "v1472"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11093.8,
+"z": 12017.5,
+"parent": "v1488"
+},
+{
+"type": "padNotFlat",
+"dev": 1.6,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 11219.1,
+"z": 12306.3,
+"parent": "v1492"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11630,
+"z": 12452.4,
+"parent": "v1502"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 12560.1,
+"z": 8350.1,
+"parent": "v1526"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -17755.7,
+"z": -1390.2,
+"parent": "v1577"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -17331.8,
+"z": -844.5,
+"parent": "v1578"
+},
+{
+"type": "padNotFlat",
+"dev": 1.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -17320.3,
+"z": -852.1,
+"parent": "v1578"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -18243.9,
+"z": -1044.4,
+"parent": "v1580"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -18229,
+"z": -1053,
+"parent": "v1580"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -18243,
+"z": -1060.9,
+"parent": "v1580"
+},
+{
+"type": "float",
+"gap": 2.1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -18887.6,
+"z": -497,
+"parent": "v1582"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -18874.3,
+"z": -502.9,
+"parent": "v1582"
+},
+{
+"type": "padNotFlat",
+"dev": 2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -18504.5,
+"z": -219.7,
+"parent": "v1583"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -18073.6,
+"z": -40.9,
+"parent": "v1584"
+},
+{
+"type": "padNotFlat",
+"dev": 1.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -18083.4,
+"z": -30.9,
+"parent": "v1584"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -17197.9,
+"z": -38.5,
+"parent": "v1586"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -17210.9,
+"z": -32.7,
+"parent": "v1586"
+},
+{
+"type": "padNotFlat",
+"dev": 1.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -17207.3,
+"z": -46.2,
+"parent": "v1586"
+},
+{
+"type": "padNotFlat",
+"dev": 3.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16206.7,
+"z": -160.9,
+"parent": "v1587"
+},
+{
+"type": "padNotFlat",
+"dev": 2.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -15606.7,
+"z": 502.9,
+"parent": "v1588"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16347.9,
+"z": -991.6,
+"parent": "v1589"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15893.9,
+"z": -1044.6,
+"parent": "v1590"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15875.6,
+"z": -1042.1,
+"parent": "v1590"
+},
+{
+"type": "padNotFlat",
+"dev": 4.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -15882,
+"z": -1052.6,
+"parent": "v1590"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15172.9,
+"z": -939,
+"parent": "v1591"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15183,
+"z": -941.4,
+"parent": "v1591"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -15177.6,
+"z": -949.2,
+"parent": "v1591"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -14656.6,
+"z": -900.9,
+"parent": "v1592"
+},
+{
+"type": "padNotFlat",
+"dev": 2.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -14645,
+"z": -891.1,
+"parent": "v1592"
+},
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -14213.1,
+"z": -932.9,
+"parent": "v1593"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -12928.3,
+"z": -879.2,
+"parent": "v1595"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -12025.1,
+"z": -465.6,
+"parent": "v1597"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -11609,
+"z": -200.9,
+"parent": "v1598"
+},
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -15057.6,
+"z": 835,
+"parent": "v1599"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -15005.9,
+"z": 1233.1,
+"parent": "v1600"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -14995.1,
+"z": 1244,
+"parent": "v1600"
+},
+{
+"type": "padNotFlat",
+"dev": 1.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -10600.6,
+"z": -1273.9,
+"parent": "v1601"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -10149.4,
+"z": -1233.8,
+"parent": "v1602"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -13468.6,
+"z": 604.5,
+"parent": "v1605"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -13006.5,
+"z": 755.4,
+"parent": "v1606"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -11832.7,
+"z": 2105.9,
+"parent": "v1610"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -11218.4,
+"z": 599.4,
+"parent": "v1612"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -10919.5,
+"z": 1065.2,
+"parent": "v1613"
+},
+{
+"type": "padNotFlat",
+"dev": 2.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -10906.9,
+"z": 1063,
+"parent": "v1613"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -10570.9,
+"z": 1432.3,
+"parent": "v1614"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -9656.8,
+"z": 1270.2,
+"parent": "v1616"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -10209,
+"z": 1883.6,
+"parent": "v1617"
+},
+{
+"type": "float",
+"gap": 2.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -9841.6,
+"z": 2211,
+"parent": "v1618"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -9844.9,
+"z": 2223.1,
+"parent": "v1618"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -8882.9,
+"z": 2824.7,
+"parent": "v1620"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -8882.8,
+"z": 2836.5,
+"parent": "v1620"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -7217,
+"z": 3740.8,
+"parent": "v1622"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -8880.6,
+"z": 1259.9,
+"parent": "v1624"
+},
+{
+"type": "padNotFlat",
+"dev": 2.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -7353.7,
+"z": 838.2,
+"parent": "v1625"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -6939.6,
+"z": 851.6,
+"parent": "v1626"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -6162.3,
+"z": 768.1,
+"parent": "v1627"
+},
+{
+"type": "float",
+"gap": 2.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -5825.9,
+"z": 1410.5,
+"parent": "v1630"
+},
+{
+"type": "float",
+"gap": 3.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -5812.1,
+"z": 1417.6,
+"parent": "v1630"
+},
+{
+"type": "padNotFlat",
+"dev": 2.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -5824.5,
+"z": 1425.4,
+"parent": "v1630"
+},
+{
+"type": "padNotFlat",
+"dev": 3.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -4740.2,
+"z": 2050.7,
+"parent": "v1632"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -4819.6,
+"z": 302.2,
+"parent": "v1633"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -4828.1,
+"z": 313,
+"parent": "v1633"
+},
+{
+"type": "padNotFlat",
+"dev": 1.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -4619.7,
+"z": -384.7,
+"parent": "v1636"
+},
+{
+"type": "buried",
+"depth": 3.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -2726.2,
+"z": -954.2,
+"parent": "v1640"
+},
+{
+"type": "padNotFlat",
+"dev": 4.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -2737.7,
+"z": -961.4,
+"parent": "v1640"
+},
+{
+"type": "padNotFlat",
+"dev": 3.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -1625.7,
+"z": -1241.4,
+"parent": "v1642"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -652.5,
+"z": -1067.8,
+"parent": "v1643"
+},
+{
+"type": "padNotFlat",
+"dev": 2.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -662.1,
+"z": -1077.2,
+"parent": "v1643"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "yurt",
+"src": "nomad",
+"name": null,
+"x": -11064.3,
+"z": -4209.5,
+"parent": "v1647"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -11073.3,
+"z": -4214.4,
+"parent": "v1647"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurt",
+"src": "nomad",
+"name": null,
+"x": -10537.8,
+"z": -4598.2,
+"parent": "v1648"
+},
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -10536.3,
+"z": -4608,
+"parent": "v1648"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -10132.8,
+"z": -4707.4,
+"parent": "v1649"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -11179.8,
+"z": -4589.8,
+"parent": "v1651"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -11902.1,
+"z": -4805.1,
+"parent": "v1652"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -8536,
+"z": -4112.6,
+"parent": "v1653"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -6493.9,
+"z": -2380.5,
+"parent": "v1654"
+},
+{
+"type": "float",
+"gap": 2.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -5921.4,
+"z": -2001.5,
+"parent": "v1655"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -5938,
+"z": -2006.6,
+"parent": "v1655"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -5935.4,
+"z": -1997.9,
+"parent": "v1655"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -5501.3,
+"z": -1845.7,
+"parent": "v1656"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -8913.2,
+"z": -4784.3,
+"parent": "v1658"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -5969.7,
+"z": -4818.3,
+"parent": "v1659"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -5269.9,
+"z": -4526.6,
+"parent": "v1660"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -4842.4,
+"z": -4290.7,
+"parent": "v1661"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -4230.2,
+"z": -3948.3,
+"parent": "v1662"
+},
+{
+"type": "float",
+"gap": 3.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -2026.6,
+"z": -1937.1,
+"parent": "v1664"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -2016.6,
+"z": -1940.2,
+"parent": "v1664"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -2015.6,
+"z": -1927.1,
+"parent": "v1664"
+},
+{
+"type": "padNotFlat",
+"dev": 1.6,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -1684.6,
+"z": -2241.5,
+"parent": "v1665"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -2262.2,
+"z": -2508.9,
+"parent": "v1666"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "yurt",
+"src": "nomad",
+"name": null,
+"x": -1036.9,
+"z": -2505.9,
+"parent": "v1667"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -1035.8,
+"z": -2515.9,
+"parent": "v1667"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "yurt",
+"src": "nomad",
+"name": null,
+"x": -150.6,
+"z": -2406.5,
+"parent": "v1669"
+},
+{
+"type": "padNotFlat",
+"dev": 3,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": -146.9,
+"z": -2414.9,
+"parent": "v1669"
+},
+{
+"type": "float",
+"gap": 1.7,
+"kind": "yurt",
+"src": "nomad",
+"name": null,
+"x": 845.8,
+"z": -2709.1,
+"parent": "v1671"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 846.5,
+"z": -2718.2,
+"parent": "v1671"
+},
+{
+"type": "padNotFlat",
+"dev": 1.8,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 1308.7,
+"z": -2768.1,
+"parent": "v1672"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 2009.8,
+"z": -2987.9,
+"parent": "v1673"
+},
+{
+"type": "padNotFlat",
+"dev": 2.5,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 2586.7,
+"z": -3140.9,
+"parent": "v1674"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 674.4,
+"z": -491.4,
+"parent": "v1675"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 679.1,
+"z": -504.8,
+"parent": "v1675"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 1183.9,
+"z": 2.6,
+"parent": "v1676"
+},
+{
+"type": "padNotFlat",
+"dev": 2.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 1614.3,
+"z": 288.1,
+"parent": "v1677"
+},
+{
+"type": "padNotFlat",
+"dev": 1.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 684,
+"z": -842.9,
+"parent": "v1678"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 2391.6,
+"z": -1670.2,
+"parent": "v1679"
+},
+{
+"type": "buried",
+"depth": 3.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 2407.8,
+"z": -1672,
+"parent": "v1679"
+},
+{
+"type": "padNotFlat",
+"dev": 4.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 2398.8,
+"z": -1659.7,
+"parent": "v1679"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10732.8,
+"z": -101.5,
+"parent": "v1682"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 10747.1,
+"z": -110.7,
+"parent": "v1682"
+},
+{
+"type": "padNotFlat",
+"dev": 2.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11649.7,
+"z": 1153.6,
+"parent": "v1683"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 12108.8,
+"z": 1662,
+"parent": "v1684"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 12122.1,
+"z": 1654.1,
+"parent": "v1684"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 13591.5,
+"z": 1785.8,
+"parent": "v1686"
+},
+{
+"type": "padNotFlat",
+"dev": 4.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 13575.6,
+"z": 1777.9,
+"parent": "v1686"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 14186.4,
+"z": 1702.9,
+"parent": "v1687"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15154.3,
+"z": 1618.6,
+"parent": "v1688"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 16709.3,
+"z": 2190.7,
+"parent": "v1691"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 17223.1,
+"z": 2618.8,
+"parent": "v1692"
+},
+{
+"type": "padNotFlat",
+"dev": 2.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 17221.9,
+"z": 2628.5,
+"parent": "v1692"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 17504.6,
+"z": 3014.4,
+"parent": "v1693"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 17504.8,
+"z": 2997.6,
+"parent": "v1693"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11265.9,
+"z": 162.7,
+"parent": "v1694"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11262.2,
+"z": 149.3,
+"parent": "v1694"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11982.8,
+"z": 147.8,
+"parent": "v1695"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11994,
+"z": 129.7,
+"parent": "v1695"
+},
+{
+"type": "padNotFlat",
+"dev": 3.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11981.9,
+"z": 135.4,
+"parent": "v1695"
+},
+{
+"type": "padNotFlat",
+"dev": 1.4,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 12582.3,
+"z": -455.9,
+"parent": "v1696"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 13482,
+"z": -860.9,
+"parent": "v1697"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 14185.8,
+"z": -997.1,
+"parent": "v1698"
+},
+{
+"type": "padNotFlat",
+"dev": 1.2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15737.8,
+"z": -1276.9,
+"parent": "v1700"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15328,
+"z": -1301.8,
+"parent": "v1701"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15313.1,
+"z": -1305.6,
+"parent": "v1701"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "nomad",
+"name": null,
+"x": 15984.5,
+"z": -1962.3,
+"parent": "v1703"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15637.7,
+"z": 218.2,
+"parent": "v1705"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15556.2,
+"z": 826.5,
+"parent": "v1706"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15540.5,
+"z": 825.2,
+"parent": "v1706"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15552.6,
+"z": 1276.8,
+"parent": "v1707"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11975.7,
+"z": 3054.5,
+"parent": "v1708"
+},
+{
+"type": "padNotFlat",
+"dev": 1.1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 14816.1,
+"z": 3250.3,
+"parent": "v1711"
+},
+{
+"type": "padNotFlat",
+"dev": 1.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 17309.3,
+"z": 4000.5,
+"parent": "v1714"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 17575,
+"z": 5099.1,
+"parent": "v1716"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 17563.1,
+"z": 5090.9,
+"parent": "v1716"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 17516.2,
+"z": 5831.9,
+"parent": "v1717"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 17304.1,
+"z": 6343.6,
+"parent": "v1718"
+},
+{
+"type": "padNotFlat",
+"dev": 2.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 5672.9,
+"z": 4368.6,
+"parent": "v1719"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 6077.3,
+"z": 4265,
+"parent": "v1720"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 11106,
+"z": 922.2,
+"parent": "v1721"
+},
+{
+"type": "padNotFlat",
+"dev": 7.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 11110.5,
+"z": 931.6,
+"parent": "v1721"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -17174.7,
+"z": 5499.5,
+"parent": "v1727"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -17175.3,
+"z": 5510.8,
+"parent": "v1727"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16867.3,
+"z": 5817.4,
+"parent": "v1728"
+},
+{
+"type": "padNotFlat",
+"dev": 2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16603.6,
+"z": 6394.3,
+"parent": "v1729"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -16932.2,
+"z": 3996.8,
+"parent": "v1730"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -12085.5,
+"z": 2725.2,
+"parent": "v1732"
+},
+{
+"type": "padNotFlat",
+"dev": 0.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -12072.6,
+"z": 2732.5,
+"parent": "v1732"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -12127.5,
+"z": 3107.3,
+"parent": "v1733"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -12124.9,
+"z": 3095.9,
+"parent": "v1733"
+},
+{
+"type": "padNotFlat",
+"dev": 0.9,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -12139,
+"z": 3103,
+"parent": "v1733"
+},
+{
+"type": "padNotFlat",
+"dev": 1.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -1870.8,
+"z": 4072,
+"parent": "v1735"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -492.3,
+"z": 2526.3,
+"parent": "v1737"
+},
+{
+"type": "float",
+"gap": 1.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -702.6,
+"z": 3553.4,
+"parent": "v1739"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -701.4,
+"z": 3537.9,
+"parent": "v1739"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 386.3,
+"z": 5377.6,
+"parent": "v1746"
+},
+{
+"type": "padNotFlat",
+"dev": 1.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 389.4,
+"z": 5392.2,
+"parent": "v1746"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -128.2,
+"z": 6121.6,
+"parent": "v1747"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": -929.6,
+"z": 6863.6,
+"parent": "v1749"
+},
+{
+"type": "padNotFlat",
+"dev": 1.4,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -922.7,
+"z": 6876.8,
+"parent": "v1749"
+},
+{
+"type": "padNotFlat",
+"dev": 1.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": -751,
+"z": 9046.8,
+"parent": "v1752"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 144,
+"z": 9384.6,
+"parent": "v1754"
+},
+{
+"type": "padNotFlat",
+"dev": 2.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 147.9,
+"z": 9367.8,
+"parent": "v1754"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 336.8,
+"z": 11438.8,
+"parent": "v1758"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 409.7,
+"z": 12138.8,
+"parent": "v1759"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 731.6,
+"z": 12470.6,
+"parent": "v1760"
+},
+{
+"type": "padNotFlat",
+"dev": 1.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 1160.6,
+"z": 12579.3,
+"parent": "v1761"
+},
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 1807.9,
+"z": 12931.9,
+"parent": "v1762"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 1356,
+"z": 5399.9,
+"parent": "v1766"
+},
+{
+"type": "padNotFlat",
+"dev": 2.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 7297.6,
+"z": 8688.3,
+"parent": "v1773"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10923,
+"z": 4247.9,
+"parent": "v1775"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10922.7,
+"z": 4234.4,
+"parent": "v1775"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 10933.9,
+"z": 4240.6,
+"parent": "v1775"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10933.5,
+"z": 6350.9,
+"parent": "v1776"
+},
+{
+"type": "padNotFlat",
+"dev": 2.3,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 10944.3,
+"z": 6343.9,
+"parent": "v1776"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 10550.1,
+"z": 6542.6,
+"parent": "v1777"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 8214.5,
+"z": 8187.5,
+"parent": "v1779"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 8215.9,
+"z": 8174.5,
+"parent": "v1779"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 9443.2,
+"z": 10616.2,
+"parent": "v1781"
+},
+{
+"type": "padNotFlat",
+"dev": 5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 9453.7,
+"z": 10623.1,
+"parent": "v1781"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 9953.2,
+"z": 10744.2,
+"parent": "v1782"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10078.3,
+"z": 11082.8,
+"parent": "v1783"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 10078,
+"z": 11093,
+"parent": "v1783"
+},
+{
+"type": "padNotFlat",
+"dev": 1.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 10088.5,
+"z": 11091.9,
+"parent": "v1783"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 13225.2,
+"z": 12096.8,
+"parent": "v1788"
+},
+{
+"type": "padNotFlat",
+"dev": 1.7,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 13215.2,
+"z": 12107.8,
+"parent": "v1788"
+},
+{
+"type": "float",
+"gap": 2.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 12120.2,
+"z": 8399.5,
+"parent": "v1790"
+},
+{
+"type": "padNotFlat",
+"dev": 2,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 12137.5,
+"z": 8395.6,
+"parent": "v1790"
+},
+{
+"type": "padNotFlat",
+"dev": 0.8,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 13448.5,
+"z": 7456.9,
+"parent": "v1793"
+},
+{
+"type": "buried",
+"depth": 3.1,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15222.3,
+"z": 6640.8,
+"parent": "v1798"
+},
+{
+"type": "padNotFlat",
+"dev": 5.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15218.1,
+"z": 6646.1,
+"parent": "v1798"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 14945.7,
+"z": 5917.4,
+"parent": "v1799"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 14949.6,
+"z": 5930.4,
+"parent": "v1799"
+},
+{
+"type": "padNotFlat",
+"dev": 1.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 14957.5,
+"z": 5920.7,
+"parent": "v1799"
+},
+{
+"type": "float",
+"gap": 3.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 14985.1,
+"z": 5161,
+"parent": "v1800"
+},
+{
+"type": "padNotFlat",
+"dev": 3.5,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15000.1,
+"z": 5153.1,
+"parent": "v1800"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15089.7,
+"z": 4654.6,
+"parent": "v1801"
+},
+{
+"type": "padNotFlat",
+"dev": 1.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15105,
+"z": 4652.4,
+"parent": "v1801"
+},
+{
+"type": "padNotFlat",
+"dev": 1.6,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15387.9,
+"z": 4224.8,
+"parent": "v1802"
+},
+{
+"type": "float",
+"gap": 1.7,
+"kind": "gate",
+"src": "landmark",
+"name": "The Cilician Gates",
+"x": -15874.9,
+"z": 364.2,
+"parent": "lm1955"
+},
+{
+"type": "buried",
+"depth": 17.5,
+"kind": "gate",
+"src": "landmark",
+"name": "The Cilician Gates",
+"x": -15874.9,
+"z": 364.2,
+"parent": "lm1955"
+},
+{
+"type": "buried",
+"depth": 2.6,
+"kind": "observatory",
+"src": "landmark",
+"name": "Maragheh Observatory",
+"x": -11354,
+"z": 308.5,
+"parent": "lm1956"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "mosque",
+"src": "landmark",
+"name": "Tarikhaneh Mosque, Damghan",
+"x": -8150.7,
+"z": 912.2,
+"parent": "lm1958"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "mosque",
+"src": "landmark",
+"name": "Tarikhaneh Mosque, Damghan",
+"x": -8150.7,
+"z": 912.2,
+"parent": "lm1958"
+},
+{
+"type": "float",
+"gap": 2,
+"kind": "gate",
+"src": "landmark",
+"name": "The Iron Gate",
+"x": -3151.5,
+"z": -146,
+"parent": "lm1960"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "cairn",
+"src": "landmark",
+"name": "The Pamir: Roof of the World",
+"x": -629.4,
+"z": 395.8,
+"parent": "lm1962"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "stupa",
+"src": "landmark",
+"name": "Mor Stupa",
+"x": 490.9,
+"z": -821.3,
+"parent": "lm1963"
+},
+{
+"type": "float",
+"gap": 1.5,
+"kind": "caves",
+"src": "landmark",
+"name": "Kizil Caves",
+"x": 2966.3,
+"z": -1852.1,
+"parent": "lm1964"
+},
+{
+"type": "float",
+"gap": 15.3,
+"kind": "gate",
+"src": "landmark",
+"name": "Iron Gate Pass of Korla",
+"x": 4424.8,
+"z": -1944.6,
+"parent": "lm1965"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "gate",
+"src": "landmark",
+"name": "Iron Gate Pass of Korla",
+"x": 4424.8,
+"z": -1944.6,
+"parent": "lm1965"
+},
+{
+"type": "float",
+"gap": 2,
+"kind": "tombs",
+"src": "landmark",
+"name": "Western Xia Tombs",
+"x": 12248.5,
+"z": -173.8,
+"parent": "lm1970"
+},
+{
+"type": "float",
+"gap": 4,
+"kind": "gate",
+"src": "landmark",
+"name": "Jianmen Pass",
+"x": 12047.9,
+"z": 2894.9,
+"parent": "lm1973"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "gate",
+"src": "landmark",
+"name": "Jianmen Pass",
+"x": 12047.9,
+"z": 2894.9,
+"parent": "lm1973"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "cairn",
+"src": "landmark",
+"name": "Mount Kailash & Lake Manasarovar",
+"x": 2609.5,
+"z": 3532.2,
+"parent": "lm1974"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "cairn",
+"src": "landmark",
+"name": "Mount Kailash & Lake Manasarovar",
+"x": 2609.5,
+"z": 3532.2,
+"parent": "lm1974"
+},
+{
+"type": "buried",
+"depth": 6.2,
+"kind": "pyramids",
+"src": "landmark",
+"name": "Pyramids of Giza",
+"x": -17368.4,
+"z": 3890,
+"parent": "lm1977"
+},
+{
+"type": "river",
+"kind": "pyramids",
+"src": "landmark",
+"name": "Pyramids of Giza",
+"x": -17368.4,
+"z": 3890,
+"parent": "lm1977"
+},
+{
+"type": "float",
+"gap": 7.5,
+"kind": "karnak",
+"src": "landmark",
+"name": "Karnak",
+"x": -16666.5,
+"z": 6137.9,
+"parent": "lm1978"
+},
+{
+"type": "river",
+"kind": "karnak",
+"src": "landmark",
+"name": "Karnak",
+"x": -16666.5,
+"z": 6137.9,
+"parent": "lm1978"
+},
+{
+"type": "float",
+"gap": 5.3,
+"kind": "rockFacade",
+"src": "landmark",
+"name": "Petra",
+"x": -15595.8,
+"z": 3843.3,
+"parent": "lm1979"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "rockFacade",
+"src": "landmark",
+"name": "Hegra (Mada'in Salih)",
+"x": -14652.8,
+"z": 5629.9,
+"parent": "lm1980"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "ruins",
+"src": "landmark",
+"name": "Great Dam of Marib",
+"x": -11709.7,
+"z": 11306.3,
+"parent": "lm1981"
+},
+{
+"type": "buried",
+"depth": 5.1,
+"kind": "ruins",
+"src": "landmark",
+"name": "Great Dam of Marib",
+"x": -11709.7,
+"z": 11306.3,
+"parent": "lm1981"
+},
+{
+"type": "float",
+"gap": 16.4,
+"kind": "shikhara",
+"src": "landmark",
+"name": "Dilwara Temples, Mount Abu",
+"x": -860.3,
+"z": 6731.3,
+"parent": "lm1982"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "ruins",
+"src": "landmark",
+"name": "Ruins of Taxila",
+"x": -850.1,
+"z": 2125.6,
+"parent": "lm1987"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "zediField",
+"src": "landmark",
+"name": "Plain of Pagan",
+"x": 7941.4,
+"z": 8518.4,
+"parent": "lm1988"
+},
+{
+"type": "float",
+"gap": 4.5,
+"kind": "templeMountain",
+"src": "landmark",
+"name": "Angkor Wat",
+"x": 11257.1,
+"z": 12332.5,
+"parent": "lm1989"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "templeMountain",
+"src": "landmark",
+"name": "Angkor Wat",
+"x": 11257.1,
+"z": 12332.5,
+"parent": "lm1989"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan Jubb Yusuf",
+"x": -15514.7,
+"z": 2514.1,
+"parent": "lm1990"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan of Homs",
+"x": -15077.1,
+"z": 1647.3,
+"parent": "lm1991"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Obruk Han",
+"x": -16524.7,
+"z": -92.8,
+"parent": "lm1994"
+},
+{
+"type": "float",
+"gap": 5.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sultan Han (Kayseri)",
+"x": -15310.6,
+"z": -564.2,
+"parent": "lm1996"
+},
+{
+"type": "buried",
+"depth": 9.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sultan Han (Kayseri)",
+"x": -15310.6,
+"z": -564.2,
+"parent": "lm1996"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Roadside inn, a day out of Nicaea",
+"x": -17557.6,
+"z": -890.2,
+"parent": "lm1997"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Roadside inn, a day out of Smyrna",
+"x": -18334.4,
+"z": -152,
+"parent": "lm2001"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, a day out of Konya",
+"x": -16349.4,
+"z": 376.9,
+"parent": "lm2004"
+},
+{
+"type": "buried",
+"depth": 3.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Ayas",
+"x": -15923.7,
+"z": 379.3,
+"parent": "lm2005"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, a day out of Ancyra",
+"x": -16075.8,
+"z": -1017.7,
+"parent": "lm2006"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, a day out of Ancyra",
+"x": -16324,
+"z": -1394,
+"parent": "lm2008"
+},
+{
+"type": "buried",
+"depth": 4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, a day out of Sinope",
+"x": -16028.6,
+"z": -1675,
+"parent": "lm2009"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Erzurum",
+"x": -12322.6,
+"z": -785.3,
+"parent": "lm2012"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Erzurum",
+"x": -12322.6,
+"z": -785.3,
+"parent": "lm2012"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Tabriz",
+"x": -12174.4,
+"z": -619.7,
+"parent": "lm2013"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, a day out of Sinope",
+"x": -15384.3,
+"z": -1704.3,
+"parent": "lm2015"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Han, two days out of Trebizond",
+"x": -14864.6,
+"z": -1488.8,
+"parent": "lm2016"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Tiflis",
+"x": -12234.5,
+"z": -1517.8,
+"parent": "lm2020"
+},
+{
+"type": "float",
+"gap": 23.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Tiflis",
+"x": -10953.5,
+"z": -1424.3,
+"parent": "lm2022"
+},
+{
+"type": "buried",
+"depth": 9.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Tiflis",
+"x": -10953.5,
+"z": -1424.3,
+"parent": "lm2022"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Baku",
+"x": -10478.5,
+"z": -1270.8,
+"parent": "lm2023"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Derbent",
+"x": -10307.2,
+"z": -1604.7,
+"parent": "lm2024"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Hamadan",
+"x": -11191.8,
+"z": 1858.1,
+"parent": "lm2031"
+},
+{
+"type": "buried",
+"depth": 2.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Hamadan",
+"x": -10808.8,
+"z": 1741.4,
+"parent": "lm2032"
+},
+{
+"type": "buried",
+"depth": 3.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Hamadan",
+"x": -11040.5,
+"z": 862.3,
+"parent": "lm2034"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Hamadan",
+"x": -10768,
+"z": 1230.3,
+"parent": "lm2035"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Isfahan",
+"x": -9682.2,
+"z": 2326.9,
+"parent": "lm2038"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kerman",
+"x": -7430.8,
+"z": 3568,
+"parent": "lm2041"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kerman",
+"x": -6937.7,
+"z": 4420.4,
+"parent": "lm2042"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Hormuz",
+"x": -6995.1,
+"z": 4893.1,
+"parent": "lm2043"
+},
+{
+"type": "buried",
+"depth": 3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Tabriz",
+"x": -10986.7,
+"z": 298.6,
+"parent": "lm2044"
+},
+{
+"type": "buried",
+"depth": 6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Tabriz",
+"x": -10643.7,
+"z": 547.4,
+"parent": "lm2045"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Rayy",
+"x": -9761,
+"z": 912.8,
+"parent": "lm2047"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Rayy",
+"x": -8193,
+"z": 925.3,
+"parent": "lm2049"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Nishapur",
+"x": -7640.8,
+"z": 880.3,
+"parent": "lm2050"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Nishapur",
+"x": -7057.5,
+"z": 862.7,
+"parent": "lm2051"
+},
+{
+"type": "float",
+"gap": 4.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Nishapur",
+"x": -5923.3,
+"z": 669.9,
+"parent": "lm2052"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Merv",
+"x": -5638.2,
+"z": 481.7,
+"parent": "lm2053"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Herat",
+"x": -5524.3,
+"z": 1522.8,
+"parent": "lm2055"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Herat",
+"x": -4529.9,
+"z": 2201.8,
+"parent": "lm2056"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Herat",
+"x": -4024.6,
+"z": 2497,
+"parent": "lm2057"
+},
+{
+"type": "buried",
+"depth": 3.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kabul",
+"x": -2688.8,
+"z": 1631.1,
+"parent": "lm2061"
+},
+{
+"type": "buried",
+"depth": 13.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Balkh",
+"x": -2683.9,
+"z": 1046.1,
+"parent": "lm2063"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Balkh",
+"x": -2742.1,
+"z": 1033.3,
+"parent": "lm2064"
+},
+{
+"type": "buried",
+"depth": 9.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Balkh",
+"x": -2742.1,
+"z": 1033.3,
+"parent": "lm2064"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Balkh",
+"x": -2728.1,
+"z": 849.6,
+"parent": "lm2065"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Merv",
+"x": -4690.6,
+"z": 347.2,
+"parent": "lm2066"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Balkh",
+"x": -3102.6,
+"z": 170.6,
+"parent": "lm2072"
+},
+{
+"type": "buried",
+"depth": 3.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Khujand",
+"x": -2643.9,
+"z": -998.5,
+"parent": "lm2074"
+},
+{
+"type": "buried",
+"depth": 3.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Osh",
+"x": -1279.3,
+"z": -1240,
+"parent": "lm2076"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Osh",
+"x": -567.7,
+"z": -958.3,
+"parent": "lm2077"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kashgar",
+"x": -210.8,
+"z": -844.6,
+"parent": "lm2078"
+},
+{
+"type": "buried",
+"depth": 2.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Badakhshan",
+"x": -1391.6,
+"z": 645.3,
+"parent": "lm2081"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Badakhshan",
+"x": -1029.9,
+"z": 540.5,
+"parent": "lm2082"
+},
+{
+"type": "buried",
+"depth": 3.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Badakhshan",
+"x": -926.8,
+"z": 547.6,
+"parent": "lm2083"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Tashkurgan",
+"x": -604.9,
+"z": 401.1,
+"parent": "lm2084"
+},
+{
+"type": "buried",
+"depth": 15.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Tashkurgan",
+"x": 28.8,
+"z": -191.3,
+"parent": "lm2085"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Kashgar",
+"x": 78,
+"z": -320.8,
+"parent": "lm2086"
+},
+{
+"type": "float",
+"gap": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kashgar",
+"x": 96.4,
+"z": -415.6,
+"parent": "lm2087"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Roadside inn, two days out of Caffa",
+"x": -15734.7,
+"z": -4343.5,
+"parent": "lm2100"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Gurganj",
+"x": -7653.9,
+"z": -3154.8,
+"parent": "lm2105"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Gurganj",
+"x": -5696.1,
+"z": -1860.3,
+"parent": "lm2108"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Bukhara",
+"x": -5219.8,
+"z": -1560.8,
+"parent": "lm2109"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Balasagun",
+"x": -407.5,
+"z": -2465.4,
+"parent": "lm2127"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Almaliq",
+"x": 1181.5,
+"z": -2737.7,
+"parent": "lm2129"
+},
+{
+"type": "buried",
+"depth": 3.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Yam station, two days out of Almaliq",
+"x": 3191.5,
+"z": -3244.2,
+"parent": "lm2132"
+},
+{
+"type": "buried",
+"depth": 3.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Yam station, three days out of Almaliq",
+"x": 3508.5,
+"z": -3293.7,
+"parent": "lm2133"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Beshbalik",
+"x": 4629.6,
+"z": -3111.6,
+"parent": "lm2135"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Beshbalik",
+"x": 5088.7,
+"z": -3078.6,
+"parent": "lm2136"
+},
+{
+"type": "float",
+"gap": 3.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Khotan",
+"x": 1416.8,
+"z": 144.3,
+"parent": "lm2137"
+},
+{
+"type": "buried",
+"depth": 8.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Khotan",
+"x": 2525,
+"z": 400,
+"parent": "lm2138"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Cherchen",
+"x": 3545.2,
+"z": 132.2,
+"parent": "lm2140"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Aksu",
+"x": 1288.3,
+"z": -1154.5,
+"parent": "lm2146"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kucha",
+"x": 2599.5,
+"z": -1760.1,
+"parent": "lm2148"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Qocho",
+"x": 5211.5,
+"z": -2374.7,
+"parent": "lm2151"
+},
+{
+"type": "buried",
+"depth": 3.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Qocho",
+"x": 6283.3,
+"z": -2353.9,
+"parent": "lm2152"
+},
+{
+"type": "buried",
+"depth": 4.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kumul",
+"x": 6769.5,
+"z": -2389.8,
+"parent": "lm2153"
+},
+{
+"type": "buried",
+"depth": 11.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kumul",
+"x": 7364.9,
+"z": -1861.5,
+"parent": "lm2154"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Shazhou",
+"x": 8299.8,
+"z": -1183.1,
+"parent": "lm2156"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Lanzhou",
+"x": 11268.3,
+"z": 588.7,
+"parent": "lm2161"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Lanzhou",
+"x": 11852.7,
+"z": 1357.5,
+"parent": "lm2162"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Chang'an",
+"x": 12239.5,
+"z": 1732.4,
+"parent": "lm2163"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Chang'an",
+"x": 12782.2,
+"z": 1839.5,
+"parent": "lm2164"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Luoyang",
+"x": 14304.4,
+"z": 1649.8,
+"parent": "lm2166"
+},
+{
+"type": "float",
+"gap": 2.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Liangzhou",
+"x": 11411.8,
+"z": 199.4,
+"parent": "lm2171"
+},
+{
+"type": "float",
+"gap": 5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Xingqing",
+"x": 12163.5,
+"z": 35.3,
+"parent": "lm2173"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Xingqing",
+"x": 13380.3,
+"z": -800.8,
+"parent": "lm2175"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Datong",
+"x": 14467.8,
+"z": -1053.5,
+"parent": "lm2177"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Datong",
+"x": 15559.6,
+"z": -1201.5,
+"parent": "lm2178"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Datong",
+"x": 15436.6,
+"z": -1489.5,
+"parent": "lm2180"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Zhending",
+"x": 15587.5,
+"z": 478.8,
+"parent": "lm2184"
+},
+{
+"type": "buried",
+"depth": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Chang'an",
+"x": 13155.2,
+"z": 2026.8,
+"parent": "lm2186"
+},
+{
+"type": "buried",
+"depth": 6.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Chengdu",
+"x": 12498.9,
+"z": 2562.9,
+"parent": "lm2188"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Chengdu",
+"x": 12167.2,
+"z": 2784.2,
+"parent": "lm2189"
+},
+{
+"type": "float",
+"gap": 2.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Chengdu",
+"x": 11773.6,
+"z": 3138.7,
+"parent": "lm2190"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Chang'an",
+"x": 13813.9,
+"z": 2048.5,
+"parent": "lm2191"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Xiangyang",
+"x": 14167.9,
+"z": 2279.5,
+"parent": "lm2192"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Ezhou",
+"x": 16003.4,
+"z": 4173.5,
+"parent": "lm2195"
+},
+{
+"type": "float",
+"gap": 2.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Quinsai",
+"x": 17152.3,
+"z": 4110.5,
+"parent": "lm2197"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Quinsai",
+"x": 17666.4,
+"z": 4451.5,
+"parent": "lm2198"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Fuzhou",
+"x": 17628.6,
+"z": 4936.5,
+"parent": "lm2199"
+},
+{
+"type": "float",
+"gap": 2.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Khotan",
+"x": 1968.6,
+"z": 647.3,
+"parent": "lm2201"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Ngari",
+"x": 1829.9,
+"z": 1322.8,
+"parent": "lm2202"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, two days out of Ngari",
+"x": 1801.7,
+"z": 1411.3,
+"parent": "lm2203"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Ngari",
+"x": 1814.3,
+"z": 1854.8,
+"parent": "lm2204"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Ngari",
+"x": 2058.7,
+"z": 2812.6,
+"parent": "lm2205"
+},
+{
+"type": "float",
+"gap": 3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, two days out of Ngari",
+"x": 2272,
+"z": 3070.6,
+"parent": "lm2206"
+},
+{
+"type": "buried",
+"depth": 6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, three days out of Ngari",
+"x": 2504.6,
+"z": 3420.7,
+"parent": "lm2207"
+},
+{
+"type": "buried",
+"depth": 5.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, four days out of Ngari",
+"x": 2794,
+"z": 3677.4,
+"parent": "lm2208"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, three days out of Sakya",
+"x": 3406.6,
+"z": 4077.9,
+"parent": "lm2209"
+},
+{
+"type": "float",
+"gap": 4.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, three days out of Sakya",
+"x": 3607.2,
+"z": 4161.3,
+"parent": "lm2210"
+},
+{
+"type": "buried",
+"depth": 3.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, two days out of Sakya",
+"x": 4074.3,
+"z": 4294.3,
+"parent": "lm2211"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Sakya",
+"x": 4602.1,
+"z": 4407.6,
+"parent": "lm2212"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Lhasa",
+"x": 5927.7,
+"z": 4304,
+"parent": "lm2214"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, four days out of Lhasa",
+"x": 6897.8,
+"z": 2204.6,
+"parent": "lm2218"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, four days out of Lhasa",
+"x": 7218.4,
+"z": 1792.7,
+"parent": "lm2219"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, five days out of Lhasa",
+"x": 7395.5,
+"z": 1463.9,
+"parent": "lm2220"
+},
+{
+"type": "buried",
+"depth": 5.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, five days out of Lhasa",
+"x": 7446.1,
+"z": 1437.7,
+"parent": "lm2221"
+},
+{
+"type": "buried",
+"depth": 4.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, five days out of Xining",
+"x": 7762.1,
+"z": 935,
+"parent": "lm2222"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, five days out of Xining",
+"x": 7820,
+"z": 824.9,
+"parent": "lm2224"
+},
+{
+"type": "buried",
+"depth": 9.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, four days out of Xining",
+"x": 8442.7,
+"z": 699.8,
+"parent": "lm2225"
+},
+{
+"type": "float",
+"gap": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, three days out of Xining",
+"x": 9001.2,
+"z": 738.5,
+"parent": "lm2226"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, two days out of Xining",
+"x": 9577.8,
+"z": 786.5,
+"parent": "lm2227"
+},
+{
+"type": "float",
+"gap": 5.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Xining",
+"x": 9991.8,
+"z": 771.8,
+"parent": "lm2228"
+},
+{
+"type": "buried",
+"depth": 3.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Lanzhou",
+"x": 10959.3,
+"z": 845.2,
+"parent": "lm2229"
+},
+{
+"type": "buried",
+"depth": 5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Ayla",
+"x": -16152.7,
+"z": 4081.2,
+"parent": "lm2237"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Roadside inn, a day out of Damascus",
+"x": -15379.4,
+"z": 2723.8,
+"parent": "lm2238"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Karak",
+"x": -15440.2,
+"z": 3023.6,
+"parent": "lm2239"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Ayla",
+"x": -15640.5,
+"z": 3837.7,
+"parent": "lm2240"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, two days out of a\u1e6d-\u1e6c\u0101\u02beif",
+"x": -13652.1,
+"z": 7261.7,
+"parent": "lm2244"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, two days out of Baghdad",
+"x": -12314.7,
+"z": 3454.4,
+"parent": "lm2247"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, two days out of Fayd",
+"x": -12524.1,
+"z": 3960.8,
+"parent": "lm2248"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Fayd",
+"x": -13223.4,
+"z": 6085.5,
+"parent": "lm2251"
+},
+{
+"type": "buried",
+"depth": 3.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Najr\u0101n",
+"x": -12549.1,
+"z": 9960.5,
+"parent": "lm2258"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Najr\u0101n",
+"x": -12285.8,
+"z": 10568.8,
+"parent": "lm2259"
+},
+{
+"type": "float",
+"gap": 3.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of \u1e62an\u02bf\u0101\u02be",
+"x": -12248.4,
+"z": 10908.5,
+"parent": "lm2260"
+},
+{
+"type": "float",
+"gap": 4.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of \u1e62an\u02bf\u0101\u02be",
+"x": -12152.7,
+"z": 11728,
+"parent": "lm2261"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of ash-Shi\u1e25r",
+"x": -10415.9,
+"z": 11901.3,
+"parent": "lm2264"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of \u1e62an\u02bf\u0101\u02be",
+"x": -11682.7,
+"z": 11295.7,
+"parent": "lm2265"
+},
+{
+"type": "buried",
+"depth": 7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of \u1e62an\u02bf\u0101\u02be",
+"x": -11476.7,
+"z": 11407.5,
+"parent": "lm2266"
+},
+{
+"type": "buried",
+"depth": 7.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of Shib\u0101m",
+"x": -10934.4,
+"z": 11272.8,
+"parent": "lm2267"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of ash-Shi\u1e25r",
+"x": -9581,
+"z": 11383.8,
+"parent": "lm2268"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, two days out of \u1e92af\u0101r",
+"x": -9149.6,
+"z": 11112.5,
+"parent": "lm2269"
+},
+{
+"type": "float",
+"gap": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Khan, a day out of \u1e92af\u0101r",
+"x": -9075.7,
+"z": 11067.7,
+"parent": "lm2270"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Qandah\u0101r",
+"x": -4151.8,
+"z": 3251.4,
+"parent": "lm2275"
+},
+{
+"type": "float",
+"gap": 2.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Qandah\u0101r",
+"x": -4237.5,
+"z": 3087.8,
+"parent": "lm2278"
+},
+{
+"type": "float",
+"gap": 1.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Qandah\u0101r",
+"x": -3263.4,
+"z": 3730.1,
+"parent": "lm2279"
+},
+{
+"type": "buried",
+"depth": 3.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Qandah\u0101r",
+"x": -2951.9,
+"z": 4192.6,
+"parent": "lm2280"
+},
+{
+"type": "buried",
+"depth": 4.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, two days out of Mult\u0101n",
+"x": -2437.7,
+"z": 4201.5,
+"parent": "lm2281"
+},
+{
+"type": "buried",
+"depth": 7.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Mult\u0101n",
+"x": -1981.4,
+"z": 4104.5,
+"parent": "lm2282"
+},
+{
+"type": "float",
+"gap": 6.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Kabul",
+"x": -1781.8,
+"z": 1816.8,
+"parent": "lm2283"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Kabul",
+"x": -1444.9,
+"z": 1935.9,
+"parent": "lm2284"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Lahore",
+"x": -1131.6,
+"z": 2028.6,
+"parent": "lm2285"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Ajmer",
+"x": 212.3,
+"z": 5492.8,
+"parent": "lm2294"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Th\u0101na",
+"x": -551.1,
+"z": 9088.7,
+"parent": "lm2298"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Pa\u1e47\u1e0dharpur",
+"x": 169.6,
+"z": 9626,
+"parent": "lm2300"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Pa\u1e47\u1e0dharpur",
+"x": 305.3,
+"z": 10741.1,
+"parent": "lm2301"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Dv\u0101rasamudra",
+"x": 390,
+"z": 11838.9,
+"parent": "lm2303"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Sarai, a day out of Dv\u0101rasamudra",
+"x": 913.9,
+"z": 12521.7,
+"parent": "lm2304"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Sakya",
+"x": 4741.6,
+"z": 4674.3,
+"parent": "lm2314"
+},
+{
+"type": "buried",
+"depth": 7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Rest house, a day out of Sakya",
+"x": 4737.4,
+"z": 4669.2,
+"parent": "lm2315"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Pagan",
+"x": 7292.2,
+"z": 8847.8,
+"parent": "lm2317"
+},
+{
+"type": "float",
+"gap": 3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Pagan",
+"x": 7692.3,
+"z": 9022.5,
+"parent": "lm2318"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Chengdu",
+"x": 10996.4,
+"z": 4064.8,
+"parent": "lm2319"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Dali",
+"x": 10370.5,
+"z": 6402.7,
+"parent": "lm2323"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Kaungsin",
+"x": 9174.2,
+"z": 6665.9,
+"parent": "lm2325"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Tambralinga",
+"x": 9700.1,
+"z": 14470,
+"parent": "lm2337"
+},
+{
+"type": "buried",
+"depth": 5.2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Tambralinga",
+"x": 9996,
+"z": 15467.1,
+"parent": "lm2338"
+},
+{
+"type": "float",
+"gap": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Vijaya",
+"x": 12575,
+"z": 12039.3,
+"parent": "lm2341"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, two days out of Vijaya",
+"x": 12575,
+"z": 12039.3,
+"parent": "lm2341"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Vijaya",
+"x": 12951.7,
+"z": 12056.1,
+"parent": "lm2342"
+},
+{
+"type": "buried",
+"depth": 2.9,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, three days out of Th\u0103ng Long",
+"x": 12345.8,
+"z": 10140.7,
+"parent": "lm2345"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, three days out of Vijaya",
+"x": 12649.9,
+"z": 10623,
+"parent": "lm2346"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Caravanserai, a day out of Vijaya",
+"x": 13272.9,
+"z": 11429,
+"parent": "lm2348"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Yachi",
+"x": 11119.5,
+"z": 6843.5,
+"parent": "lm2349"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Th\u0103ng Long",
+"x": 11633.4,
+"z": 7609,
+"parent": "lm2351"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Guangzhou",
+"x": 14061.1,
+"z": 7044.8,
+"parent": "lm2355"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Guangzhou",
+"x": 14572.2,
+"z": 7249.6,
+"parent": "lm2356"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Guangzhou",
+"x": 15118.7,
+"z": 6452.2,
+"parent": "lm2361"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, two days out of Tanzhou",
+"x": 14965.4,
+"z": 6019.8,
+"parent": "lm2362"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "caravanserai",
+"src": "landmark",
+"name": "Post station, a day out of Tanzhou",
+"x": 14891.8,
+"z": 5507.3,
+"parent": "lm2363"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -17802.3,
+"z": 37.3,
+"parent": "p2401"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16923.7,
+"z": 46.1,
+"parent": "p2861"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16154.4,
+"z": -206.2,
+"parent": "p3281"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15720.6,
+"z": -304,
+"parent": "p3511"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16230.4,
+"z": 360,
+"parent": "p3925"
+},
+{
+"type": "buried",
+"depth": 2.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15788.2,
+"z": 409.7,
+"parent": "p4155"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16400.9,
+"z": -988.8,
+"parent": "p4460"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -16287.3,
+"z": -1002.7,
+"parent": "p4520"
+},
+{
+"type": "buried",
+"depth": 3.2,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -16287.3,
+"z": -1002.7,
+"parent": "p4520"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15513.6,
+"z": -979,
+"parent": "p4920"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15085,
+"z": -812.3,
+"parent": "p6239"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16202.5,
+"z": -1490,
+"parent": "p5534"
+},
+{
+"type": "buried",
+"depth": 3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15889.3,
+"z": -1810.4,
+"parent": "p5764"
+},
+{
+"type": "float",
+"gap": 3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15399.5,
+"z": -483,
+"parent": "p6009"
+},
+{
+"type": "buried",
+"depth": 7.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15399.5,
+"z": -483,
+"parent": "p6009"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -14313,
+"z": -902.2,
+"parent": "p6642"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13785.5,
+"z": -892.6,
+"parent": "p6910"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13082.3,
+"z": -925.3,
+"parent": "p7266"
+},
+{
+"type": "buried",
+"depth": 8.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12286.9,
+"z": -782.9,
+"parent": "p7726"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11933.4,
+"z": -380.1,
+"parent": "p8186"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11549,
+"z": -139.7,
+"parent": "p8416"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15017,
+"z": 1118.4,
+"parent": "p8980"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15123.2,
+"z": 1552.4,
+"parent": "p9210"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15215.2,
+"z": 1932.1,
+"parent": "p9440"
+},
+{
+"type": "buried",
+"depth": 5.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15215.2,
+"z": 1932.1,
+"parent": "p9440"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15583.5,
+"z": -1835.2,
+"parent": "p9719"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15184.9,
+"z": -1597.1,
+"parent": "p9949"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15184.9,
+"z": -1597.1,
+"parent": "p9949"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13458.7,
+"z": -1028.8,
+"parent": "p10945"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13100.6,
+"z": -1031.4,
+"parent": "p11145"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12685.8,
+"z": -1204.9,
+"parent": "p11375"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12685.8,
+"z": -1204.9,
+"parent": "p11375"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12316.5,
+"z": -1460.1,
+"parent": "p11634"
+},
+{
+"type": "float",
+"gap": 5.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10883.1,
+"z": -1396.2,
+"parent": "p12582"
+},
+{
+"type": "buried",
+"depth": 5.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10883.1,
+"z": -1396.2,
+"parent": "p12582"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10443.5,
+"z": -1294.5,
+"parent": "p12812"
+},
+{
+"type": "buried",
+"depth": 2.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10012,
+"z": -1196.6,
+"parent": "p13042"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10049.6,
+"z": -1396,
+"parent": "p13205"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10049.6,
+"z": -1396,
+"parent": "p13205"
+},
+{
+"type": "float",
+"gap": 2.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10374.8,
+"z": -1715.9,
+"parent": "p13435"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -14476.9,
+"z": 753.8,
+"parent": "p13862"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12985.2,
+"z": 755.2,
+"parent": "p14652"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -12502.4,
+"z": 1026.5,
+"parent": "p14966"
+},
+{
+"type": "float",
+"gap": 3.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12506.3,
+"z": 1049.2,
+"parent": "p14976"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11587.6,
+"z": 1889.3,
+"parent": "p16019"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11144.7,
+"z": 1862.2,
+"parent": "p16249"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11144.7,
+"z": 1862.2,
+"parent": "p16249"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11376.6,
+"z": 187.3,
+"parent": "p16818"
+},
+{
+"type": "buried",
+"depth": 3.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11177.8,
+"z": 605.6,
+"parent": "p17048"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10983.4,
+"z": 990.5,
+"parent": "p17278"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10705.8,
+"z": 1347.1,
+"parent": "p17508"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9852.3,
+"z": 1312.3,
+"parent": "p18034"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9402.7,
+"z": 1243.4,
+"parent": "p18264"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9356.3,
+"z": 1153.4,
+"parent": "p22491"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10325,
+"z": 1791.7,
+"parent": "p18433"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9992,
+"z": 2101.7,
+"parent": "p18663"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8557.2,
+"z": 2892.6,
+"parent": "p19505"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -7965.8,
+"z": 3200.3,
+"parent": "p19848"
+},
+{
+"type": "buried",
+"depth": 3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -7257.9,
+"z": 3744.8,
+"parent": "p20308"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -7005.2,
+"z": 4088.3,
+"parent": "p20535"
+},
+{
+"type": "float",
+"gap": 1.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6959.6,
+"z": 4061,
+"parent": "p110664"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6948.6,
+"z": 4529.8,
+"parent": "p20765"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10881.4,
+"z": 359,
+"parent": "p21571"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10562,
+"z": 632.8,
+"parent": "p21801"
+},
+{
+"type": "buried",
+"depth": 6.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10562,
+"z": 632.8,
+"parent": "p21801"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10126.7,
+"z": 760.4,
+"parent": "p22031"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10126.7,
+"z": 760.4,
+"parent": "p22031"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9709.9,
+"z": 931.7,
+"parent": "p22261"
+},
+{
+"type": "buried",
+"depth": 5.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9709.9,
+"z": 931.7,
+"parent": "p22261"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9075.9,
+"z": 1235,
+"parent": "p22645"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9075.9,
+"z": 1235,
+"parent": "p22645"
+},
+{
+"type": "float",
+"gap": 3.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8653.1,
+"z": 1119.6,
+"parent": "p22875"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6911.8,
+"z": 863.7,
+"parent": "p23795"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6179.3,
+"z": 815.6,
+"parent": "p24173"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5797.8,
+"z": 657,
+"parent": "p24403"
+},
+{
+"type": "buried",
+"depth": 6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5797.8,
+"z": 657,
+"parent": "p24403"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5509.4,
+"z": 411.2,
+"parent": "p24633"
+},
+{
+"type": "buried",
+"depth": 3.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4867.5,
+"z": 1965.1,
+"parent": "p25797"
+},
+{
+"type": "buried",
+"depth": 2.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4478.6,
+"z": 2199.3,
+"parent": "p26027"
+},
+{
+"type": "buried",
+"depth": 2.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4110,
+"z": 2447.9,
+"parent": "p26257"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -3709.8,
+"z": 2612.1,
+"parent": "p26487"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2879.5,
+"z": 2454.1,
+"parent": "p26947"
+},
+{
+"type": "float",
+"gap": 3.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2526.4,
+"z": 2161.8,
+"parent": "p27177"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2517.5,
+"z": 1660.2,
+"parent": "p27549"
+},
+{
+"type": "buried",
+"depth": 3.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2752.2,
+"z": 1365.9,
+"parent": "p28009"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2736.4,
+"z": 938.5,
+"parent": "p28469"
+},
+{
+"type": "buried",
+"depth": 6.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2736.4,
+"z": 938.5,
+"parent": "p28469"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4729,
+"z": -308.5,
+"parent": "p30267"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4393.5,
+"z": -610.1,
+"parent": "p30497"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -3497,
+"z": -895.7,
+"parent": "p31019"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -3287.5,
+"z": -854.8,
+"parent": "p31129"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -3065.2,
+"z": -883.8,
+"parent": "p50747"
+},
+{
+"type": "buried",
+"depth": 2.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2521.8,
+"z": -1016.5,
+"parent": "p32310"
+},
+{
+"type": "float",
+"gap": 2.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1463.1,
+"z": -1287,
+"parent": "p32865"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1007,
+"z": -1254.7,
+"parent": "p33095"
+},
+{
+"type": "float",
+"gap": 2.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -736.3,
+"z": -1078.7,
+"parent": "p33280"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -513.8,
+"z": -925.8,
+"parent": "p33510"
+},
+{
+"type": "buried",
+"depth": 6.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -513.8,
+"z": -925.8,
+"parent": "p33510"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -89.2,
+"z": -785,
+"parent": "p33740"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2968.6,
+"z": 634.1,
+"parent": "p34101"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1563,
+"z": 561,
+"parent": "p34855"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -1305.6,
+"z": 640.8,
+"parent": "p35055"
+},
+{
+"type": "float",
+"gap": 6.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1265.8,
+"z": 599.4,
+"parent": "p35085"
+},
+{
+"type": "buried",
+"depth": 3.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1265.8,
+"z": 599.4,
+"parent": "p35085"
+},
+{
+"type": "float",
+"gap": 2,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -1186.3,
+"z": 576.2,
+"parent": "p35125"
+},
+{
+"type": "buried",
+"depth": 3.1,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -1186.3,
+"z": 576.2,
+"parent": "p35125"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -813.2,
+"z": 528.8,
+"parent": "p35315"
+},
+{
+"type": "buried",
+"depth": 5.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -813.2,
+"z": 528.8,
+"parent": "p35315"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -648.4,
+"z": 408.3,
+"parent": "p35545"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -648.4,
+"z": 408.3,
+"parent": "p35545"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -635,
+"z": 408.2,
+"parent": "p35545"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -153.9,
+"z": 237,
+"parent": "p36005"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -153.9,
+"z": 237,
+"parent": "p36005"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 6.2,
+"z": -75.9,
+"parent": "p36292"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 6.2,
+"z": -75.9,
+"parent": "p36292"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -25.2,
+"z": -235.6,
+"parent": "p36522"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": -25.2,
+"z": -235.6,
+"parent": "p36522"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 198.2,
+"z": -527,
+"parent": "p36982"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 198.2,
+"z": -527,
+"parent": "p36982"
+},
+{
+"type": "float",
+"gap": 2.3,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 337.6,
+"z": -673.9,
+"parent": "p37192"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 337.6,
+"z": -673.9,
+"parent": "p37192"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10657.9,
+"z": -2231.2,
+"parent": "p37349"
+},
+{
+"type": "buried",
+"depth": 4.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10657.9,
+"z": -2231.2,
+"parent": "p37349"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -11258.7,
+"z": -3438.7,
+"parent": "p38039"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -10666,
+"z": -4544,
+"parent": "p38725"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -10241.8,
+"z": -4702.8,
+"parent": "p38955"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -9800.1,
+"z": -4703.7,
+"parent": "p39185"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -11956.4,
+"z": -4801,
+"parent": "p40032"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -12405.9,
+"z": -4815.9,
+"parent": "p40262"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -13293.4,
+"z": -4669.4,
+"parent": "p40722"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -13747.6,
+"z": -4623,
+"parent": "p40952"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -14267.8,
+"z": -4605.4,
+"parent": "p41219"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -15157.3,
+"z": -4534.2,
+"parent": "p41679"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -8764.6,
+"z": -4291.9,
+"parent": "p42944"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -7088.1,
+"z": -2834.4,
+"parent": "p44094"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4907,
+"z": -1378.4,
+"parent": "p45449"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "ovoo",
+"src": "prop",
+"name": null,
+"x": -9193.9,
+"z": -4769.3,
+"parent": "p45933"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -7708.3,
+"z": -4949.8,
+"parent": "p46703"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -6376.6,
+"z": -4862.9,
+"parent": "p47393"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": -5937.7,
+"z": -4815.6,
+"parent": "p47623"
+},
+{
+"type": "float",
+"gap": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2701,
+"z": -2469.6,
+"parent": "p49693"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2701,
+"z": -2469.6,
+"parent": "p49693"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2129.6,
+"z": -1830.9,
+"parent": "p50924"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1853.8,
+"z": -2190.6,
+"parent": "p51154"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1525.3,
+"z": -2450.1,
+"parent": "p51981"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1200,
+"z": -2461.5,
+"parent": "p52143"
+},
+{
+"type": "float",
+"gap": 2.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -313.6,
+"z": -2400.4,
+"parent": "p52603"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 705.1,
+"z": -2686.3,
+"parent": "p53157"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1162.5,
+"z": -2737.5,
+"parent": "p53387"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1162.5,
+"z": -2737.5,
+"parent": "p53387"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 1598.2,
+"z": -2875,
+"parent": "p53617"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 1598.2,
+"z": -2875,
+"parent": "p53617"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 2534.4,
+"z": -3109.6,
+"parent": "p54111"
+},
+{
+"type": "buried",
+"depth": 5.2,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 2534.4,
+"z": -3109.6,
+"parent": "p54111"
+},
+{
+"type": "float",
+"gap": 11.5,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 2927.3,
+"z": -3263.1,
+"parent": "p54341"
+},
+{
+"type": "buried",
+"depth": 10.3,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 2927.3,
+"z": -3263.1,
+"parent": "p54341"
+},
+{
+"type": "float",
+"gap": 10.9,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 3633.5,
+"z": -3267.5,
+"parent": "p54801"
+},
+{
+"type": "buried",
+"depth": 11.9,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 3633.5,
+"z": -3267.5,
+"parent": "p54801"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4937.5,
+"z": -3088.3,
+"parent": "p55491"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4937.5,
+"z": -3088.3,
+"parent": "p55491"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 5316,
+"z": -3059.7,
+"parent": "p55721"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 5636.7,
+"z": -2860.8,
+"parent": "p55977"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 5636.7,
+"z": -2860.8,
+"parent": "p55977"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1835.5,
+"z": 397.4,
+"parent": "p57255"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2171.2,
+"z": 439.9,
+"parent": "p57430"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2623.7,
+"z": 399.1,
+"parent": "p57660"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2623.7,
+"z": 399.1,
+"parent": "p57660"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 5318.3,
+"z": -533.7,
+"parent": "p59117"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 5375.7,
+"z": -553.9,
+"parent": "p59147"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 5428.4,
+"z": -570.7,
+"parent": "p59177"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 5543.8,
+"z": -574.6,
+"parent": "p59237"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 5826.9,
+"z": -670.3,
+"parent": "p59387"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 6177.2,
+"z": -703.5,
+"parent": "p59567"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7042.1,
+"z": -884.8,
+"parent": "p60017"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7559.8,
+"z": -981.3,
+"parent": "p60287"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7617.8,
+"z": -984.3,
+"parent": "p60317"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7641,
+"z": -1105.9,
+"parent": "p64865"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1410.8,
+"z": -1183.7,
+"parent": "p60973"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2299.9,
+"z": -1645.7,
+"parent": "p61484"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2299.9,
+"z": -1645.7,
+"parent": "p61484"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2727.1,
+"z": -1754.5,
+"parent": "p61714"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 2727.1,
+"z": -1754.5,
+"parent": "p61714"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 3371.3,
+"z": -1857.4,
+"parent": "p62047"
+},
+{
+"type": "buried",
+"depth": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 3371.3,
+"z": -1857.4,
+"parent": "p62047"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 4309.8,
+"z": -1887.5,
+"parent": "p62527"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4512.6,
+"z": -2081.6,
+"parent": "p62689"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4512.6,
+"z": -2081.6,
+"parent": "p62689"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4905.7,
+"z": -2285.6,
+"parent": "p62919"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 4905.7,
+"z": -2285.6,
+"parent": "p62919"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 5352.8,
+"z": -2363.2,
+"parent": "p63149"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 5352.8,
+"z": -2363.2,
+"parent": "p63149"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 6417,
+"z": -2358,
+"parent": "p63691"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 6417,
+"z": -2358,
+"parent": "p63691"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 6868.7,
+"z": -2382.7,
+"parent": "p63921"
+},
+{
+"type": "float",
+"gap": 3.9,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7290.7,
+"z": -2358.3,
+"parent": "p64175"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7320.2,
+"z": -2329.8,
+"parent": "p64190"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7320.2,
+"z": -2329.8,
+"parent": "p64190"
+},
+{
+"type": "float",
+"gap": 3.8,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7294.8,
+"z": -2297.2,
+"parent": "p64205"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7294.9,
+"z": -2183.8,
+"parent": "p64265"
+},
+{
+"type": "float",
+"gap": 2.9,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7301.2,
+"z": -2239.4,
+"parent": "p64235"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7303.7,
+"z": -2191.8,
+"parent": "p64260"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7303.7,
+"z": -2191.8,
+"parent": "p64260"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7314.2,
+"z": -2148.2,
+"parent": "p64280"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7314.2,
+"z": -2148.2,
+"parent": "p64280"
+},
+{
+"type": "float",
+"gap": 4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7282.7,
+"z": -2121.1,
+"parent": "p64295"
+},
+{
+"type": "float",
+"gap": 3.7,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7293.8,
+"z": -2062.4,
+"parent": "p64325"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7314.3,
+"z": -1998.2,
+"parent": "p64355"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7352.3,
+"z": -1983,
+"parent": "p64370"
+},
+{
+"type": "buried",
+"depth": 2.1,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7352.3,
+"z": -1983,
+"parent": "p64370"
+},
+{
+"type": "float",
+"gap": 2.6,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7328,
+"z": -1949.3,
+"parent": "p64385"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7331.9,
+"z": -1891.1,
+"parent": "p64415"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7350.1,
+"z": -1802.2,
+"parent": "p64460"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 7350.1,
+"z": -1802.2,
+"parent": "p64460"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7341.4,
+"z": -1591.9,
+"parent": "p64565"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7541.2,
+"z": -1175.8,
+"parent": "p64805"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7822.1,
+"z": -1082.6,
+"parent": "p64956"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 7872.9,
+"z": -1115.1,
+"parent": "p64986"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 8192.7,
+"z": -1195.5,
+"parent": "p65166"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 9843,
+"z": -563.6,
+"parent": "p66081"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 9894.6,
+"z": -547.1,
+"parent": "p66111"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10139.1,
+"z": -404.1,
+"parent": "p66263"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10341.4,
+"z": -282,
+"parent": "p66383"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10446,
+"z": -229.6,
+"parent": "p66443"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10488.5,
+"z": -193.9,
+"parent": "p66473"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10540.3,
+"z": -157.2,
+"parent": "p66503"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10704.9,
+"z": -87.5,
+"parent": "p66593"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "hanwall",
+"src": "prop",
+"name": null,
+"x": 10750.3,
+"z": -53.6,
+"parent": "p66623"
+},
+{
+"type": "float",
+"gap": 3.8,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 11345.6,
+"z": 907.6,
+"parent": "p67294"
+},
+{
+"type": "buried",
+"depth": 6.7,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 11345.6,
+"z": 907.6,
+"parent": "p67294"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "milestone",
+"src": "prop",
+"name": null,
+"x": 11282.2,
+"z": 943.7,
+"parent": "p92245"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "milestone",
+"src": "prop",
+"name": null,
+"x": 11282.2,
+"z": 943.7,
+"parent": "p92245"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 17244.4,
+"z": 2623.8,
+"parent": "p70678"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 17244.4,
+"z": 2623.8,
+"parent": "p70678"
+},
+{
+"type": "road",
+"at": [
+12123.6,
+108.4
+],
+"kind": "milestone",
+"src": "prop",
+"name": null,
+"x": 12124,
+"z": 108,
+"parent": "p72233"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 16190.3,
+"z": -2149.2,
+"parent": "p75488"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 16182.7,
+"z": -1966.1,
+"parent": "p75648"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "yurts",
+"src": "prop",
+"name": null,
+"x": 16182.7,
+"z": -1966.1,
+"parent": "p75648"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 1908.1,
+"z": 694.3,
+"parent": "p83705"
+},
+{
+"type": "float",
+"gap": 1.2,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1949.2,
+"z": 818.3,
+"parent": "p83875"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1949.2,
+"z": 818.3,
+"parent": "p83875"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1907.5,
+"z": 1015.8,
+"parent": "p84105"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1907.5,
+"z": 1015.8,
+"parent": "p84105"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1828.6,
+"z": 1259.7,
+"parent": "p84335"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "beacon",
+"src": "prop",
+"name": null,
+"x": 1828.6,
+"z": 1259.7,
+"parent": "p84335"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "chorten",
+"src": "prop",
+"name": null,
+"x": 5711.1,
+"z": 4332.4,
+"parent": "p87599"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "flags",
+"src": "prop",
+"name": null,
+"x": 5769.6,
+"z": 4318,
+"parent": "p87629"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "flags",
+"src": "prop",
+"name": null,
+"x": 7663.4,
+"z": 1006.9,
+"parent": "p90127"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 11207.2,
+"z": 916.1,
+"parent": "p92205"
+},
+{
+"type": "buried",
+"depth": 3.9,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 11207.2,
+"z": 916.1,
+"parent": "p92205"
+},
+{
+"type": "float",
+"gap": 2.1,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -15537.4,
+"z": 2515.8,
+"parent": "p92413"
+},
+{
+"type": "float",
+"gap": 2.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16602.9,
+"z": 3512.1,
+"parent": "p93412"
+},
+{
+"type": "float",
+"gap": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16550.1,
+"z": 6710,
+"parent": "p95888"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16576.8,
+"z": 3985.5,
+"parent": "p96369"
+},
+{
+"type": "float",
+"gap": 2.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -16149.8,
+"z": 4123.5,
+"parent": "p96599"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": -16042.9,
+"z": 4128.4,
+"parent": "p96689"
+},
+{
+"type": "buried",
+"depth": 2.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15320.7,
+"z": 2475.2,
+"parent": "p96946"
+},
+{
+"type": "float",
+"gap": 1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15384.8,
+"z": 2908.2,
+"parent": "p97176"
+},
+{
+"type": "buried",
+"depth": 3.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15530,
+"z": 3168.6,
+"parent": "p97584"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15569.7,
+"z": 3640.4,
+"parent": "p97830"
+},
+{
+"type": "buried",
+"depth": 4.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15569.7,
+"z": 3640.4,
+"parent": "p97830"
+},
+{
+"type": "float",
+"gap": 3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15669.8,
+"z": 4440.3,
+"parent": "p98275"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15319.9,
+"z": 4729.5,
+"parent": "p98505"
+},
+{
+"type": "buried",
+"depth": 5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15319.9,
+"z": 4729.5,
+"parent": "p98505"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -15054.9,
+"z": 5021,
+"parent": "p98709"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -14483.6,
+"z": 5872.6,
+"parent": "p99246"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13998.8,
+"z": 6371.1,
+"parent": "p99926"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12097.2,
+"z": 2578,
+"parent": "p101123"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12481.7,
+"z": 3815.5,
+"parent": "p101813"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12822.1,
+"z": 4653.3,
+"parent": "p102273"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13071.6,
+"z": 5040.1,
+"parent": "p102503"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13191.4,
+"z": 6123.7,
+"parent": "p103075"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13431.8,
+"z": 7901.4,
+"parent": "p103995"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13431.8,
+"z": 7901.4,
+"parent": "p103995"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13814.5,
+"z": 8304.5,
+"parent": "p104371"
+},
+{
+"type": "float",
+"gap": 3.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13509.7,
+"z": 8591,
+"parent": "p104520"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13260.4,
+"z": 8969,
+"parent": "p104750"
+},
+{
+"type": "buried",
+"depth": 6.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13260.4,
+"z": 8969,
+"parent": "p104750"
+},
+{
+"type": "float",
+"gap": 1.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -13022.2,
+"z": 9352.2,
+"parent": "p104980"
+},
+{
+"type": "float",
+"gap": 0.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12749.7,
+"z": 9707.7,
+"parent": "p105210"
+},
+{
+"type": "buried",
+"depth": 5.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12749.7,
+"z": 9707.7,
+"parent": "p105210"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12493.7,
+"z": 10080,
+"parent": "p105440"
+},
+{
+"type": "buried",
+"depth": 5.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12493.7,
+"z": 10080,
+"parent": "p105440"
+},
+{
+"type": "float",
+"gap": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12277.5,
+"z": 10470.7,
+"parent": "p105739"
+},
+{
+"type": "float",
+"gap": 3.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12265.5,
+"z": 10687.5,
+"parent": "p105969"
+},
+{
+"type": "float",
+"gap": 4.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12224.6,
+"z": 11146.9,
+"parent": "p106199"
+},
+{
+"type": "float",
+"gap": 0.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12174.9,
+"z": 11574.9,
+"parent": "p106422"
+},
+{
+"type": "float",
+"gap": 5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12167.8,
+"z": 12023,
+"parent": "p106652"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12167.8,
+"z": 12023,
+"parent": "p106652"
+},
+{
+"type": "float",
+"gap": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12100.1,
+"z": 12419.6,
+"parent": "p106877"
+},
+{
+"type": "buried",
+"depth": 6.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -12100.1,
+"z": 12419.6,
+"parent": "p106877"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11626.3,
+"z": 12512.3,
+"parent": "p107164"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11626.3,
+"z": 12512.3,
+"parent": "p107164"
+},
+{
+"type": "buried",
+"depth": 3.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10859.5,
+"z": 12058.7,
+"parent": "p107624"
+},
+{
+"type": "float",
+"gap": 2.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10445.2,
+"z": 11913.8,
+"parent": "p107854"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10062.5,
+"z": 11685.9,
+"parent": "p108084"
+},
+{
+"type": "buried",
+"depth": 7.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -10062.5,
+"z": 11685.9,
+"parent": "p108084"
+},
+{
+"type": "float",
+"gap": 3.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11919.3,
+"z": 11331.9,
+"parent": "p108229"
+},
+{
+"type": "buried",
+"depth": 7.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11919.3,
+"z": 11331.9,
+"parent": "p108229"
+},
+{
+"type": "float",
+"gap": 2.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11488.2,
+"z": 11318,
+"parent": "p108459"
+},
+{
+"type": "buried",
+"depth": 6.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11488.2,
+"z": 11318,
+"parent": "p108459"
+},
+{
+"type": "float",
+"gap": 3.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11174.7,
+"z": 11417.2,
+"parent": "p108689"
+},
+{
+"type": "buried",
+"depth": 7.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -11174.7,
+"z": 11417.2,
+"parent": "p108689"
+},
+{
+"type": "buried",
+"depth": 3.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -9810.5,
+"z": 11562.2,
+"parent": "p109588"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8710.8,
+"z": 10793.3,
+"parent": "p110278"
+},
+{
+"type": "buried",
+"depth": 4.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8710.8,
+"z": 10793.3,
+"parent": "p110278"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8319.8,
+"z": 10566.8,
+"parent": "p110508"
+},
+{
+"type": "buried",
+"depth": 4.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -8319.8,
+"z": 10566.8,
+"parent": "p110508"
+},
+{
+"type": "float",
+"gap": 1.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6650,
+"z": 4379.9,
+"parent": "p110894"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -6221.9,
+"z": 4441.3,
+"parent": "p111124"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5588.5,
+"z": 3806.8,
+"parent": "p111584"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4545.3,
+"z": 3367.1,
+"parent": "p112185"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4114.2,
+"z": 3241.2,
+"parent": "p112415"
+},
+{
+"type": "buried",
+"depth": 2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5092.9,
+"z": 2055.3,
+"parent": "p112760"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -5098.5,
+"z": 2484.8,
+"parent": "p112990"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -4991.6,
+"z": 2918.2,
+"parent": "p113220"
+},
+{
+"type": "float",
+"gap": 2.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -3259.4,
+"z": 3738.9,
+"parent": "p114272"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -3038.1,
+"z": 4133.2,
+"parent": "p114502"
+},
+{
+"type": "buried",
+"depth": 2.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2655.4,
+"z": 4250.6,
+"parent": "p114732"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2245.1,
+"z": 4241.6,
+"parent": "p114962"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -2074.4,
+"z": 1766.4,
+"parent": "p115547"
+},
+{
+"type": "buried",
+"depth": 2.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1645.9,
+"z": 1864.9,
+"parent": "p115777"
+},
+{
+"type": "buried",
+"depth": 2.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -1390.4,
+"z": 1983.4,
+"parent": "p116007"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -963.9,
+"z": 2073,
+"parent": "p116237"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 441.8,
+"z": 5266.9,
+"parent": "p119045"
+},
+{
+"type": "buried",
+"depth": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -134.6,
+"z": 6457.8,
+"parent": "p119792"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -350.9,
+"z": 6658.2,
+"parent": "p119964"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -781.7,
+"z": 6714.8,
+"parent": "p120194"
+},
+{
+"type": "buried",
+"depth": 4.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -781.7,
+"z": 6714.8,
+"parent": "p120194"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -783.2,
+"z": 7987.7,
+"parent": "p120982"
+},
+{
+"type": "float",
+"gap": 1.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -769.1,
+"z": 9325.3,
+"parent": "p121672"
+},
+{
+"type": "float",
+"gap": 4.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -492.8,
+"z": 8877.3,
+"parent": "p122065"
+},
+{
+"type": "buried",
+"depth": 3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": -50.3,
+"z": 8967.8,
+"parent": "p122295"
+},
+{
+"type": "buried",
+"depth": 1.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 95.6,
+"z": 9273.4,
+"parent": "p122489"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 209.5,
+"z": 10395.8,
+"parent": "p123070"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 340.7,
+"z": 11265.9,
+"parent": "p123530"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 446.7,
+"z": 11709.7,
+"parent": "p123760"
+},
+{
+"type": "buried",
+"depth": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 616.1,
+"z": 12460.3,
+"parent": "p124238"
+},
+{
+"type": "float",
+"gap": 1.9,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1501.1,
+"z": 12585.2,
+"parent": "p124698"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1819.1,
+"z": 12837.6,
+"parent": "p125120"
+},
+{
+"type": "buried",
+"depth": 1.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1235.6,
+"z": 14294.1,
+"parent": "p125952"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 1690.1,
+"z": 5429.6,
+"parent": "p126801"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 1999.6,
+"z": 5523.7,
+"parent": "p126969"
+},
+{
+"type": "buried",
+"depth": 1.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 2504.2,
+"z": 5877.7,
+"parent": "p127279"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 3376.9,
+"z": 6413.9,
+"parent": "p127814"
+},
+{
+"type": "float",
+"gap": 0.6,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 3778.9,
+"z": 6622.2,
+"parent": "p128044"
+},
+{
+"type": "buried",
+"depth": 1.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 5374.2,
+"z": 6702.6,
+"parent": "p128960"
+},
+{
+"type": "float",
+"gap": 0.3,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 5749.4,
+"z": 6944.9,
+"parent": "p129190"
+},
+{
+"type": "float",
+"gap": 3.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4094.3,
+"z": 6187,
+"parent": "p129968"
+},
+{
+"type": "buried",
+"depth": 7.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4094.3,
+"z": 6187,
+"parent": "p129968"
+},
+{
+"type": "float",
+"gap": 3.8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4126.2,
+"z": 5752.5,
+"parent": "p130198"
+},
+{
+"type": "buried",
+"depth": 8,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4126.2,
+"z": 5752.5,
+"parent": "p130198"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 3983.4,
+"z": 5408,
+"parent": "p130428"
+},
+{
+"type": "buried",
+"depth": 7.4,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 3983.4,
+"z": 5408,
+"parent": "p130428"
+},
+{
+"type": "float",
+"gap": 6.2,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4241.8,
+"z": 5013.4,
+"parent": "p130707"
+},
+{
+"type": "buried",
+"depth": 2.5,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4241.8,
+"z": 5013.4,
+"parent": "p130707"
+},
+{
+"type": "float",
+"gap": 8.1,
+"kind": "serai",
+"src": "prop",
+"name": null,
+"x": 4435.1,
+"z": 4769.9,
+"parent": "p130937"
+},
+{
+"type": "float",
+"gap": 0.4,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 9747.7,
+"z": 6277.9,
+"parent": "p135164"
+},
+{
+"type": "float",
+"gap": 1.4,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 9147.6,
+"z": 6598.8,
+"parent": "p135653"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 9813.2,
+"z": 10520.8,
+"parent": "p138798"
+},
+{
+"type": "float",
+"gap": 0.7,
+"kind": "cairn",
+"src": "prop",
+"name": null,
+"x": 12246.1,
+"z": 12063.7,
+"parent": "p143062"
+},
+{
+"type": "float",
+"gap": 0.5,
+"kind": "pavilion",
+"src": "prop",
+"name": null,
+"x": 13222.7,
+"z": 12091.8,
+"parent": "p143642"
+},
+{
+"type": "overlap",
+"kind": "house / beacon",
+"src": "village / prop",
+"x": 9821.4,
+"z": -597.1,
+"parent": "p66066|v1680"
+},
+{
+"type": "overlap",
+"kind": "house / shikhara",
+"src": "village / landmark",
+"x": 3945.1,
+"z": 6670.9,
+"parent": "lm1985|v1770"
+},
+{
+"type": "overlap",
+"kind": "gate / cairn",
+"src": "landmark / prop",
+"x": -15875.7,
+"z": 365.7,
+"parent": "lm1955|p4105"
+},
+{
+"type": "overlap",
+"kind": "gate / cairn",
+"src": "landmark / prop",
+"x": 4423.9,
+"z": -1947.1,
+"parent": "lm1965|p62609"
+},
+{
+"type": "overlap",
+"kind": "beacon / hanwall",
+"src": "landmark / prop",
+"x": 7497.8,
+"z": -1217.1,
+"parent": "lm1967|p64775"
+},
+{
+"type": "overlap",
+"kind": "gate / milestone",
+"src": "landmark / prop",
+"x": 12046.5,
+"z": 2899,
+"parent": "lm1973|p78666"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / serai",
+"src": "landmark / prop",
+"x": -17354.9,
+"z": -26.7,
+"parent": "lm2003|p2631"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / beacon",
+"src": "landmark / prop",
+"x": 5848.5,
+"z": -704.7,
+"parent": "lm2142|p59402"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / serai",
+"src": "landmark / prop",
+"x": -17261.8,
+"z": 4627,
+"parent": "lm2232|p94649"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / serai",
+"src": "landmark / prop",
+"x": -3261.4,
+"z": 3734.5,
+"parent": "lm2279|p114272"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / serai",
+"src": "landmark / prop",
+"x": -803.9,
+"z": 8873.2,
+"parent": "lm2297|p121442"
+},
+{
+"type": "overlap",
+"kind": "caravanserai / caravanserai",
+"src": "landmark / landmark",
+"x": 4739.5,
+"z": 4671.7,
+"parent": "lm2314|lm2315"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Erzincan",
+"x": -14002.9,
+"z": -852.5,
+"dev": 7.9,
+"parent": "cerzincan"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Erzurum",
+"x": -13324.4,
+"z": -975.6,
+"dev": 1.4,
+"parent": "cerzurum"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Mosul",
+"x": -12545.3,
+"z": 804.4,
+"dev": 1.6,
+"parent": "cmosul"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Tiflis",
+"x": -11956.1,
+"z": -1836.2,
+"dev": 10.4,
+"parent": "ctiflis"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Khujand",
+"x": -2150.3,
+"z": -1174.9,
+"dev": 1.7,
+"parent": "ckhujand"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Korla",
+"x": 4388.6,
+"z": -1907.2,
+"dev": 5.9,
+"parent": "ckorla"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Lanzhou",
+"x": 11405.5,
+"z": 938.6,
+"dev": 48.7,
+"parent": "clanzhou"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Yangzhou",
+"x": 17561.4,
+"z": 2892.3,
+"dev": 3.6,
+"parent": "cyangzhou"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Cairo (al-Q\u0101hira)",
+"x": -17167,
+"z": 4041.7,
+"dev": 2.3,
+"parent": "ccairo"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Q\u016b\u1e63",
+"x": -16710,
+"z": 6070.3,
+"dev": 9.7,
+"parent": "cqus"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Aswan",
+"x": -16639.8,
+"z": 6978.8,
+"dev": 1.3,
+"parent": "caswan"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Kanauj",
+"x": 1974.8,
+"z": 5457.3,
+"dev": 0.8,
+"parent": "ckanauj"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Kaungsin (Bhamo)",
+"x": 8753.6,
+"z": 6864.7,
+"dev": 13.5,
+"parent": "cbhamo"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Pagan (Bagan)",
+"x": 7755.7,
+"z": 8399.3,
+"dev": 2.8,
+"parent": "cpagan"
+},
+{
+"type": "cityFloor",
+"kind": "city",
+"src": "city",
+"name": "Th\u0103ng Long",
+"x": 12230.7,
+"z": 8470.4,
+"dev": 3.4,
+"parent": "cthanglong"
+}
+]
+}

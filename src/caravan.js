@@ -68,17 +68,6 @@
   };
   // seconds of travel along an edge (outside the two cities), both ways, at the base pace with grades
   const edgeSec = {};
-  function edgeSeconds(e) {
-    if (edgeSec[e.id]) return edgeSec[e.id];
-    const P = W.P, A = W.cityById[e.a], Bc = W.cityById[e.b]; let ab = 0, ba = 0; const st = 3;
-    for (let j = 0; j + st < e.n; j += st) {
-      const i = e.start + j, k = i + st; const mx = (P.X[i] + P.X[k]) / 2, mz = (P.Z[i] + P.Z[k]) / 2;
-      if (Math.hypot(mx - A.x, mz - A.z) < A.R || Math.hypot(mx - Bc.x, mz - Bc.z) < Bc.R) continue;
-      const ds = Math.hypot(P.X[k] - P.X[i], P.Z[k] - P.Z[i]) || 1e-6; const g = (P.H[k] - P.H[i]) / ds;
-      ab += ds / (PACE * gradeFactor(g)); ba += ds / (PACE * gradeFactor(-g));
-    }
-    return edgeSec[e.id] = { ab, ba };
-  }
   // travel time ignores grade now (the pace is constant): length outside the cities / pace
   const edgeLen = {};
   function edgeLength(e) { if (edgeLen[e.id] !== undefined) return edgeLen[e.id]; const P = W.P, A = W.cityById[e.a], Bc = W.cityById[e.b]; let L = 0; for (let j = 1; j < e.n; j++) { const i = e.start + j; if (Math.hypot(P.X[i] - A.x, P.Z[i] - A.z) < A.R || Math.hypot(P.X[i] - Bc.x, P.Z[i] - Bc.z) < Bc.R) continue; L += Math.hypot(P.X[i] - P.X[i - 1], P.Z[i] - P.Z[i - 1]); } return edgeLen[e.id] = L; }
@@ -274,7 +263,7 @@
   // Caravan 0.3b: villages and nomad camps right beside the road, about half a day apart where people live
   function planRoadVillages(seraiOut, sideOf0) {
     const P = W.P; const rng = W.rng(73117); const dbg = H._vdbg = { tries: 0, city: 0, dens: 0, free: 0, vil: 0, side: 0 }; const taken = seraiOut.map(o => [P.X[o.pi], P.Z[o.pi]]);
-    for (const lm of LANDMARKS) if (lm.type === 'caravanserai' && lm.lon !== undefined) taken.push(W.toWorld(lm.lon, lm.lat));
+    for (const lm of LANDMARKS) if (!lm.city && lm.lon !== undefined) taken.push(W.toWorld(lm.lon, lm.lat)); // Caravan 0.6: every landmark, not just caravanserais
     const free = (x, z, r) => !taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 110) && !roadVillages.some(v => Math.hypot(v.roadX - x, v.roadZ - z) < r);
     const sideAt = (i, off) => { // a flat, dry, road-free patch for the village
       const e = W.edges[P.E[i]]; const i1 = Math.min(e.start + e.n - 1, i + 2), i0 = Math.max(e.start, i - 2); let ux = P.X[i1] - P.X[i0], uz = P.Z[i1] - P.Z[i0]; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
@@ -292,7 +281,7 @@
         dbg.tries++; if (W.cities.some(c => Math.hypot(x - c.x, z - c.z) < c.R + 150)) { dbg.city++; continue; } if (nearPass(x, z, 120)) { dbg.pass = (dbg.pass || 0) + 1; continue; }
         const [d, nd] = W.settleDensity(x, z); const nomad = nd > d; const dens = Math.max(d, nd); if (dens < 0.08) { dbg.dens++; continue; }
         if (!free(x, z, 300)) { dbg.free++; continue; }
-        const n = nomad ? 4 + Math.floor(rng() * 3) : 5 + Math.floor(rng() * 4 + dens * 3); const r = nomad ? 13 : 9 + n * 1.1; const off = r + 7;
+        const n = nomad ? 4 + Math.floor(rng() * 3) : 5 + Math.floor(rng() * 4 + dens * 3); const r = nomad ? 13 : 9 + n * 1.1; const off = r + 9;
         let sd = null; for (const sh of [0, 15, -15, 30, -30, 45, -45, 60, -60]) { const ii = i + sh; if (ii < e.start + 20 || ii > e.start + e.n - 20) continue; const c2 = sideAt(ii, off); if (c2 && !W.villages.some(o => Math.hypot(o.x - c2.cx, o.z - c2.cz) < o.r + r + 12)) { sd = c2; sd.i = ii; break; } }
         if (!sd) { dbg.side++; continue; }
         const nc = W.nearestCity(x, z).c; const cul = nomad ? 'mongol' : nc.culture;
@@ -300,7 +289,7 @@
         v.name = villageName(nomad ? 'mongol' : nc.culture, rng, nomad);
         const tx = x2 - sd.cx, tz = z2 - sd.cz, tl = Math.hypot(tx, tz) || 1; v.tx = tx / tl; v.tz = tz / tl; // towards the road
         v.mouthX = sd.cx + v.tx * (r + 1.5); v.mouthZ = sd.cz + v.tz * (r + 1.5); v.ux = sd.ux; v.uz = sd.uz; v.roadX = x2; v.roadZ = z2; v.edge = e.id;
-        dbg.placed = (dbg.placed || 0) + 1; W.addVillage(v); H.sites.push({ x: v.x, z: v.z, kind: 'village', v, built: false, group: null }); roadVillages.push(v);
+        dbg.placed = (dbg.placed || 0) + 1; W.addVillage(v); if (W.blockers && H.evict) for (const o of W.blockers(v.x, v.z, v.r, 0, 2)) if (o.prio < W.PRIO.village) H.evict(o); /* Caravan 0.6: roadside props give way */ H.sites.push({ x: v.x, z: v.z, kind: 'village', v, built: false, group: null }); roadVillages.push(v);
         H.poiList && H.poiList.push({ x: v.x, z: v.z, r: r + 30, name: v.name, blurb: nomad ? 'Felt tents of herders by the road. Guests who bring a gift sleep under their protection.' : 'A village by the road. Travellers can sleep at the headman\'s hearth for a small fee.' });
       }
     }

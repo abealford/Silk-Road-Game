@@ -23,7 +23,6 @@
   const yearDay = day => ((Math.floor(day) + YD0) % YEAR + YEAR) % YEAR;
   const yearOf = day => 1272 + Math.floor((Math.floor(day) + YD0 - YEAR / 4) / YEAR); // a year turns at the start of spring
   function dateOf(day) { const yd = yearDay(day), se = SEASON_ORDER[Math.floor(yd / SEASON_LEN)], part = ['Early', 'Mid', 'Late'][Math.min(2, Math.floor((yd % SEASON_LEN) / (SEASON_LEN / 3)))]; return `${part} ${se}, ${yearOf(day)}`; }
-  function dateOfOld(day) { let d = Math.floor(day) + 151, y = 1272; for (;;) { const yl = 365; if (d < yl) break; d -= yl; y++; } let m = 0; while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return `${d + 1} ${MONTHS[m]} ${y}`; }
 
   // ---------------- state ----------------
   function newState(cid) {
@@ -73,7 +72,6 @@
     const ll = W.toLL(x, z); const bi = W.bioIndex(ll[0], ll[1]); const dom = W.BIOME_KEYS[W.bio.dom[bi]];
     return { dom, lon: ll[0], lat: ll[1], desert: ['sand', 'gobi', 'flaming', 'nafud', 'thar'].includes(dom), tibet: dom === 'tibet' || dom === 'alpine', steppe: dom === 'steppe', arid: ARID.includes(dom) ? (dom === 'iran' ? 0.5 : 1) : 0 };
   }
-  function animalSpeed(def, t, mtn) { let v = def.speed; if (t.desert && def.desert) v = def.desert; if (t.tibet && def.tibet) v = def.tibet; if (t.steppe && def.steppe) v = def.steppe; if (mtn && def.mountain) v = def.mountain; return v; }
   function speedBonus(s = S, t = null, mtn = false, realm = null) {
     let b = 0; const sp = s.speed || {};
     for (const k in SPEED_UPS) if (sp[k] && SPEED_UPS[k].bonus && !SPEED_UPS[k].slot) b += SPEED_UPS[k].bonus;
@@ -419,14 +417,12 @@
   }
   function freeSpace() { return Math.max(0, capacity() - load()); }
   function freeSupplySpace(k = 'water') { return Math.floor(freeSpace() / SUPPLY_W[k] + 1e-6); }
-  function supplyCap(k) { return S[k] + freeSupplySpace(k); }
   function roadNeeds(c, g) {
     const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]);
     const days = H.edgeDays ? H.edgeDays(e, g.other) : g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)); const D = H.nightsFor ? H.nightsFor(days) + 1 : days * 1.1; // Caravan 0.3b: a meal for every night on the road, plus one spare
     return { days, t, food: Math.ceil(D * S.people() * seasonMul('food', t)), water: Math.ceil(D * waterUse() * aridFrac(e) * seasonMul('water', t)), fodder: Math.ceil(D * fodderUse() * seasonMul('fodder', t)) };
   }
   function roadDays(c, g) { const e = W.edges[g.edge]; const mid = e.start + (e.n >> 1); const t = terrainAt(W.P.X[mid], W.P.Z[mid]); return { days: H.edgeDays ? H.edgeDays(e, g.other) : g.km / speedKm(S, t, isMountainEdge(e), ECON.realmOf(g.other)), arid: aridFrac(e) * seasonMul('water', t), closed: passClosed(e) }; }
-  function longestRoadDays(c) { const cc = W.cityById[c.id]; let m = 0; for (const g of cc.gates) m = Math.max(m, roadDays(cc, g).days * 1.1); return m; }
   function restockNeeds(days, arid) { return { food: Math.ceil(days * S.people()), water: Math.ceil(days * waterUse() * (arid === undefined ? 1 : arid)), fodder: Math.ceil(days * fodderUse()) }; }
   function restockCost(c, need) { let cost = 0, free = freeSpace(), short = false; const buy = {}; for (const k of ['water', 'food', 'fodder']) { const want = Math.max(0, (need[k] || 0) - Math.floor(S[k])); buy[k] = Math.min(want, Math.floor(free / SUPPLY_W[k] + 1e-6)); if (buy[k] < want) short = true; free -= buy[k] * SUPPLY_W[k]; cost += buy[k] * ECON.supplyPrice(k, c.id); } return { buy, cost, short }; }
   function doRestock(c, days, arid) {
@@ -1168,7 +1164,6 @@
   // Caravan 0.3: months are a twelfth of the 80-day year (spring = March–May), so the old month-based rules (passes, monsoon, heat) keep working
   function monthFloat(day) { const yd = (((day + YD0) % YEAR) + YEAR) % YEAR; return (yd / YEAR * 12 + 2) % 12; }
   function monthOf(day) { return Math.floor(monthFloat(Math.floor(day) + 0.5)) % 12; }
-  function monthFloatOld(day) { let d = ((day + DAY0) % 365 + 365) % 365; let m = 0; while (m < 11 && d >= MDAYS[m]) { d -= MDAYS[m]; m++; } return m + d / MDAYS[m]; }
   const SEASONS = { winter: { name: 'Winter', icon: '❄' }, spring: { name: 'Spring', icon: '❀' }, summer: { name: 'Summer', icon: '☀' }, autumn: { name: 'Autumn', icon: '❦' } };
   function seasonOfMonth(m) { return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
   function seasonNow() { return seasonOfMonth(monthOf(S.day)); }
@@ -2117,7 +2112,6 @@
   // where each story objective is done, for the map's quest pins
   const STEP_CITY = { talk1: 'acre', sell: 'acre', talk2: 'acre', buy: 'acre', contract: 'acre', damascus: 'damascus', talk3: 'damascus', aleppo: 'aleppo', deliver: 'aleppo', arrive: 'constantinople', ghisi: 'constantinople',
     tabriz: 'tabriz', bahram: 'tabriz', delhi: 'delhi', house: 'delhi', escape: 'delhi' };
-  function nearestOf(ids) { const d = distFrom(nearestCityId()); let b = null; for (const id of ids) if (W.cityById[id] && (b === null || (d[id] ?? 1e9) < (d[b] ?? 1e9))) b = id; return b; }
   function questPins() {
     if (MODE !== 'journey' || !S) return []; const out = [];
     if (S.camp && S.camp.act <= 4) { const steps = stepsOf(S.camp.act); let first = true;

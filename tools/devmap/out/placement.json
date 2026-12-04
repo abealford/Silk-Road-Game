@@ -1,0 +1,75 @@
+{
+"stats": {
+"objects": 16193,
+"float": 0,
+"bury": 1,
+"road": 1,
+"river": 0,
+"overlap": 0,
+"cityFloor": 0,
+"padNotFlat": 3,
+"bugs": 5,
+"ms": 4377,
+"byKind": {
+"padNotFlat:farm": 2,
+"buried:village": 1,
+"padNotFlat:village": 1,
+"road:prop": 1
+}
+},
+"bugs": [
+{
+"type": "padNotFlat",
+"dev": 0.6,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": -18756.4,
+"z": -716,
+"parent": "v44"
+},
+{
+"type": "buried",
+"depth": 1.7,
+"kind": "house",
+"src": "village",
+"name": null,
+"x": 15580.3,
+"z": 1033.1,
+"parent": "v794"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "village",
+"name": null,
+"x": 15595.6,
+"z": 1043.2,
+"parent": "v794"
+},
+{
+"type": "padNotFlat",
+"dev": 1,
+"kind": "pad",
+"src": "farm",
+"name": null,
+"x": 5666.9,
+"z": 6859.1,
+"parent": "v1375"
+},
+{
+"type": "road",
+"at": [
+6520.4,
+3621.8
+],
+"kind": "chorten",
+"src": "prop",
+"name": null,
+"x": 6521.5,
+"z": 3621.8,
+"parent": "p87798"
+}
+]
+}

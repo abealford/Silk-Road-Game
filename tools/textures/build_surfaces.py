@@ -231,6 +231,10 @@ GROUND = [
     ('scree', 'scree', 2.6, 1.1, .1),
     ('steppe', 'steppe-dry', 2.8, 1.15, .2),
     ('loess', 'loess', 3.0, 1.05, .15),
+    # Caravan 0.6 Foundations: regional mountain rock (layers 14-16; weights in aRK, the terrain shader's rock block)
+    ('rockRed', 'rock-red', 6.0, 1.15, .35),
+    ('rockOchre', 'rock-ochre', 6.0, 1.15, .3),
+    ('rockPale', 'rock-cliff-pale', 6.0, 1.15, .25),
 ]
 BUILD = [
     ('plaster', 'plaster-white', 3.0, 1.0, 0.0),          # v22.2b: photos replace the drawn plaster, mud brick, brick, tile, felt
@@ -291,8 +295,8 @@ def resize_f(h, size):
     return np.asarray(wrap_resize(Image.fromarray((np.clip(h, 0, 1) * 255).astype(np.uint8)), size), np.float64) / 255
 
 
-OVERRIDE = {'rock': dict(contrast=.72, bands=5)}     # cliff rock: big light patches looked cloudy at the Balanced contrast
-STRUCTURED = {'rock', 'setts', 'flags', 'fan'}     # ground layers with shapes to keep: no calming blur, no contrast matching
+OVERRIDE = {k: dict(contrast=.72, bands=5) for k in ('rock', 'rockRed', 'rockOchre', 'rockPale')}     # cliff rock: big light patches looked cloudy at the Balanced contrast
+STRUCTURED = {'rock', 'rockRed', 'rockOchre', 'rockPale', 'setts', 'flags', 'fan'}     # ground layers with shapes to keep: no calming blur, no contrast matching
 
 
 def build(table, ground):

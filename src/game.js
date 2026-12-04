@@ -193,8 +193,8 @@
   terrainMat.onBeforeCompile = (sh) => {
     withWorldVaryings(sh); Object.assign(sh.uniforms, SEASON_U); sh.fragmentShader = SEASON_GLSL + sh.fragmentShader;
     declVal(sh); SURF.inject(sh);
-    sh.vertexShader = 'attribute vec4 aGW; varying vec4 vGW; attribute vec4 aGW2; varying vec4 vGW2;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = aGW; vGW2 = aGW2;');
-    sh.fragmentShader = 'varying vec4 vGW; varying vec4 vGW2;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    sh.vertexShader = 'attribute vec4 aGW; varying vec4 vGW; attribute vec4 aGW2; varying vec4 vGW2; attribute vec4 aRK; varying vec4 vRK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = aGW; vGW2 = aGW2; vRK = aRK;');
+    sh.fragmentShader = 'varying vec4 vGW; varying vec4 vGW2; varying vec4 vRK;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (gtv > 0.0 && surfN.y > -2.0) normal = normalize((viewMatrix * vec4(surfN, 0.0)).xyz);`).replace('#include <color_fragment>', `#include <color_fragment>
       float gtv = uGT * uVal; vec3 surfN = vec3(0.0, -9.0, 0.0);
       {
@@ -207,7 +207,7 @@
         // v22.2: real ground textures (see src/surfaces.js), blended by the per-vertex weights, rock by slope
         vec2 gdx = dFdx(wp), gdy = dFdy(wp); vec2 rdxa = dFdx(vWPos.zy), rdya = dFdy(vWPos.zy), rdxb = dFdx(vWPos.xy), rdyb = dFdy(vWPos.xy);
         if (gtv > 0.0) {
-          float rockW = smoothstep(0.12, 0.34, slope);
+          float rockW = max(smoothstep(0.12, 0.34, slope), smoothstep(0.05, 0.2, slope) * smoothstep(160.0, 280.0, vWPos.y)); // Caravan 0.6: bare rock on gentler slopes high up
           float wE = max(0.0, 1.0 - vGW.x - vGW.y - vGW.z - vGW.w - vGW2.x - vGW2.y - vGW2.z - vGW2.w);
           float ws[10]; ws[0] = vGW.x; ws[1] = vGW.y; ws[2] = vGW.z; ws[3] = wE; ws[4] = vGW.w;
           ws[5] = vGW2.x; ws[6] = vGW2.y; ws[7] = vGW2.z; ws[8] = vGW2.w;   // v22.2b: cracked, scree, steppe, loess (layers 10-13)
@@ -237,14 +237,21 @@
           }
           sc[9] = -9.0;
           if (ws[9] > 0.015) {
-            vec4 P = uGP[5]; vec3 an = abs(vWNorm); float bx = an.x / max(an.x + an.z, 1e-3);
-            vec3 ta = textureGrad(tGround, vec3(vWPos.zy * P.x, 5.0), rdxa * P.x, rdya * P.x).rgb;
-            vec3 tb = textureGrad(tGround, vec3(vWPos.xy * P.x, 5.0), rdxb * P.x, rdyb * P.x).rgb;
-            cols[9] = surfDet(c, mix(tb, ta, bx), uGM[5], P);
-            vec3 na = textureGrad(tGroundN, vec3(vWPos.zy * P.x, 5.0), rdxa * P.x, rdya * P.x).xyz * 2.0 - 1.0;
-            vec3 nb = textureGrad(tGroundN, vec3(vWPos.xy * P.x, 5.0), rdxb * P.x, rdyb * P.x).xyz * 2.0 - 1.0;
-            nrms[9] = (vec3(0.0, -na.y, na.x) * bx + vec3(nb.x, -nb.y, 0.0) * (1.0 - bx)) * 1.6;
-            sc[9] = ws[9] + 0.9 * hbF * (mix(nb.z, na.z, bx) * 0.5); mx = max(mx, sc[9]);
+            // Caravan 0.6 Foundations: regional rock (grey, red, ochre, pale limestone; weights in vRK) with full triplanar
+            // mapping. The old rock used only the two side projections, so the texture smeared into streaks on moderate slopes.
+            vec3 an = abs(vWNorm); vec3 bw = an * an * an * an; bw /= max(bw.x + bw.y + bw.z, 1e-4);
+            vec3 rc = vec3(0.0), rn = vec3(0.0); float rh = 0.0, rs = 0.0;
+            for (int k = 0; k < 4; k++) {
+              float w = k == 0 ? vRK.x : k == 1 ? vRK.y : k == 2 ? vRK.z : vRK.w; if (w < 0.03) continue;
+              int li = k == 0 ? 5 : 13 + k; float Li = float(li); vec4 P = uGP[li];
+              vec3 t = vec3(0.0), nn = vec3(0.0); float hh = 0.0;
+              if (bw.x > 0.02) { vec3 ta = textureGrad(tGround, vec3(vWPos.zy * P.x, Li), rdxa * P.x, rdya * P.x).rgb; vec3 na = textureGrad(tGroundN, vec3(vWPos.zy * P.x, Li), rdxa * P.x, rdya * P.x).xyz * 2.0 - 1.0; t += ta * bw.x; nn += vec3(0.0, -na.y, na.x) * bw.x; hh += (na.z * 0.5 + 0.5) * bw.x; }
+              if (bw.z > 0.02) { vec3 tb = textureGrad(tGround, vec3(vWPos.xy * P.x, Li), rdxb * P.x, rdyb * P.x).rgb; vec3 nb = textureGrad(tGroundN, vec3(vWPos.xy * P.x, Li), rdxb * P.x, rdyb * P.x).xyz * 2.0 - 1.0; t += tb * bw.z; nn += vec3(nb.x, -nb.y, 0.0) * bw.z; hh += (nb.z * 0.5 + 0.5) * bw.z; }
+              if (bw.y > 0.02) { vec3 tt = textureGrad(tGround, vec3(wp * P.x * 0.8, Li), gdx * P.x * 0.8, gdy * P.x * 0.8).rgb; vec3 nt = textureGrad(tGroundN, vec3(wp * P.x * 0.8, Li), gdx * P.x * 0.8, gdy * P.x * 0.8).xyz; t += tt * bw.y; nn += vec3(nt.x * 2.0 - 1.0, 0.0, 1.0 - nt.y * 2.0) * bw.y; hh += nt.z * bw.y; }
+              rc += surfDet(c, t, uGM[li], P) * w; rn += nn * w; rh += hh * w; rs += w;
+            }
+            rs = max(rs, 1e-4); cols[9] = rc / rs; nrms[9] = rn / rs * 1.6;
+            sc[9] = ws[9] + 0.9 * hbF * (rh / rs - 0.5); mx = max(mx, sc[9]);
           }
           vec3 acc = vec3(0.0), nOff = vec3(0.0); float tot = 0.0;
           for (int i = 0; i < 10; i++) {
@@ -551,15 +558,18 @@
   function buildRivers() {
     const R = W.R;
     for (const r of W.rivers) for (let j0 = 0; j0 < r.n - 1; j0 += 120) {
-      const pos = [], idx = [], riv = [];
+      const pos = [], idx = [], riv = []; let prevInCity = false;
       for (let j = j0; j <= Math.min(r.n - 1, j0 + 120); j++) {
         const i = r.start + j; const i0 = Math.max(r.start, i - 1), i1 = Math.min(r.start + r.n - 1, i + 1);
         let tx = R.X[i1] - R.X[i0], tz = R.Z[i1] - R.Z[i0]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
         const hw = R.W[i] + 1.6;
         let bf = 0; for (const br of W.bridges) { const dd = Math.hypot(br.x - R.X[i], br.z - R.Z[i]); if (dd < 16) bf = Math.max(bf, 1 - dd / 16); }
         for (const s of [-1, -0.33, 0.33, 1]) { pos.push(R.X[i] - tz * hw * s, R.H[i], R.Z[i] + tx * hw * s); riv.push(s, j * 2.5, bf); }
-        if (j > j0) { const b = pos.length / 3 - 8; for (let s = 0; s < 3; s++) { const a0 = b + s, a1 = b + s + 1, c0 = b + 4 + s, c1 = b + 5 + s; idx.push(a0, c0, a1, a1, c0, c1); } }
+        const ncR = W.nearestCity(R.X[i], R.Z[i]); const inCity = ncR.d < ncR.c.R + 4; // Caravan 0.6: no water over city streets
+        if (j > j0 && !inCity && !prevInCity) { const b = pos.length / 3 - 8; for (let s = 0; s < 3; s++) { const a0 = b + s, a1 = b + s + 1, c0 = b + 4 + s, c1 = b + 5 + s; idx.push(a0, c0, a1, a1, c0, c1); } }
+        prevInCity = inCity;
       }
+      if (!idx.length) continue;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aRiv', new THREE.Float32BufferAttribute(riv, 3)); g.setIndex(idx); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => k % 3 === 1 ? 1 : 0), 3)); g.computeBoundingSphere();
       const m = new THREE.Mesh(g, riverMat); m.receiveShadow = true; scene.add(m);
     }
@@ -694,6 +704,17 @@
   // ---------- road props ----------
   const propBuckets = new Map(); const CH = 128;
   const chKey = (cx, cz) => (cx + 2000) * 5000 + (cz + 2000);
+  const PROP_R = { serai: 6.5, beacon: 2.4, pavilion: 2.8, yurts: 7.5, flags: 1.2, cairn: 1.2, milestone: 0.6, ovoo: 1.2, chorten: 1.2 };
+  // Caravan 0.6: small props (cairns, milestones, cairn-like markers) sit at the LOWEST ground under them, so they never float;
+  // the uphill side just beds into the slope. Bigger props stand on their pads.
+  function minGround(x, z, r) { let mn = W.meshHeight(x, z); for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; mn = Math.min(mn, W.meshHeight(x + Math.cos(an) * r, z + Math.sin(an) * r)); } return mn; }
+  function propBase(it) { if (it.base === undefined) it.base = it.r <= 1.5 ? minGround(it.x, it.z, it.r) - 0.1 : (it.flat ? Math.min(it.flat.h, minGround(it.x, it.z, it.r)) : W.height(it.x, it.z)) - 0.25; return it.base; }
+  // the Han wall prop is four rammed-earth segments along the road; each one beds into the ground on its own
+  function hanwallSegs(it) {
+    if (it.segs) return it.segs; const cs = Math.cos(it.ry), sn = Math.sin(it.ry); it.segs = [];
+    for (let k = 0; k < 4; k++) { const lx = k * 5.2; const x = it.x + lx * cs, z = it.z - lx * sn; let mn = 1e9; for (const u of [-2.5, 0, 2.5]) for (const v of [-0.7, 0.7]) mn = Math.min(mn, W.meshHeight(x + u * cs + v * sn, z - u * sn + v * cs)); it.segs.push({ x, z, base: mn - 0.3, lx }); }
+    return it.segs;
+  }
   function planProps() {
     const P = W.P;
     const hexi = new Set(['dunhuang', 'jiuquan', 'zhangye', 'wuwei', 'hami', 'lop']);
@@ -711,7 +732,7 @@
         if (j % 70 === 35) plan.push({ t: cul === 'chinese' || cul === 'song' ? 'milestone' : cul === 'tibet' ? 'chorten' : (cul === 'mongol' || cul === 'steppe') ? 'ovoo' : 'cairn', off: 3.4, side: (j / 70 | 0) % 2 ? 1 : -1 });
         if (j % 230 === 115) {
           const big = { persian: 'serai', rum: 'serai', central: 'serai', arab: 'serai', armenian: 'serai', georgian: 'cairn', byz: 'cairn', tarim: 'beacon', chinese: 'pavilion', song: 'pavilion', tibet: 'flags', mongol: 'yurts', steppe: 'yurts', yemen: 'serai', indian: 'serai', sea: 'pavilion' }[cul] || 'cairn';
-          const off = { serai: 14, beacon: 10, pavilion: 6.5, flags: 6, yurts: 16, cairn: 4 }[big];
+          const off = { serai: 15.5, beacon: 10, pavilion: 8.5, flags: 6, yurts: 17, cairn: 4 }[big]; // Caravan 0.6: pads clear of the road shoulder
           plan.push({ t: big, off, side: (j / 230 | 0) % 2 ? -1 : 1, r: { serai: 6.5, beacon: 2.4, pavilion: 2.8, yurts: 0, flags: 0.5, cairn: 1.2 }[big] });
         }
         if (isHexi && j % 30 === 0) plan.push({ t: 'hanwall', off: 17, side: 1, along: true });
@@ -724,10 +745,15 @@
           let ry = Math.atan2(-tz * pl.side * -1, tx * pl.side * -1); // face road
           ry = Math.atan2(x - px, z - pz);
           if (pl.along) ry = Math.atan2(tz, -tx) + Math.PI / 2;
-          const item = { t: pl.t, x: px, z: pz, ry, seed: i };
-          const k = chKey(Math.floor(px / CH), Math.floor(pz / CH)); let a = propBuckets.get(k); if (!a) { a = []; propBuckets.set(k, a); } a.push(item);
-          if (pl.r) { addCollider({ x: px, z: pz, r: pl.r }); W.addFlat(px, pz, pl.r + 1.5, 8); }
-          if (pl.t === 'yurts') { const cs = Math.cos(ry), sn = Math.sin(ry); for (let k2 = 0; k2 < 3; k2++) { const lx = k2 * 5 - 5; addCollider({ x: px + lx * cs, z: pz - lx * sn, r: 2.0 }); } }
+          const item = { t: pl.t, x: px, z: pz, ry, seed: i, r: pl.t === 'hanwall' ? 2 : (pl.r || PROP_R[pl.t] || 1.2), cols: [] };
+          // Caravan 0.6: ask the shared placement map first (villages are already placed by WORLD.init)
+          if (W.blockers(px, pz, item.r + 1.5, W.PRIO.prop, 2).length) continue;
+          if (item.r <= 1.5 ? q.d < 2.6 + item.r * 0.5 : (pl.t !== 'hanwall' && !W.groundOk(px, pz, item.r + 1.5))) continue;
+          const k = chKey(Math.floor(px / CH), Math.floor(pz / CH)); let a = propBuckets.get(k); if (!a) { a = []; propBuckets.set(k, a); } a.push(item); item.bucket = a;
+          if (pl.r) { const c = { x: px, z: pz, r: pl.r }; addCollider(c); item.cols.push(c); }
+          if (pl.t !== 'hanwall') item.flat = W.addFlat(px, pz, item.r + 1.5, 8); // every roadside prop gets a pad (yurts and cairns had none)
+          item.occ = W.reserve(px, pz, item.r, W.PRIO.prop, 'prop', item);
+          if (pl.t === 'yurts') { const cs = Math.cos(ry), sn = Math.sin(ry); for (let k2 = 0; k2 < 3; k2++) { const lx = k2 * 5 - 5; const c = { x: px + lx * cs, z: pz - lx * sn, r: 2.0 }; addCollider(c); item.cols.push(c); } }
         }
       }
     }
@@ -751,7 +777,7 @@
     }
     W.cityCand = null;
     const skirt = lod === 0 ? 4 : lod === 1 ? 8 : 18;
-    const nv = n * n + 4 * n; const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), gw = new Float32Array(nv * 4), gw2 = new Float32Array(nv * 4);
+    const nv = n * n + 4 * n; const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), gw = new Float32Array(nv * 4), gw2 = new Float32Array(nv * 4), rk = new Float32Array(nv * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const v = j * n + i; const x = x0 + i * step, z = z0 + j * step; const h = hs[(j + 1) * N + i + 1];
       pos[v * 3] = x; pos[v * 3 + 1] = h; pos[v * 3 + 2] = z;
@@ -764,6 +790,7 @@
       col[v * 3] = c[0] * ao; col[v * 3 + 1] = c[1] * ao; col[v * 3 + 2] = c[2] * ao;
       gw[v * 4] = TW[0]; gw[v * 4 + 1] = TW[1]; gw[v * 4 + 2] = TW[2]; gw[v * 4 + 3] = TW[3];
       gw2[v * 4] = TW2[0]; gw2[v * 4 + 1] = TW2[1]; gw2[v * 4 + 2] = TW2[2]; gw2[v * 4 + 3] = TW2[3];
+      rk[v * 4] = RK[0]; rk[v * 4 + 1] = RK[1]; rk[v * 4 + 2] = RK[2]; rk[v * 4 + 3] = RK[3];
     }
     // skirts
     const edgesIdx = [[], [], [], []];
@@ -772,11 +799,11 @@
     for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     edgesIdx.forEach((list, ei) => {
       const base = sv;
-      for (const v of list) { pos[sv * 3] = pos[v * 3]; pos[sv * 3 + 1] = pos[v * 3 + 1] - skirt; pos[sv * 3 + 2] = pos[v * 3 + 2]; nor.copyWithin(sv * 3, v * 3, v * 3 + 3); col.copyWithin(sv * 3, v * 3, v * 3 + 3); gw.copyWithin(sv * 4, v * 4, v * 4 + 4); gw2.copyWithin(sv * 4, v * 4, v * 4 + 4); sv++; }
+      for (const v of list) { pos[sv * 3] = pos[v * 3]; pos[sv * 3 + 1] = pos[v * 3 + 1] - skirt; pos[sv * 3 + 2] = pos[v * 3 + 2]; nor.copyWithin(sv * 3, v * 3, v * 3 + 3); col.copyWithin(sv * 3, v * 3, v * 3 + 3); gw.copyWithin(sv * 4, v * 4, v * 4 + 4); gw2.copyWithin(sv * 4, v * 4, v * 4 + 4); rk.copyWithin(sv * 4, v * 4, v * 4 + 4); sv++; }
       for (let k = 0; k < n - 1; k++) { const a = list[k], b = list[k + 1], c = base + k, d = base + k + 1; idx.push(a, b, c, b, d, c, a, c, b, b, c, d); }
     });
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aGW', new THREE.BufferAttribute(gw, 4)); g.setAttribute('aGW2', new THREE.BufferAttribute(gw2, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aGW', new THREE.BufferAttribute(gw, 4)); g.setAttribute('aGW2', new THREE.BufferAttribute(gw2, 4)); g.setAttribute('aRK', new THREE.BufferAttribute(rk, 4));
     g.setIndex(idx); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, terrainMat); m.receiveShadow = true; m.castShadow = lod === 0;
     return m;
@@ -819,6 +846,15 @@
     return PI;
   }
   const TC = [0, 0, 0];
+  // Caravan 0.6 Foundations: which stone a region's mountains are made of (weights grey, red, ochre, pale; layers rock,
+  // rockRed, rockOchre, rockPale). Four samples a quarter-degree apart soften the biome grid's borders.
+  const RK = [1, 0, 0, 0], ROCK_COL = [[.6, .58, .55], [.66, .37, .25], [.67, .53, .37], [.74, .7, .62]];
+  const ROCK_OF = { flaming: 1, hejaz: 1, nafud: 1, sand: 2, thar: 2, loess: 2, gobi: 2, nile: 2, mesopotamia: 2, iran: 2, levant: 3, anatolia: 3 };
+  function rockKinds(x, z, ll) {
+    RK[0] = RK[1] = RK[2] = RK[3] = 0;
+    for (const [a, b] of [[-.13, -.09], [.13, .09], [-.09, .13], [.09, -.13]]) { const bi = W.bioIndex(ll[0] + a, ll[1] + b); RK[ROCK_OF[W.BIOME_KEYS[W.bio.dom[bi]]] || 0] += 0.25; }
+    return RK;
+  }
   function terrainColor(x, z, h, ny, inf) {
     const [pd, cd, city, rd, rhw, sea, lake, lakeLevel, vil, vd] = inf;
     const ll = W.toLL(x, z); const bi = W.bioIndex(ll[0], ll[1]); const bio = W.bio;
@@ -828,8 +864,11 @@
     const dom = W.BIOME_KEYS[bio.dom[bi]];
     // slope -> rock
     const rock = smooth(0.88, 0.66, ny);
+    rockKinds(x, z, ll);
     if (rock > 0) {
-      let rc = dom === 'tibet' || dom === 'alpine' || dom === 'caucasus' ? [.63, .6, .56] : dom === 'flaming' ? [.66, .32, .2] : dom === 'southchina' || dom === 'pontic' ? [.45, .48, .4] : [.62, .53, .44];
+      // Caravan 0.6: rock colour by the region's stone (rockKinds): grey granite, red sandstone, ochre, pale limestone
+      let rc = [0, 0, 0]; for (let k = 0; k < 4; k++) { const c0 = ROCK_COL[k]; rc[0] += c0[0] * RK[k]; rc[1] += c0[1] * RK[k]; rc[2] += c0[2] * RK[k]; }
+      if (dom === 'southchina' || dom === 'pontic') rc = [.45, .48, .4];
       r = lerp(r, rc[0], rock * .85); g = lerp(g, rc[1], rock * .85); b = lerp(b, rc[2], rock * .85);
     }
     // altitude tint
@@ -966,7 +1005,7 @@
       if (rng() > dens) continue;
       const h = W.height(x, z); const o = W.OUT;
       { const pl = plotInfo(x, z, 0.97, o.pd, o.sea, o.lake, o.city, o.cd, o.vil, o.vd); if (pl.fm > 0.15 && rng() < pl.fm * 0.9) continue; }
-      if (o.pd < 4.5 || (o.city && o.cd < o.city.R + 2.5) || (o.vil && o.vd < o.vil.r + 2) || o.sea > 0.3 || o.lake > 0.3 || h < 0.6) continue;
+      if (o.pd < 4.5 || (o.city && o.cd < o.city.R + 2.5) || (o.vil && o.vd < o.vil.r + 2) || o.flat || o.sea > 0.3 || o.lake > 0.3 || h < 0.6) continue;
       if (o.rd < o.rhw + 1.8) continue;
       const sl = W.bio.snow[bi]; if (h > sl - 6) continue;
       { const tl = sl - 95 * W.VR; if (h > tl && rng() < smooth(tl, sl - 6, h)) continue; } // Caravan 0.2: trees thin out to a treeline below the snow
@@ -1034,7 +1073,7 @@
         const lush = gg > gr + 0.02;
         if (dom === 'sand' && rng() < .75) continue;
         const h = W.height(x, z); const o = W.OUT;
-        if (o.pd < 2.6 || (o.city && o.cd < o.city.R - 1) || (o.vil && o.vd < o.vil.r) || o.sea > 0.2 || o.lake > 0.2 || o.rd < o.rhw + 1 || h > W.bio.snow[bi] - 8) continue;
+        if (o.pd < 2.6 || (o.city && o.cd < o.city.R - 1) || (o.vil && o.vd < o.vil.r) || o.flat || o.sea > 0.2 || o.lake > 0.2 || o.rd < o.rhw + 1 || h > W.bio.snow[bi] - 8) continue;
         const nearRiver = o.rd < o.rhw + 14;
         let type;
         const rr = rng();
@@ -1060,8 +1099,10 @@
     if (props) {
       const b = new B.Builder(); b.setSurf('rubble');
       for (const it of props) {
-        const h = W.height(it.x, it.z); b.rng = W.rng(it.seed);
-        b.push(it.x, h - 0.25, it.z, it.ry); B.PROP[it.t](b, b.rng); b.pop();
+        b.rng = W.rng(it.seed);
+        if (it.t === 'hanwall') { for (const sg of hanwallSegs(it)) b.box(sg.x, sg.base, sg.z, 5, 1.8 + b.rng() * 2.5, 1.4, 0xc4a271, it.ry); continue; }
+        const h = propBase(it);
+        b.push(it.x, h, it.z, it.ry); B.PROP[it.t](b, b.rng); b.pop();
       }
       if (!b.empty) { pm = new THREE.Mesh(b.geometry(), objMat); pm.castShadow = true; pm.receiveShadow = true; }
     }
@@ -1135,7 +1176,6 @@
     for (const e of W.edges) { if (e.a === city.id || e.b === city.id) continue; let line = []; for (let j = 0; j < e.n; j++) { const i = e.start + j; const dx = P.X[i] - city.x, dz = P.Z[i] - city.z; if (dx * dx + dz * dz < (city.R + 6) ** 2) { city.corr.push([dx, dz]); line.push([dx, dz]); } else if (line.length) { if (line.length > 1) city.corrLines.push(line); line = []; } } if (line.length > 1) city.corrLines.push(line); }
     sites.push({ x: city.x, z: city.z, kind: 'city', city, built: false, group: null });
   }
-  function corrDist(city, x, z) { let m = 1e9; for (const p of city.corr) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) m = d; } return m; }
 
   // ================= CITY GENERATOR (v3): streets, walls, houses along streets =================
   function OccGrid(R) {
@@ -1163,13 +1203,6 @@
       },
       polyline(pts, hw, val) { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const L = Math.hypot(bx - ax, bz - az); const n2 = Math.ceil(L / 0.7); for (let k = 0; k <= n2; k++) { const t = k / n2; this.circle(ax + (bx - ax) * t, az + (bz - az) * t, hw, val); } } },
     };
-  }
-  function cityShape(city) {
-    const ws = B.wallStyle(city.culture, city.id);
-    const square = city.culture === 'chinese' || city.culture === 'song';
-    const half = city.R * 0.7, rad = city.R - 2.5;
-    const inside = (x, z, m) => square ? Math.max(Math.abs(x), Math.abs(z)) < half - m : Math.hypot(x, z) < (ws ? rad : city.R - 3) - m;
-    return { ws, square, half, rad, inside };
   }
   // v22.2 paving: 0 packed earth, 1 setts, 2 flagstones, 3 fan cobbles
   function paveType(cul, kind) {
@@ -1551,9 +1584,9 @@
       b.push(0, 0, 0, rng() * 6); B.PROP.ovoo(b, rng); b.pop(); b.push(v.r * .5, 0, -v.r * .3, rng()); B.FURN.cart(b, rng); b.pop();
     } else {
       const lane = []; for (let t = -1; t <= 1; t += 0.25) lane.push([Math.sin(faceRoad) * t * v.r, Math.cos(faceRoad) * t * v.r]);
-      occ.polyline(lane, 1.6, 1);
+      if (v.type !== 'farm') occ.polyline(lane, 1.6, 1); // Caravan 0.6: the lane left no room for a farmstead's one house
       let n = 0;
-      if (v.n >= 8) { const kinds = { byz: 'church', armenian: 'church', georgian: 'church', chinese: 'temple', song: 'temple', tibet: 'chorten', tarim: 'mosque', indian: 'hinduTemple', sea: 'wat' }[cul] || 'mosque'; const x = Math.cos(faceRoad) * 6, z = -Math.sin(faceRoad) * 6; const sz = kinds === 'temple' ? [10, 12] : kinds === 'wat' ? [9, 12] : [9, 9]; if (occ.rect(x, z, sz[0], sz[1], faceRoad, 0, true)) { occ.rect(x, z, sz[0], sz[1], faceRoad, 2); b.push(x, -0.05, z, faceRoad + Math.PI / 2); B.CIVIC[kinds](b, rng, cul); b.pop(); if (first) addCollider({ x: v.x + x, z: v.z + z, r: 5 }); } }
+      if (v.n >= 8) { const kinds = { byz: 'church', armenian: 'church', georgian: 'church', chinese: 'temple', song: 'temple', tibet: 'chorten', tarim: 'mosque', indian: 'hinduTemple', sea: 'wat' }[cul] || 'mosque'; const x = Math.cos(faceRoad) * 6, z = -Math.sin(faceRoad) * 6; const sz = kinds === 'temple' ? [10, 12] : kinds === 'wat' ? [9, 12] : [9, 9]; if (occ.rect(x, z, sz[0], sz[1], faceRoad, 0, true)) { occ.rect(x, z, sz[0], sz[1], faceRoad, 2); b.push(x, -0.05, z, faceRoad + Math.PI / 2); B.CIVIC[kinds](b, rng, cul); b.pop(); vh.push([x, z, sz[0], sz[1], faceRoad, 'civic']); if (first) addCollider({ x: v.x + x, z: v.z + z, r: 5 }); } }
       for (let t = 0; t < v.n * 12 && n < v.n; t++) {
         const a = rng() * Math.PI * 2, rr = (v.type === 'farm' ? 0 : 3) + rng() * (v.r - 4); const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
         const w = 3.4 + rng() * 2.4, d = 3.4 + rng() * 2; const ry = faceRoad + Math.round(rng() * 4) * Math.PI / 2 + (rng() - .5) * .2;
@@ -1566,7 +1599,7 @@
       for (let t = 0, k = 0; t < 60 && k < 3 + v.n / 2; t++) { const a = rng() * 6.28, rr = rng() * (v.r + 3); const x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!occ.circle(x, z, 1.3, 0, true)) continue; occ.circle(x, z, 1, 2); const s = .65 + rng() * .3; for (let q = 0; q < tg.pos.length; q += 3) { b.pos.push(x + tg.pos[q] * s, tg.pos[q + 1] * s - .1, z + tg.pos[q + 2] * s); b.col.push(tg.col[q], tg.col[q + 1], tg.col[q + 2]); } k++; }
     }
     if (v.walk && first) for (const hh of vh) addCollider({ x: v.x + hh[0], z: v.z + hh[1], r: Math.min(hh[2], hh[3]) / 2 + 0.35 }); // Caravan 0.3b: roadside villages can be walked into
-    v.collidersDone = true;
+    v.collidersDone = true; v.base = h - 0.05;
     if (b.empty) return g;
     const m = new THREE.Mesh(b.geometry(), bldMat); m.castShadow = true; m.receiveShadow = true; m.userData.detail = 820; g.add(m);
     return g;
@@ -1634,7 +1667,14 @@
     group.add(holder);
     if (!city.collidersDone) addCollider({ x: sx, z: sz, r: .4 });
   }
+  // Caravan 0.6: remove a lower-priority placement that a landmark needs the ground for
+  function evict(o) {
+    W.unreserve(o); const it = o.ref;
+    if (o.kind === 'prop') { const j = it.bucket.indexOf(it); if (j >= 0) it.bucket.splice(j, 1); W.removeFlat(it.flat); for (const c of it.cols) removeCol(c); }
+    else if (o.prio === W.PRIO.village && !o.ref.walk) { const v = it; v.dead = true; W.removeFlat(v.flat); const j = sites.findIndex(s => s.v === v); if (j >= 0) sites.splice(j, 1); const k = W.villages.indexOf(v); if (k >= 0) W.villages.splice(k, 1); }
+  }
   function planRouteLandmarks() {
+    HK.evict = evict;
     const P = W.P;
     const extra = HK.extraLandmarks ? HK.extraLandmarks() : []; // Caravan 0.3: caravanserais along the roads (with their road sample already chosen)
     for (const lm of LANDMARKS.concat(extra)) {
@@ -1660,28 +1700,60 @@
       } else {
         let side = ((tx - P.X[i]) * -uz + (tz - P.Z[i]) * ux) >= 0 ? 1 : -1; if (lm.side) side = lm.side;
         const isCliff = lm.type === 'caves' || lm.type === 'bamiyan';
-        const off = isCliff ? 30 : fp + 8;
-        for (let tries = 0; tries < 2; tries++) {
-          const sx = P.X[i] + -uz * side * off, sz = P.Z[i] + ux * side * off; const q = W.pathQuery(sx, sz);
-          if (q.d > off - 4 || tries === 1) { site = { x: sx, z: sz, ry: Math.atan2(P.X[i] - sx, P.Z[i] - sz), lm, res }; break; }
+        const off = isCliff ? 30 : fp + 11; // Caravan 0.6: was fp + 8, the pad now reaches the road shoulder
+        // Caravan 0.6: also keep the footprint out of river channels (Giza and Karnak sat in the Nile's carve); try further out
+        let first = null;
+        for (let tries = 0; tries < 4; tries++) {
+          const o2 = tries < 2 ? off : off + fp * 0.8;
+          const sx = P.X[i] + -uz * side * o2, sz = P.Z[i] + ux * side * o2; const q = W.pathQuery(sx, sz); const rq = W.riverQuery(sx, sz);
+          const cand = { x: sx, z: sz, ry: Math.atan2(P.X[i] - sx, P.Z[i] - sz), lm, res }; if (!first) first = cand;
+          if (q.d > o2 - 4 && !(rq.i >= 0 && rq.d < rq.hw + fp + 3)) { site = cand; break; }
           side = -side;
         }
+        if (!site) site = first;
       }
       site.kind = 'lm'; site.built = false; site.group = null; site.fp = fp;
+      // Caravan 0.6: the shared placement map. A landmark that would sit on another landmark is skipped; props and villages
+      // under its footprint give way to it (landmarks outrank them).
+      if (!res.none && !res.onRoad) { const bl = W.blockers(site.x, site.z, fp, W.PRIO.landmark, 2); if (bl.length && !lm.hist && lm.type === 'caravanserai') { (W.skipped = W.skipped || []).push({ name: lm.name, by: bl.map(o => o.kind + ':' + (o.ref.lm ? o.ref.lm.name : '')), d: Math.round(Math.hypot(bl[0].x - site.x, bl[0].z - site.z)) }); continue; } }
+      if (!res.none) {
+        site.occ = W.reserve(site.x, site.z, fp, W.PRIO.landmark, lm.type, site);
+        for (const o of W.blockers(site.x, site.z, fp, 0, 3)) if (o.prio < W.PRIO.landmark) evict(o);
+      }
       sites.push(site); if (lm.type === 'caravanserai' && HK.onSerai) HK.onSerai(site, i);
       poiList.push({ x: site.x, z: site.z, r: Math.max(30, fp + 22), name: lm.name, blurb: lm.blurb });
       if (!res.none) addLocalColliders(res, site.x, site.z, site.ry);
-      if (!res.none && !res.onRoad) W.addFlat(site.x, site.z, Math.min(fp * 0.85 + 2, 40), 14);
+      if (!res.none && !res.onRoad) { // Caravan 0.6: the pad covers the whole footprint (was 0.85 fp + 2, max 40)
+        const pr = Math.min(fp + 1.5, 60), f = W.addFlat(site.x, site.z, pr, 18); const nc = W.nearestCity(site.x, site.z);
+        if (nc.d < nc.c.R + pr + 18) f.h = nc.c.h; // a landmark beside its city (Angkor Wat, the Plain of Pagan) stands on the city's level
+      }
     }
     for (const br of W.bridges) if (br.name) poiList.push({ x: br.x, z: br.z, r: 26, name: br.name, blurb: br.blurb });
     for (const L of W.lakes) poiList.push({ x: L.x, z: L.z, r: Math.max(L.rxw, L.ryw) + 30, name: L.name, blurb: 'A lake on the road.', soft: true });
   }
+  // Caravan 0.6: the stone parts of a road gate (piers and wing walls) stand on the road's level; where the ground beside the
+  // road drops away they get footings down to it.
+  function lmFootings(site) {
+    if (site.footings) return site.footings; site.footings = [];
+    if (site.lm.type !== 'gate') return site.footings;
+    const base = lmBase(site), cs = Math.cos(site.ry), sn = Math.sin(site.ry);
+    const parts = site.lm.p && site.lm.p.faces ? [[-10, 0, 14, 2.6], [10, 0, 14, 2.6]] : [[-3.4, 0, 2, 3], [3.4, 0, 2, 3], [-6.5, 0, 4.5, 2.2], [6.5, 0, 4.5, 2.2]];
+    for (const [lx, lz, w, d] of parts) {
+      const x = site.x + lx * cs + lz * sn, z = site.z - lx * sn + lz * cs; let mn = 1e9;
+      for (const u of [-.5, 0, .5]) for (const v of [-.5, .5]) { const px = lx + u * w, pz = lz + v * d; mn = Math.min(mn, W.meshHeight(site.x + px * cs + pz * sn, site.z - px * sn + pz * cs)); }
+      site.footings.push({ lx, lz, w, d, x, z, base, foot: Math.max(0, base - mn + 0.2) });
+    }
+    return site.footings;
+  }
+  function lmBase(site) { return W.height(site.x, site.z) - 0.2; }
   function buildLmSite(site) {
     if (site.label) return null;
-    const g = new THREE.Group(); const h = W.height(site.x, site.z);
-    g.position.set(site.x, h - 0.2, site.z);
+    const g = new THREE.Group();
+    g.position.set(site.x, lmBase(site), site.z);
     const b = new B.Builder(); b.rng = W.rng(17); b.setSurf('stoneWarm');
-    b.push(0, 0, 0, site.ry); B.LM[site.lm.type](b, site.lm.p || {}, W.rng(11), 'central'); b.pop();
+    b.push(0, 0, 0, site.ry); B.LM[site.lm.type](b, site.lm.p || {}, W.rng(11), 'central');
+    for (const pt of lmFootings(site)) if (pt.foot > 0.05) b.box(pt.lx, -pt.foot, pt.lz, pt.w + 0.3, pt.foot + 0.25, pt.d + 0.3, 0x8f8270); // Caravan 0.6: footings down to the ground
+    b.pop();
     // ground skirt for cliffs on slopes
     const m = new THREE.Mesh(b.geometry(), bldMat); m.castShadow = true; m.receiveShadow = true; m.userData.detail = 820; g.add(m);
     return g;
@@ -2313,7 +2385,7 @@
     placeAtCity: id => { placeAtCity(id); currentCity = null; hudTimer = 0; for (const s of sites) if (Math.hypot(s.x - player.x, s.z - player.z) < 500 && !s.built) { if (s.gen) s.gen = null; buildSiteSync(s); } updateChunks(player.x, player.z, 0, 480); player.y = W.walkHeight(player.x, player.z) + EYE; },
     getCity: () => currentCity, getSelected: () => selected, clearSelected: () => { selected = null; player.auto = false; updateTarget(); }, visited, lin, CULTURE_GROUND, colliderRemove: c => { for (const a of colHash.values()) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } },
     setPauseWanted: v => { pauseWanted = v; }, isMapOpen: () => mapOpen, toggleMap, openPause, setQuality, setTime: v => GFX.setTime(v), getTime: () => GFX.getTime(), updateChunks: () => updateChunks(player.x, player.z, 0, 480), buildNear: r => { for (const s of sites) if (Math.hypot(s.x - player.x, s.z - player.z) < (r || 500) && !s.built) { if (s.gen) s.gen = null; buildSiteSync(s); } } });
-  window.__game = { camera, buildCityTest: (id) => { const s = sites.find(s => s.city && s.city.id === id); const t0 = performance.now(); const g = buildCitySite(s); let tris = 0; const surf = {}; g.traverse(o => { if (o.geometry) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; const A = o.geometry.attributes.aSurf; if (A) for (let i = 2; i < A.array.length; i += 9) { const k = A.array[i] ? SURF.D.build[A.array[i] - 1].name : 'none'; surf[k] = (surf[k] || 0) + 1; } } }); return { ms: performance.now() - t0, tris, surf }; }, rendererInfo: () => renderer.info.render, scene, sim: (n, dt) => { for (let i = 0; i < n; i++) { updatePlayer(dt); updateHUD(dt); } }, state: () => ({ city: currentCity && currentCity.id, selected, auto: player.auto, visited: visited.size }), chooseRoad, startAuto, player, W, teleport, toggleMap, chunks, sites, keys,
+  window.__game = { place: { sites, propBuckets, buildVillage, propBase, lmBase, hanwallSegs, lmFootings }, camera, buildCityTest: (id) => { const s = sites.find(s => s.city && s.city.id === id); const t0 = performance.now(); const g = buildCitySite(s); let tris = 0; const surf = {}; g.traverse(o => { if (o.geometry) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; const A = o.geometry.attributes.aSurf; if (A) for (let i = 2; i < A.array.length; i += 9) { const k = A.array[i] ? SURF.D.build[A.array[i] - 1].name : 'none'; surf[k] = (surf[k] || 0) + 1; } } }); return { ms: performance.now() - t0, tris, surf }; }, rendererInfo: () => renderer.info.render, scene, sim: (n, dt) => { for (let i = 0; i < n; i++) { updatePlayer(dt); updateHUD(dt); } }, state: () => ({ city: currentCity && currentCity.id, selected, auto: player.auto, visited: visited.size }), chooseRoad, startAuto, player, W, teleport, toggleMap, chunks, sites, keys,
     placeOnEdge: (a, b, t, look) => { const e = W.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a)); const j = e.start + Math.round(t * (e.n - 1)); const P = W.P; player.x = P.X[j]; player.z = P.Z[j]; const k = Math.min(e.start + e.n - 1, j + 3); player.yaw = Math.atan2(-(P.X[k] - P.X[j]), -(P.Z[k] - P.Z[j])) + (look || 0); for (const s of sites) if (Math.hypot(s.x - player.x, s.z - player.z) < 600 && !s.built) { if (s.gen) s.gen = null; buildSiteSync(s); } updateChunks(player.x, player.z, 0, 480); player.y = W.walkHeight(player.x, player.z) + EYE; }, setStarted: () => { started = true; $('intro').classList.add('hide'); $('hud').classList.add('show'); } };
 
   // ================= v13 GRAPHICS: day/night, sky, stars, moon, clouds, weather, bloom =================
@@ -3168,7 +3240,7 @@
     const dry = (W.bio.dens[bi] || .3) < .35 ? 1 : 0; const r = W.rng(cx * 15731 + cz * 789221 + 7);
     let n = (rough / 10) * 2.2 + Math.min(3, slope * 4) + dry * .8; n = n * Q.rocks * (0.4 + r() * 1.2); if (dom === 'sand' && slope < .2) n *= .2;
     const rc = new THREE.Color(ROCKC[dom] || 0x8a8478); const c0 = [rc.r, rc.g, rc.b];
-    const put = (kind, x, z, s, sy, ry, sink) => { const y = W.height(x, z); const oo = W.OUT; if (oo.pd < 5 || oo.rd < oo.rhw + 2 || oo.sea > .1 || oo.lake > .1 || (oo.city && oo.cd < oo.city.R + 6) || (oo.vil && oo.vd < oo.vil.r + 2)) return;
+    const put = (kind, x, z, s, sy, ry, sink) => { let y = W.height(x, z); const oo = { ...W.OUT }; for (const [a, c] of [[.55, 0], [-.55, 0], [0, .55], [0, -.55]]) y = Math.min(y, W.height(x + a * s, z + c * s)); /* Caravan 0.6: a boulder sits at the lowest ground under it, so it never hangs off a slope */ if (oo.pd < 5 || oo.rd < oo.rhw + 2 || oo.sea > .1 || oo.lake > .1 || (oo.city && oo.cd < oo.city.R + 6) || (oo.vil && oo.vd < oo.vil.r + 2) || oo.flat) return;
       const v = .85 + r() * .3; out[kind].push(x, y - s * sink, z, ry, s, sy, c0[0] * v, c0[1] * v, c0[2] * v); if (s > 1.1) out.col.push({ x, z, r: s * .75 }); };
     const cnt = Math.floor(n) + (r() < n % 1 ? 1 : 0);
     for (let k = 0; k < cnt; k++) { const x = x0 + r() * RC, z = z0 + r() * RC; const big = r(); const kk = ['b0', 'b1', 'b2'][Math.floor(r() * 3)];
