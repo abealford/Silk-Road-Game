@@ -157,7 +157,7 @@
       if (!jr) h += needJ; else {
         // Caravan 0.4: the cards are met in the world; run them as encounters (window.__enc)
         const EN = window.__enc; const KIND = EN ? EN.KIND : {}; const FATE = EN ? EN.FATE : {};
-        const KN = { hostile: 'Hostile', authority: 'Road post', trader: 'Trader', need: 'In need' };
+        const KN = { hostile: 'Hostile', authority: 'Road post', trader: 'Trader', need: 'In need', beast: 'Beast' };
         const q = evq.toLowerCase(); const match = e => !q || (e.title || e.id).toLowerCase().includes(q) || e.id.includes(q) || (KN[KIND[e.id]] || '').toLowerCase().includes(q);
         const evs = J().EVENTS.filter(e => e.choices && e.choices.length && match(e));
         const st = EN && EN.state(); const cur = EN && EN.enc; const fs = EN && EN.F;
@@ -165,8 +165,9 @@
         h += `<p class="note">Now: ${cur ? `<b>${esc(cur.ev.title)}</b> (${cur.kind}, ${cur.state}${cur.spotted ? ', spotted' : ''})` : 'no encounter on the road'}${fs && fs.on ? ' · <b>in a fight</b>' : ''} · next in ${st && st.enc.next < 9000 ? Math.round(st.enc.next) + ' s of walking' : '—'} · ${st ? `${st.enc.fights || 0} fights (${st.enc.won || 0} won, ${st.enc.lost || 0} lost) · ${st.wounds} wound${st.wounds === 1 ? '' : 's'} · ${st.arrows} arrows` : ''}</p>`;
         h += `<div class="row"><button class="b" data-a="encrand" data-k="hostile">Hostile ahead</button><button class="b" data-a="encrand" data-k="authority">Road post ahead</button><button class="b" data-a="encrand" data-k="trader">Trader ahead</button><button class="b" data-a="encrand" data-k="need">Someone in need ahead</button></div>`;
         h += `<div class="row"><button class="b" data-a="encnext">Next encounter in 3 s of walking</button><button class="b" data-a="encclear" ${cur ? '' : 'disabled'}>Clear the current encounter</button><button class="b" data-a="encheal">Heal all wounds</button><button class="b" data-a="encarrows">Give 24 arrows</button><button class="b" data-a="encseq">Replay the first three (trader, post, trouble)</button></div>`;
+        if (EN && EN.steelAdmin) h += EN.steelAdmin(); // Caravan 0.5
         h += `<div class="row"><input type="text" id="adm-evq" placeholder="Search events or kinds…" value="${esc(evq)}" style="width:240px"><span class="note">${J().EVENTS.length} cards; ${Object.keys(KIND).length} are met in the world. Chains need their earlier steps; one-time cards can be run again after "Allow the one-time events again".</span></div>`;
-        const order = e => ['hostile', 'authority', 'trader', 'need'].indexOf(KIND[e.id]) + 1 || 9;
+        const order = e => ['hostile', 'beast', 'authority', 'trader', 'need'].indexOf(KIND[e.id]) + 1 || 9;
         h += `<div class="glist"><table>${evs.slice().sort((a, b) => order(a) - order(b)).map(e => { const k = KIND[e.id];
           return `<tr><td>${esc(e.title || e.id)}</td><td class="dim">${k ? KN[k] : esc(FATE[e.id] || 'not in the world')} · ${e.id}${e.once ? ' · once' : ''}${s.usedOnce[e.id] ? ' · used' : ''}</td><td style="white-space:nowrap">${k && e.id !== 'guards_wages' ? `<button class="b" data-a="encahead" data-id="${e.id}">Ahead</button>` : ''}${k ? `<button class="b" data-a="encmeet" data-id="${e.id}">Meet now</button>` : ''}<button class="b" data-a="runev" data-id="${e.id}">Pop-up</button></td></tr>`; }).join('')}</table></div>`;
         h += `<div class="row" style="margin-top:6px"><button class="b" data-a="resetonce">Allow the one-time events again</button></div>`;
@@ -282,6 +283,7 @@
       case 'encheal': if (window.__enc) window.__enc.healAll(); break;
       case 'encarrows': if (window.__enc) window.__enc.addArrows(24); break;
       case 'encseq': if (window.__enc) window.__enc.resetSeq(); break;
+      case 'steel': { mark(); const EN = window.__enc; if (EN && EN.steelAct(d.k, d.v)) { close(); return; } break; }
       case 'resetonce': mark(); s.usedOnce = {}; break;
       case 'cool': s.cool = 0; s.kmRoll = 54; break;
       case 'copysave': copy(JSON.stringify(s), 'The save'); return;

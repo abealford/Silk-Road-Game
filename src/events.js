@@ -127,7 +127,7 @@ const EVENTS = [
   { id:'mamluk_patrol', title:'A Mamluk Patrol', npc:'soldiers', w:3, where:X => X.realm === 'mamluk' || inBox(X, 35.5, 35, 39, 37),
     text:'Riders of Sultan Baybars gallop up. The Mamluks are at war with the Mongols, and any caravan coming from Mongol lands is suspected of spying.',
     choices: [
-      { t:'Pay the "frontier tax" (8% of your cargo)', ok:(S, X, M) => { const c = Math.round(X.cargo * .08); M.coins(-Math.min(S.coins, c)); return `You pay ${Math.min(S.coins, c)} dirhams.`; } },
+      { t:'Pay the "frontier tax" (8% of your cargo)', ok:(S, X, M) => { const c = Math.max(6, Math.round(X.cargo * .08)); M.coins(-Math.min(S.coins, c)); return `You pay ${Math.min(S.coins, c)} dirhams${X.cargo * .08 < 6 ? ' (they want something, whatever you carry)' : ''}.`; } },
       { t:'Hide your paiza and play the simple merchant', p:S => S.paiza ? .5 : .7, ok:() => 'They grow bored and ride away.', bad:(S, X, M) => { if (S.paiza) { M.losePaiza(); return 'They find the Mongol tablet! You lose the paiza and barely escape with your life.'; } M.days(3); return `They hold you three days on suspicion. ${M.loseGoodsFrac(0.15)}`; } },
     ] },
   { id:'barid', title:'The Sultan\'s Post Rider', npc:'traveller', w:1.5, where:X => X.realm === 'mamluk',

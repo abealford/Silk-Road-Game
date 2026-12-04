@@ -55,15 +55,16 @@
   }
   // ---------------- derived stats ----------------
   function capacity(s = S) { let c = BASE_CARRY + (s.up.bags ? 3 : 0) + (s.mount !== 'foot' ? 2 : 0); for (const k in s.pack) c += PACK[k].cap * s.pack[k]; for (const k in s.veh) c += VEHICLES[k].cap * s.veh[k]; return c; }
-  function load(s = S) { let l = 0; for (const g in s.cargo) l += GOOD[g].w * s.cargo[g]; for (const k of (s.contracts || [])) l += GOOD[k.g].w * k.n; return l + s.food * SUPPLY_W.food + s.fodder * SUPPLY_W.fodder + s.water * SUPPLY_W.water; }
+  function armsWeight(s = S) { let w = 0; const a = s.arms || {}; for (const sl of ['weapon', 'ranged', 'shield', 'armour']) if (a[sl] && ARMS[a[sl]]) w += ARMS[a[sl]].w || 0; return w; } // Caravan 0.5: armour and weapons count against your load
+  function load(s = S) { let l = 0; for (const g in s.cargo) l += GOOD[g].w * s.cargo[g]; for (const k of (s.contracts || [])) l += GOOD[k.g].w * k.n; return l + armsWeight(s) + s.food * SUPPLY_W.food + s.fodder * SUPPLY_W.fodder + s.water * SUPPLY_W.water; }
   function draftCount(s = S) { return (s.veh.cart || 0) + 2 * (s.veh.wagon || 0); }
   function animalCount(s = S) { return s.packCount() + draftCount(s) + (s.mount !== 'foot' ? 1 : 0); }
   function fodderUse(s = S) { let f = s.mount !== 'foot' ? MOUNTS[s.mount].fodder : 0; for (const k in s.pack) f += PACK[k].fodder * s.pack[k]; for (const k in s.veh) f += VEHICLES[k].fodder * s.veh[k]; for (const g in s.cargo) if (GOOD[g] && GOOD[g].fodder) f += GOOD[g].fodder * s.cargo[g]; return f; }
   function waterUse(s = S) { let a = 0; if (s.mount !== 'foot') a += MOUNTS[s.mount].water; for (const k in s.pack) a += PACK[k].water * s.pack[k]; for (const k in s.veh) a += VEHICLES[k].water * s.veh[k]; return s.people() + a * 2; } // Caravan 0.3b: waterskins a day in dry country
   function wages(s = S) { let w = 0; for (const k in s.hires) w += HIRES[k].wage * s.hires[k]; if (s.speed && s.speed.master) w += SPEED_UPS.master.wage; return w; }
   function strength(s = S) {
-    let st = 2 + (s.arms.weapon ? ARMS[s.arms.weapon].str : 0) + (s.arms.ranged ? ARMS[s.arms.ranged].str : 0) + (s.arms.armour ? ARMS[s.arms.armour].str : 0);
-    st += (s.hires.guard || 0) * (3 + (s.up.guardArms ? 2 : 0)) + (s.hires.archer || 0) * 6 + (s.up.dog || 0) * 2;
+    let st = 2 + (s.arms.weapon ? ARMS[s.arms.weapon].str : 0) + (s.arms.ranged ? ARMS[s.arms.ranged].str : 0) + (s.arms.armour ? ARMS[s.arms.armour].str : 0) + (s.arms.shield ? ARMS.shield.str : 0);
+    st += (s.hires.guard || 0) * (3 + (s.up.guardArms ? 2 : 0)) + (s.hires.archer || 0) * 6 + (s.hires.bowman || 0) * 4 + (s.up.dog || 0) * 2;
     st += 0.5 * ((s.hires.guide || 0) + (s.hires.interpreter || 0) + (s.hires.handler || 0));
     if (s.char === 'engineer') st += 3;
     return Math.round(st);
@@ -88,7 +89,7 @@
     let v = BASE_SPEED * (1 + speedBonus(s, t, mtn, realm));
     const wheel = (s.speed && s.speed.wheels) ? SPEED_UPS.wheels.wheel : 0;
     for (const k in s.veh) if (s.veh[k] > 0) v = Math.min(v, VEHICLE_SPEED[k] + wheel);
-    const handle = 3 + 6 * (s.hires.handler || 0) + 2 * ((s.hires.guard || 0) + (s.hires.archer || 0) + (s.hires.guide || 0) + (s.hires.interpreter || 0));
+    const handle = 3 + 6 * (s.hires.handler || 0) + 2 * ((s.hires.guard || 0) + (s.hires.archer || 0) + (s.hires.bowman || 0) + (s.hires.guide || 0) + (s.hires.interpreter || 0));
     if (s.packCount() + draftCount(s) > handle) v *= 0.8;
     if (load(s) > capacity(s) + 0.01) v *= 0.5;
     if (s.hunger > 3) v *= 0.65; if (s.fodder <= 0 && fodderUse(s) > 0 && s.weak > 3) v *= 0.8;
@@ -537,8 +538,10 @@
       for (const k of Object.keys(HIRES)) { const hh = HIRES[k]; if (hh.special && !S.hires[k]) continue; if (k === 'archer' && !REALMS[ECON.realmOf(c.id)].mongol) continue;
         h += row(`${hh.name} <span class="mx-dim">× ${S.hires[k] || 0}</span>`, `${hh.blurb}${hh.str ? ` (+${hh.str} strength)` : ''} · wage ${hh.wage}/day`, fmt(hh.cost), `<button data-act="hire" data-k="${k}" ${S.coins < hh.cost ? 'disabled' : ''}>Hire</button> <button data-act="fire" data-k="${k}" ${!S.hires[k] ? 'disabled' : ''}>Dismiss</button>`); }
     } else if (tab === 'arms') {
-      const SL = { weapon: 'hand weapon, key 1', ranged: 'ranged, key 2', armour: 'armour' };
-      for (const k of Object.keys(ARMS)) { const a = ARMS[k]; const have = S.arms[a.slot] === k; const cur = S.arms[a.slot] && S.arms[a.slot] !== k ? ` Replaces your ${lcName(ARMS[S.arms[a.slot]].name)}.` : ''; h += row(a.name, `${a.blurb || ''} <span class="mx-dim">(${SL[a.slot]})${cur}</span>`, fmt(a.cost), have ? '<i>carried</i>' : `<button data-act="arms" data-k="${k}" ${S.coins < a.cost ? 'disabled' : ''}>Buy</button>`); }
+      const SL = { weapon: 'main weapon, key 1', ranged: 'ranged, key 2', armour: 'armour', shield: 'off hand, right mouse' };
+      h += `<tr><td colspan="3" class="mx-dim">Weapons and armour count against what your animals carry: ${fmt1(armsWeight())} loads now. Your dagger is always your sidearm (key 3).</td></tr>`;
+      for (const k of Object.keys(ARMS)) { const a = ARMS[k]; if (a.where && !a.where(c) && S.arms[a.slot] !== k) continue; const have = S.arms[a.slot] === k; const cur = S.arms[a.slot] && S.arms[a.slot] !== k ? ` Replaces your ${lcName(ARMS[S.arms[a.slot]].name)}.` : ''; h += row(a.name, `${a.blurb || ''} <span class="mx-dim">(${SL[a.slot]})${cur}</span>`, `${fmt(a.cost)}<br><span class="mx-dim">${fmt1(a.w * 10)} kg</span>`, have ? (k === 'shield' && (S.arms.shieldHp ?? SHIELD_HP) < SHIELD_HP ? `<button data-act="mendShield" ${S.coins < SHIELD_MEND ? 'disabled' : ''}>${S.arms.shieldHp > 0 ? 'Mend' : 'Mend the split shield'} (${SHIELD_MEND})</button>` : '<i>carried</i>') : `<button data-act="arms" data-k="${k}" ${S.coins < a.cost ? 'disabled' : ''}>Buy</button>`); }
+      h += row(`${BANDAGES.name} <span class="mx-dim">× ${S.bandages || 0}</span>`, 'A day\'s dressing for a serious wound: while you change it every day, the wound cannot fester. It does not heal it; a physician does (ask the innkeeper).', fmt(BANDAGES.cost), `<button data-act="bandages" ${S.coins < BANDAGES.cost ? 'disabled' : ''}>Buy ${BANDAGES.n}</button>`);
       h += row(`${ARROWS.name} <span class="mx-dim">× ${S.arrows || 0}</span>`, `${ARROWS.n} arrows for the bow.`, fmt(ARROWS.cost), `<button data-act="arrows" ${S.coins < ARROWS.cost || S.arms.ranged !== 'bow' ? 'disabled' : ''}>Buy ${ARROWS.n}</button>`);
       const u = UPGRADES.guardArms; const gc = (S.hires.guard || 0); h += row(u.name, u.blurb, `${u.cost} per guard`, S.up.guardArms ? '<i>done</i>' : `<button data-act="guardArms" ${!gc || S.coins < u.cost * gc ? 'disabled' : ''}>Arm ${gc} guards</button>`);
     } else if (tab === 'special') {
@@ -552,7 +555,7 @@
   function renderCaravanPanel() {
     let h = head('Your Caravan', `${dateOf(S.day)} · ${fmt(mi(S.kmTotal))} mi travelled · ${S.events} adventures on the road`);
     h += '<div class="mx-cols"><div><div class="mx-ct">People & animals</div><table class="mx-tb">';
-    h += `<tr><td>You</td><td>${[S.arms.weapon, S.arms.ranged, S.arms.armour].filter(Boolean).map(k => ARMS[k].name).join(', ') || 'Unarmed'}${S.arms.ranged === 'bow' ? ` (${S.arrows || 0} arrows)` : ''}${S.wounds ? `<br><span class="mx-warn">${S.wounds} light wound${S.wounds > 1 ? 's' : ''}</span>` : ''}</td></tr>`;
+    h += `<tr><td>You</td><td>${[S.arms.weapon, S.arms.ranged, S.arms.shield, S.arms.armour].filter(Boolean).map(k => ARMS[k].name + (k === 'shield' && S.arms.shieldHp <= 0 ? ' (split)' : '')).join(', ') || 'Unarmed'}${S.arms.ranged === 'bow' ? ` (${S.arrows || 0} arrows)` : ''}${S.bandages ? ` · ${S.bandages} bandages` : ''}${S.wounds ? `<br><span class="mx-warn">${S.wounds} light wound${S.wounds > 1 ? 's' : ''}</span>` : ''}${S.serious ? `<br><span class="mx-bad">A serious wound${S.fever ? ', and fever' : ''}: see a physician</span>` : ''}</td></tr>`;
     for (const k in S.hires) h += `<tr><td>${HIRES[k].name}</td><td>× ${S.hires[k]}</td></tr>`;
     for (const k in S.pack) if (S.pack[k]) h += `<tr><td>${PACK[k].name}</td><td>× ${S.pack[k]}</td></tr>`;
     for (const k in S.veh) if (S.veh[k]) h += `<tr><td>${VEHICLES[k].name}</td><td>× ${S.veh[k]}</td></tr>`;
@@ -679,7 +682,9 @@
       case 'sellveh': if (S.veh[d.k]) { S.veh[d.k]--; S.coins += VEHICLES[d.k].cost * .5; if (!S.veh[d.k]) delete S.veh[d.k]; dropOverflow(); rebuildCaravan(); } break;
       case 'hire': { const hh = HIRES[d.k]; if (S.coins < hh.cost) break; spend(hh.cost); S.hires[d.k] = (S.hires[d.k] || 0) + 1; rebuildCaravan(); break; }
       case 'fire': if (S.hires[d.k]) { S.hires[d.k]--; if (!S.hires[d.k]) delete S.hires[d.k]; rebuildCaravan(); } break;
-      case 'arms': { const ar = ARMS[d.k]; if (S.coins < ar.cost) break; spend(ar.cost); S.arms[ar.slot] = d.k; if (d.k === 'bow') S.arrows = (S.arrows || 0) + ARROWS.n; if (window.SOUND) SOUND.emit('shop.arms:' + d.k); break; }
+      case 'mendShield': if (S.coins >= SHIELD_MEND) { spend(SHIELD_MEND); S.arms.shieldHp = SHIELD_HP; if (window.SOUND) SOUND.emit('shop.arms:mend'); } break;
+      case 'bandages': if (S.coins >= BANDAGES.cost) { spend(BANDAGES.cost); S.bandages = (S.bandages || 0) + BANDAGES.n; if (window.SOUND) SOUND.emit('shop.arms:bandages'); } break;
+      case 'arms': { const ar = ARMS[d.k]; if (S.coins < ar.cost) break; spend(ar.cost); S.arms[ar.slot] = d.k; if (d.k === 'shield') S.arms.shieldHp = SHIELD_HP; dropOverflow(); if (d.k === 'bow') S.arrows = (S.arrows || 0) + ARROWS.n; if (window.SOUND) SOUND.emit('shop.arms:' + d.k); break; }
       case 'arrows': { if (S.coins < ARROWS.cost) break; spend(ARROWS.cost); S.arrows = (S.arrows || 0) + ARROWS.n; break; }
       case 'guardArms': { const n = S.hires.guard || 0; if (!n || S.coins < UPGRADES.guardArms.cost * n) break; spend(UPGRADES.guardArms.cost * n); S.up.guardArms = 1; break; }
       case 'bags': if (S.coins >= UPGRADES.bags.cost) { spend(UPGRADES.bags.cost); S.up.bags = 1; } break;
@@ -939,7 +944,7 @@
     let dist = 3.2;
     for (const it of list) {
       let obj, gap = 3.2;
-      if (it.t === 'p') obj = makePerson(it.k === 'archer' ? 'mongol' : cul, it.k === 'guard' || it.k === 'archer' || it.k === 'crossbow' ? 'soldier' : it.k === 'guide' ? 'plain' : 'carrier');
+      if (it.t === 'p') obj = makePerson(it.k === 'archer' ? 'mongol' : cul, it.k === 'guard' || it.k === 'archer' || it.k === 'bowman' || it.k === 'crossbow' ? 'soldier' : it.k === 'guide' ? 'plain' : 'carrier');
       else if (it.t === 'a') { obj = makeAnimal(it.k === 'horse' ? 'horse' : it.k, true); gap = AN[it.k].len + 1.6; }
       else if (it.t === 'c') { obj = makeCart(it.k); gap = it.k === 'wagon' ? 6.5 : 5.5; }
       else { obj = makeAnimal('donkey', false, 2); obj.scale.setScalar(.55); obj.children[0].material = H.objMat; gap = 2; }

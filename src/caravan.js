@@ -125,7 +125,7 @@
     if (H.frozen && H.frozen()) return;
     if (document.getElementById('pause') && document.getElementById('pause').classList.contains('show')) return;
     const moving = H.player.moving; const rate = moving ? 1 : 0.35; const before = c.t; c.t += dt * rate;
-    if (moving) { c.fat = Math.max(0, c.fat - fatigueRate() * dt); }
+    if (moving) { c.fat = Math.max(0, c.fat - fatigueRate() * dt * (H.fatDrainMul ? H.fatDrainMul() : 1)); }
     syncT -= dt; if (syncT < 0) { syncT = 0.5; syncDay(); }
     if (before < 3 && c.t >= 3) hint('day', 'The sun and your strength', 'The sun dial at the top shows the day: about 90 seconds of walking from dawn to dusk. Under it, the bar is your caravan\'s strength: walking tires you, climbing twice as fast, and only a night\'s rest restores it. You may walk on after dark, but it is slow, tiring and dangerous.');
     if (before < DAY - GOLD && c.t >= DAY - GOLD) { emit('day.goldenHour', { day: Math.floor(S().day) }); H.showToast('Golden hour', 'The light turns gold. Reach a caravanserai or a village, or choose a place to camp (G).', 'The day'); }
@@ -487,7 +487,7 @@
     const an = fol.filter(f => f.t === 'a'); an.forEach((f, k) => { const o = f.obj; const px = camp.picket.x + camp.picket.ux * (k * 2.3), pz = camp.picket.z + camp.picket.uz * (k * 2.3); at(o, px, pz, Math.atan2(camp.picket.ux, camp.picket.uz) + Math.PI / 2); o.visible = true; f.campX = px; f.campZ = pz; });
     if (an.length) { addItem('animal', camp.picket.x + camp.picket.ux * (an.length - 1) * 1.15, camp.picket.z + camp.picket.uz * (an.length - 1) * 1.15, 2.6 + an.length * .8, an.length > 1 ? 'Your animals' : `Your ${J().lcName(PACK[an[0].kind].name)}`); camp.st.animal = an[0].kind; }
     fol.filter(f => f.t !== 'a').forEach((f, k) => { const a = (k + 1) * 1.1; const o = f.obj; const px = camp.x + Math.cos(a) * 3, pz = camp.z + Math.sin(a) * 3; at(o, px, pz, Math.atan2(camp.x - px, camp.z - pz)); o.visible = true; f.campX = px; f.campZ = pz; });
-    if (S().hires.guard) camp.st.watch = 'guard'; else if (S().up.dog) camp.st.watch = 'dog';
+    if (fighters()) camp.st.watch = 'guard'; else if (S().up.dog) camp.st.watch = 'dog';
     if (camp.type === 'serai') camp.st.wood = true;
     p.y = W.walkHeight(p.x, p.z) + 1.7; p.pitch = -0.05;
     if (H.updateChunks) H.updateChunks();
@@ -502,6 +502,7 @@
   // ---------------------------------------------------------------- camp: the frame
   let nearItem = null, promptT = 0;
   function campTick(dt) {
+    if (H.fightOn && H.fightOn()) { promptEl.classList.remove('show'); const fl = camp.fire && camp.fire.userData.flame; if (fl && fl.visible) fl.scale.setScalar((camp.st.fire === 'small' ? 0.6 : 1) * (1 + Math.sin(performance.now() / 90) * 0.08)); return; }
     camp.nightT = Math.min(0.585, camp.nightT + dt / 140);
     const fl = camp.fire && camp.fire.userData.flame; if (fl && fl.visible) { const k = camp.st.fire === 'small' ? 0.6 : 1; const f = 1 + Math.sin(performance.now() / 90) * 0.08 + Math.sin(performance.now() / 37) * 0.05; fl.scale.set(k * f, k * (1 + Math.sin(performance.now() / 61) * 0.12), k * f); }
     promptT -= dt; if (promptT > 0) return; promptT = 0.12;
@@ -512,6 +513,11 @@
     if (nearItem) { promptEl.innerHTML = `<b>E</b> &nbsp;${nearItem.label}${nearItem.id === 'stars' ? '' : ' · <b>R</b> routine camp'}`; promptEl.classList.add('show'); }
     else { promptEl.innerHTML = `Look around the camp · <b>R</b> routine camp${CV().hints.stars ? '' : ' · look up to read the stars'}`; promptEl.classList.add('show'); }
   }
+  H.cvRepicket = () => { // Caravan 0.5: after a raid that cost animals, the caravan is rebuilt; put it back on the picket line
+    if (!camp) return; const fol = J().followers; camp.fol = fol;
+    fol.filter(f => f.t === 'a').forEach((f, k) => { const px = camp.picket.x + camp.picket.ux * (k * 2.3), pz = camp.picket.z + camp.picket.uz * (k * 2.3); at(f.obj, px, pz, Math.atan2(camp.picket.ux, camp.picket.uz) + Math.PI / 2); f.campX = px; f.campZ = pz; });
+    fol.filter(f => f.t !== 'a').forEach((f, k) => { const a = (k + 1) * 1.1; const px = camp.x + Math.cos(a) * 3, pz = camp.z + Math.sin(a) * 3; at(f.obj, px, pz, Math.atan2(camp.x - px, camp.z - pz)); f.campX = px; f.campZ = pz; });
+  };
   H.holdFollowers = (fol) => {
     if (!camp) return false;
     for (const f of fol) if (f.campX !== undefined) { const o = f.obj; o.position.set(f.campX, W.walkHeight(f.campX, f.campZ) - .02, f.campZ); o.visible = true; J().animate(o, 0, 1 / 60); }
@@ -546,7 +552,8 @@
     return head(nomad ? `The elder of ${v.name}` : `The headman of ${v.name}`, nomad ? 'Felt tents by the road; dogs, horses and smoke.' : 'A village by the road.') +
       `<div class="cv-st">${nomad ? `For a gift of <b>${fee} ${cur()}</b> (silver, salt or cloth) you sleep in a felt tent under the camp's protection; your animals graze with their herds.` : `For <b>${fee} ${cur()}</b> you eat at the headman's table and sleep by his hearth; your animals are fed in the yard.`} Tonight will be <b>${COLD_NAMES[cold]}</b>; the village dogs keep thieves away.</div>
       <div class="cv-acts">${btn('vStay', `Stay the night (${fee} ${cur()})`, undefined, false, s.coins < fee)}${btn('vBuy', `Buy 5 rations (${fmt(vPrice('food', v) * 5)})`, 'food')}${s.packCount() ? btn('vBuy', `Buy 5 feed (${fmt(vPrice('fodder', v) * 5)})`, 'fodder') : ''}${btn('vBuy', 'Buy 2 firewood (2)', 'wood')}${btn('vNews', vTalked[v.name] ? 'News heard ✓' : 'Ask for news of the road', undefined, !!vTalked[v.name], !!vTalked[v.name])}${btn('close', 'Go on')}</div>${v.newsHtml || ''}
-      <p class="cv-dim">${CV().t < DAY - GOLD ? 'The day is still young: staying now wastes the light. ' : ''}You can also make camp by the road yourself (G).</p>`;
+      <p class="cv-dim">${CV().t < DAY - GOLD ? 'The day is still young: staying now wastes the light. ' : ''}You can also make camp by the road yourself (G).</p>`
+      + (H.villageExtra ? H.villageExtra(v) : '');
   }
   function vAct(a, arg) {
     const v = curV, s = S(); if (!v) return;
@@ -567,7 +574,7 @@
     else { lines.push(nomad ? 'A rider in from the steppe talks late by the stove.' : 'A pedlar staying with the headman talks of the road.'); lines.push(hearNewsAt(v.x, v.z, 1).replace(/<p class="cv-dim">.*<\/p>/, '')); }
     if (was.lame) { if (rnd() < 0.6) { c.lame = 0; lines.push('The lame animal is sound again.'); } else lines.push('The animal is still lame.'); }
     if (H.onRest) { const l = H.onRest(v.type); if (l) lines.push(l); }
-    const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = c.chill >= 2 ? 0.85 : 1; c.nights++;
+    const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = c.chill >= 2 ? 0.85 : 1; if (H.fatCap) c.fat = Math.min(c.fat, H.fatCap()); c.nights++;
     const p = H.player; p.x = v.mouthX + v.tx * 3; p.z = v.mouthZ + v.tz * 3; p.yaw = Math.atan2(v.tx, v.tz); c.pos = { x: p.x, z: p.z, yaw: p.yaw }; J().save();
     innNightHtml = `<h3>A night in ${v.name}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. ${c.chill ? 'Chilled: −15% pace.' : 'You wake rested.'} <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Take the road')}</div>`;
     sleepT = 0.75; openPanel('inn');
@@ -621,9 +628,12 @@
         <div class="cv-acts">${camp.spot.water || camp.type === 'serai' ? btn('water', st.water ? 'Skins filled ✓' : 'Fill the waterskins', undefined, st.water, st.water) : ''}</div>`;
       if (fn > s.food) h += `<p class="cv-bad">You do not have enough food for these rations.</p>`;
     } else if (C === 'watch') {
-      const g = s.hires.guard, dog = s.up.dog;
+      const g = fighters(), dog = s.up.dog; const arm = s.arms && s.arms.armour; const bambooLand = H.bambooLand && H.bambooLand(camp.x, camp.z);
       h = head('The watch', 'Who stays awake?') + `<p class="cv-dim">A watch catches thieves, keeps strayed animals in sight and gives warning. Keeping the first watch yourself means a short night: you rise about ${WATCH_LATE} seconds of daylight late.</p>
-        <div class="cv-acts">${btn('watch', 'Everyone sleeps', 'none', st.watch === 'none')}${btn('watch', 'Keep the first watch yourself', 'self', st.watch === 'self')}${g ? btn('watch', 'Your guard keeps watch', 'guard', st.watch === 'guard') : ''}${dog ? btn('watch', 'The dog sleeps by the packs', 'dog', st.watch === 'dog') : ''}</div>`;
+        <div class="cv-acts">${btn('watch', 'Everyone sleeps', 'none', st.watch === 'none')}${btn('watch', 'Keep the first watch yourself', 'self', st.watch === 'self')}${g ? btn('watch', 'Your guard keeps watch', 'guard', st.watch === 'guard') : ''}${dog ? btn('watch', 'The dog sleeps by the packs', 'dog', st.watch === 'dog') : ''}</div>
+        <p class="cv-dim">If raiders come in the night, the watch decides how it starts: with no watch they are among the animals before you wake; your guard gives a few seconds' warning; you on watch see them coming.</p>
+        ${arm ? `<div class="cv-acts">${btn('armourSleep', 'Take your armour off to sleep', 'off', !st.armourSleep)}${btn('armourSleep', 'Sleep in your armour (safer in a raid; you rest less well)', 'on', !!st.armourSleep)}</div>` : ''}
+        ${bambooLand && camp.type === 'wild' ? `<p class="cv-dim">In these hills travellers throw green bamboo on the fire: it bursts with cracks like thunder all night, and no beast comes near. Nobody sleeps well.</p><div class="cv-acts">${btn('bamboo', st.bamboo ? 'Burning bamboo ✓' : 'Burn green bamboo through the night', undefined, !!st.bamboo, !!st.bamboo || st.fire === 'none')}</div>` : ''}`;
     } else if (C === 'host') {
       const fee = hostFee(), nomad = camp.type === 'nomad';
       h = head(nomad ? 'The nomad elder' : 'The village headman', nomad ? 'A guest who brings a gift is under the camp\'s protection.' : 'Travellers are welcome, for a small consideration.') + `<div class="cv-st">${st.host ? (nomad ? 'You are a guest of the ordu tonight: a place in a felt tent, their dogs on watch.' : 'You sleep by the headman\'s hearth; the village dogs keep thieves off.') : (nomad ? `Offer a gift of ${fee} ${cur()} (silver, salt or cloth) to sleep in their tents.` : `For ${fee} ${cur()} you may sleep by the headman's hearth.`)}</div>
@@ -669,6 +679,7 @@
     if (a === 'dawn') { breakCamp(); return; }
     if (a === 'innDawn') { innDawn(); return; }
     if (a === 'vStay' || a === 'vBuy' || a === 'vNews') { vAct(a, arg); return; }
+    if (/^v[A-Z]/.test(a) && H.villageAct) { if (H.villageAct(a, arg, curV)) { J().hud(); render(); } return; }
     if (!camp) return;
     if (a === 'unload') { st.unloaded = true; for (const f of camp.fol) if (f.t === 'a') { const body = f.obj.children[0]; f.packedGeo = f.packedGeo || body.geometry; body.geometry = H.lifeKit.animalBodyGeo(f.kind === 'horse' ? 'horse' : f.kind, false, 0); } camp.packs.scale.setScalar(1.35); emit('camp.unload'); }
     else if (a === 'hobble') { st.hobble = true; st.graze = false; emit('camp.hobble'); }
@@ -686,6 +697,8 @@
     else if (a === 'rations') { st.rations = arg; emit('camp.rations:' + arg); }
     else if (a === 'water') { const cap = Math.max(0, (J().capacity() - J().load()) / SUPPLY_W.water); const add = Math.min(cap, 30); s.water += Math.floor(add); st.water = true; emit('camp.water'); }
     else if (a === 'watch') { st.watch = arg; emit('camp.watch:' + arg); }
+    else if (a === 'armourSleep') { st.armourSleep = arg === 'on'; emit('camp.armour:' + arg); }
+    else if (a === 'bamboo') { st.bamboo = true; emit('camp.bamboo'); }
     else if (a === 'host') { const fee = hostFee(); if (s.coins >= fee) { s.coins -= fee; st.host = true; emit('camp.hospitality:' + camp.type); } }
     else if (a === 'pay') { const fee = seraiFee(); if (s.coins >= fee) { s.coins -= fee; st.paid = true; st.fed = true; emit('serai.pay', { fee }); } }
     else if (a === 'buy') {
@@ -760,9 +773,34 @@
 
   // ---------------------------------------------------------------- the night
   function pickW(list) { let tot = 0; for (const [, w] of list) tot += Math.max(0, w); let r = rnd() * tot; for (const [k, w] of list) { r -= Math.max(0, w); if (r <= 0) return k; } return list[0][0]; }
+  // Caravan 0.5: raiders, wolves or a tiger may come in the night (a real fight, in the camp)
+  const fighters = () => { const h = S().hires; return (h.guard || 0) + (h.bowman || 0) + (h.archer || 0) + (h.crossbow || 0); };
+  function raidRoll() {
+    if (!camp || camp.raidDone || !H.campFight) return null;
+    if (camp.forceRaid) { const k = camp.forceRaid; camp.forceRaid = null; return k; }
+    if (camp.type !== 'wild' || camp.st.host) return null;
+    const s = S(), st = camp.st, sp = camp.spot; const X = J().eventContext(); const t = sp.t || J().terrainAt(camp.x, camp.z);
+    const nearV = roadVillages.some(v => Math.hypot(v.x - camp.x, v.z - camp.z) < 300) ? 0.4 : 1; const bamboo = st.bamboo ? 0.2 : 1;
+    const fireK = st.fire === 'full' ? 1.6 : st.fire === 'small' ? 1.15 : 1;
+    const men = 0.08 * X.danger * fireK * (sp.hidden ? 0.5 : 1) * nearV * (H.adm && H.adm.noEvents ? 0 : 1);
+    const winter = seasonNow() === 'winter'; const animals = s.packCount() > 0;
+    const wolves = (0.03 + 0.06 * (sp.dens || 0) + (altBand(sp.h || 0) >= 1 ? 0.03 : 0) + (t.steppe ? 0.03 : 0) + (winter ? 0.04 : 0)) * (st.fire === 'full' ? 0.35 : st.fire === 'small' ? 0.7 : 1) * bamboo * (animals ? 1 : 0.4);
+    const tiger = H.tigerLand && H.tigerLand(X) ? 0.05 * bamboo * (st.fire === 'full' ? 0.4 : 1) : 0;
+    let r = rnd(); if (r < men) return 'men'; r -= men; if (r < wolves) return 'wolves'; r -= wolves; if (r < tiger) return 'tiger'; return null;
+  }
+  async function raid(kind, routineLog) {
+    camp.raidDone = true; if (cvUI) closePanel(); const st = camp.st;
+    await fade(true, 600);
+    const watch = st.host ? 'host' : st.watch; const fire = st.fire !== 'none' && camp.fire && camp.fire.userData.flame.visible ? { x: camp.fire.position.x, z: camp.fire.position.z, r: st.fire === 'full' ? 9 : 5 } : null;
+    emit('camp.raid:' + (watch === 'none' ? 'surprised' : 'warned'), { kind, watch });
+    await fade(false, 450);
+    H.campFight(kind, { watch, armourOn: !!st.armourSleep, fire, x: camp.x, z: camp.z, resume: lines => { camp.raidLines = lines || []; sleep(routineLog); } });
+  }
   async function sleep(routineLog) {
     if (cvUI) closePanel();
+    if (camp && !camp.raidDone) { const k = raidRoll(); if (k) { raid(k, routineLog); return; } }
     const s = S(), st = camp.st, c = CV(), sp = camp.spot; const lines = []; let late = 0; const was = { lame: c.lame, chill: c.chill };
+    if (camp.raidLines && camp.raidLines.length) { lines.push(...camp.raidLines); camp.raidLines = null; }
     emit('camp.sleep', { type: camp.type });
     await fade(true, 700);
     // supper and fodder
@@ -786,8 +824,8 @@
     const hostMul = st.host ? 0.25 : 1; const se = seasonNow(); const t = sp.t || J().terrainAt(camp.x, camp.z); const mon = (() => { const m = J().monthOf(s.day); return m >= 5 && m <= 8 && t.lat < 27.5 && t.lon > 66; })();
     const ev = safe ? pickW([['quiet', 3], ['tale', 1.5], ['snorer', 1]]) : pickW([
       ['quiet', 2.6],
-      ['wolves', camp.type === 'wild' ? (0.4 + 0.9 * (sp.dens || 0) + (altBand(sp.h || 0) >= 1 ? 0.4 : 0) + (t.steppe ? 0.4 : 0)) : 0.1],
-      ['thief', (0.35 + (nearCity ? 0.4 : 0) + fireSeen - (sp.hidden ? 0.25 : 0)) * hostMul],
+      ['wolves', (camp.type === 'wild' ? (0.4 + 0.9 * (sp.dens || 0) + (altBand(sp.h || 0) >= 1 ? 0.4 : 0) + (t.steppe ? 0.4 : 0)) : 0.1) * (camp.raidDone ? 0 : 1) * (st.bamboo ? 0.2 : 1)],
+      ['thief', (0.35 + (nearCity ? 0.4 : 0) + fireSeen - (sp.hidden ? 0.25 : 0)) * hostMul * (camp.type === 'wild' || camp.raidDone ? 0 : 1)], // Caravan 0.5: in wild camps thieves come as real raids
       ['storm', (t.desert ? 0 : 0.35 + (se === 'winter' || se === 'spring' ? 0.3 : 0) + (mon ? 0.9 : 0)) * (sp.sheltered ? 0.5 : 1) * (st.host ? 0.3 : 1)],
       ['sandstorm', t.desert ? 0.6 : 0],
       ['stray', st.graze ? (camp.type === 'village' ? 0.7 : 1.3) : 0],
@@ -834,6 +872,7 @@
     // the day turns
     const before = s.day; const to = Math.floor(s.day) + 1; J().passDaysOpt(Math.max(0.001, to - s.day), { noFood: true });
     c.t = late; c.dayStart = Math.floor(s.day); c.nights++; c.campPos = null; c.fat = chill >= 2 ? 0.8 : chill ? 0.9 : 1; // Caravan 0.3b: a night's rest restores strength
+    if (st.armourSleep && s.arms.armour) c.fat = Math.min(c.fat, 0.75); if (st.bamboo) c.fat = Math.min(c.fat, 0.85); if (H.fatCap) c.fat = Math.min(c.fat, H.fatCap()); // Caravan 0.5
     const tomorrow = [];
     if (late) tomorrow.push(`you rise late (−${late} s of daylight)`); if (c.lame) tomorrow.push('a lame animal (−15%)'); if (c.chill) tomorrow.push(c.chill >= 2 ? 'badly chilled (−30%)' : 'chilled (−15%)');
     camp.nightHtml = `<h3>The night · ${campTitle()}</h3>${routineLog && routineLog.length ? `<p class="cv-dim">Routine camp: ${routineLog.join(', ')}.</p>` : ''}<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>
@@ -868,7 +907,7 @@
   async function innSleep() {
     const s = S(), c = CV(); emit('inn.sleep', { city: H.getCity() && H.getCity().id }); await fade(true, 700);
     c.ate = { food: true, fodder: true }; const was = c.chill; c.chill = 0; if (c.lame && rnd() < 0.8) c.lame = 0;
-    J().passDaysOpt(Math.max(0.001, Math.floor(s.day) + 1 - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = 1; c.pos = null; J().save();
+    J().passDaysOpt(Math.max(0.001, Math.floor(s.day) + 1 - s.day), { noFood: true }); c.t = 0; c.dayStart = Math.floor(s.day); c.fat = H.fatCap ? H.fatCap() : 1; c.pos = null; J().save();
     const healed = H.onRest ? H.onRest('inn') : ''; innNightHtml = `<h3>A night at the inn</h3><ul><li>A hot supper, a straw mattress and a door that locks.</li>${was ? '<li>The chill has gone.</li>' : ''}${healed ? `<li>${healed}</li>` : ''}<li>Your animals are fed in the stable yard.</li></ul><div class="cv-st">Dawn of day ${Math.floor(s.day) + 1}, ${J().dateOf(s.day)}. You have a full day of light ahead. <span class="cv-dim">The journey is saved.</span></div><div class="cv-acts">${btn('innDawn', 'Go out into the morning')}</div>`;
     sleepT = 0.75; openPanel('inn');
   }
@@ -908,7 +947,7 @@
 
   // ---------------------------------------------------------------- test hooks
   window.__cv = {
-    get camp() { return camp; }, get serais() { return serais; }, get villages() { return roadVillages; }, setFat: f => { CV().fat = f; }, talkVillage: v => { curV = v; openPanel('village'); }, act2: (a, g) => act(a, g), startCamp: o => startCamp(o || {}), routine: () => routineCamp(), act: (a, g) => act(a, g), breakCamp: () => breakCamp(), sleep: () => sleep(),
+    get camp() { return camp; }, raidNow: k => { if (!camp || (H.fightOn && H.fightOn())) return false; camp.raidDone = false; camp.forceRaid = k || 'men'; sleep(); return true; }, get serais() { return serais; }, get villages() { return roadVillages; }, setFat: f => { CV().fat = f; }, talkVillage: v => { curV = v; openPanel('village'); }, act2: (a, g) => act(a, g), startCamp: o => startCamp(o || {}), routine: () => routineCamp(), act: (a, g) => act(a, g), breakCamp: () => breakCamp(), sleep: () => sleep(),
     setT: t => { CV().t = t; }, spotAt: (x, z) => spotAt(x, z), coldAt: (x, z) => coldAt(x, z), edgeDays: (a, b) => { const e = W.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a)); return H.edgeDays(e, b); }, get ui() { return cvUI; }, get pace() { return paceNow; }, items: () => camp && camp.items, openItem: id => { if (id === 'stars') camp.starsHtml = readStars(); openPanel(id); }, closePanel: () => closePanel(),
   };
 })();

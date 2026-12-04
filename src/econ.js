@@ -120,19 +120,26 @@ const VEHICLES = {
   wagon:  { name:'Four-wheeled wagon', cost:520, cap:60, speed:20, fodder:3,   water:3,   blurb:'A wagon and its ox team. Only for good roads.' },
 };
 const HIRES = {
-  guard:       { name:'Guard',            cost:30,  wage:.5, str:3, blurb:'A spearman to protect the caravan.' },
+  guard:       { name:'Guard',            cost:30,  wage:.5, str:3, blurb:'A spearman with a shield. In a fight he stands with you, or holds the animals (H).' },
   archer:      { name:'Mongol archer',    cost:80,  wage:.5, str:6, blurb:'A mounted archer, deadly at a distance.' },
+  bowman:      { name:'Bowman',           cost:45,  wage:.5, str:4, blurb:'An archer on foot. He shoots from behind you and your spearmen.' },
   guide:       { name:'Guide',            cost:60,  wage:.5, blurb:'Knows the wells and the shortcuts. Fewer bad events, shorter journeys.' },
   interpreter: { name:'Interpreter',      cost:70,  wage:.5, blurb:'Speaks Persian, Turkic and Mongol. Better prices in every market.' },
   handler:     { name:'Camel driver',     cost:25,  wage:.5, blurb:'Each driver can handle six more animals.' },
 };
-const ARMS = { // Caravan 0.4: a hand weapon (1) and a ranged weapon (2), used in fights on the road
-  dagger: { name:'Dagger',              cost:12,  str:1, slot:'weapon', blurb:'Short and quick. Every traveller carries one.' },
-  sword:  { name:'Arming sword',        cost:70,  str:3, slot:'weapon', blurb:'A longer reach and one clean cut fells most men. Knocks arrows aside if you swing in time.' },
-  sling:  { name:'Sling',               cost:4,   str:1, slot:'ranged', blurb:'Stones are free everywhere. Hard to aim; the stone drops with distance.' },
-  bow:    { name:'Simple bow',          cost:45,  str:3, slot:'ranged', blurb:'Flat, fast and far. Comes with 12 arrows; walk over spent ones to pick them up.' },
-  mail:   { name:'Lamellar armour',     cost:160, str:3, slot:'armour', blurb:'Takes one more blow before you go down.' },
+const ARMS = { // Caravan 0.4: a hand weapon (1) and a ranged weapon (2); 0.5 "Steel": a sidearm (3, always the dagger), a shield, three armours. w = weight in loads (1 load ≈ 10 kg)
+  dagger: { name:'Dagger',              cost:12,  str:1, slot:'weapon', w:.05, blurb:'Short and quick. Every traveller carries one: it is always your sidearm (key 3).' },
+  sword:  { name:'Arming sword',        cost:70,  str:3, slot:'weapon', w:.15, blurb:'A longer reach and one clean cut fells most men. Knocks arrows aside if you swing in time.' },
+  spear:  { name:'Spear',               cost:25,  str:2, slot:'weapon', w:.25, blurb:'The longest reach. Hold the right mouse button to brace it: a charging rider, wolf or tiger runs onto the point. Clumsy when a man is inside it.' },
+  sling:  { name:'Sling',               cost:4,   str:1, slot:'ranged', w:0,   blurb:'Stones are free everywhere. Hard to aim; the stone drops with distance.' },
+  bow:    { name:'Simple bow',          cost:45,  str:3, slot:'ranged', w:.1,  blurb:'Flat, fast and far. Comes with 12 arrows; walk over spent ones to pick them up.' },
+  shield: { name:'Round shield',        cost:30,  str:2, slot:'shield', w:.5,  blurb:'Hold the right mouse button to raise it: it stops blows and arrows from the front. You cannot shoot with it raised. It splits after about eight heavy blows; a smith mends it.' },
+  padded: { name:'Padded coat',         cost:30,  str:1, slot:'armour', w:.5,  hits:1, blurb:'Quilted cloth or felt. Cheap and light: one more blow before you go down.' },
+  mail:   { name:'Lamellar armour',     cost:160, str:3, slot:'armour', w:1.5, hits:1, glance:.4, blurb:'Laced iron scales. One more blow before you go down, and arrows glance off it four times in ten.' },
+  chain:  { name:'Mail hauberk',        cost:220, str:4, slot:'armour', w:1.4, hits:2, pace:.04, where:c => ['byz', 'armenian', 'georgian'].includes(c.culture) || ['acre', 'ayas', 'caffa', 'tana', 'trebizond'].includes(c.id), blurb:'Riveted rings from the Latin and Greek smiths. Two more blows before you go down, but heavy: −4% pace.' },
 };
+const SHIELD_HP = 8, SHIELD_MEND = 8;   // heavy blows a shield takes; a smith's fee to mend it
+const BANDAGES = { name:'Bandages and salve', n:3, cost:4 };
 const ARROWS = { name:'Arrows', n:12, cost:6 };
 const UPGRADES = {
   bags:   { name:'Saddlebags',          cost:25,  cap:3, max:1, blurb:'Extra room for a few more goods.' },
