@@ -175,6 +175,13 @@
     }
     else if (tab === 'debug') {
       h += '<h4>Overlay</h4>' + tog('overlay', 'Debug overlay', 'Shown at the bottom right while admin mode is on.');
+      // gfx-skies: weather and time of day for testing the new skies
+      if (window.__gfx && __gfx.weatherNow && window.SKIES) { const wn = __gfx.weatherNow(); const T = SKIES.TYPES;
+        h += `<h4>Weather (gfx-skies test)</h4><p class="note">Now: <b>${esc(wn.label || wn.type)}</b>${wn.force ? ' · forced: ' + esc(wn.force) : ' · from the weather field'} · wet ground ${Math.round(wn.wet * 100)}% · snow cover ${Math.round(wn.snow * 100)}% · cloud base ${wn.base} (ground ${wn.ground}) · storm cells in view ${wn.storms}</p>`;
+        h += `<div class="row"><button class="b ${wn.force ? '' : 'on'}" data-a="wx" data-k="">Natural weather</button>${SKIES.ORDER.map(k => `<button class="b" data-a="wx" data-k="${k}" data-m="here">${esc(T[k].label)}</button>`).join('')}</div>`;
+        h += `<div class="row"><span class="note">Send a front from upwind (about 7 km away; watch it come):</span>${['storm', 'rain', 'monsoon', 'sand', 'snow', 'blizzard', 'overcast'].map(k => `<button class="b" data-a="wx" data-k="${k}" data-m="front">${esc(T[k].label)}</button>`).join('')}<button class="b" data-a="wxbolt">Lightning strike</button></div>`;
+        h += `<div class="row"><span class="note">Time of day:</span>${[['Dawn', 0.01, 1], ['Morning', 0.1, 15], ['Noon', 0.25, 45], ['Golden hour', 0.45, 80], ['Dusk', 0.5, 89], ['Night', 0.72, 112]].map(([n, t, sec]) => `<button class="b" data-a="wxtime" data-n="${t}" data-s="${sec}">${n}</button>`).join('')}</div>`;
+      }
       if (jr) {
         h += `<h4>Save</h4><div class="row"><button class="b" data-a="copysave">Copy this save</button><button class="b" data-a="savenow">Save now</button><span class="note">Paste a copied save into a GitHub issue so a bug can be repeated exactly.</span></div>`;
         h += `<div class="row"><textarea id="adm-load" rows="3" style="width:100%" placeholder="Paste a save here…"></textarea></div><div class="row"><button class="b red" data-a="loadsave">Load the pasted save</button><span class="note">Replaces the current journey and reloads the page.</span></div>`;
@@ -280,6 +287,9 @@
       case 'encmeet': { mark(); close(); setTimeout(() => { const EN = window.__enc; if (!EN || !EN.meetNow(d.id)) H.showToast('Admin', 'Could not place it: stand on a road, away from towns (and not in a fight or a camp).', 'Encounters'); }, 120); return; }
       case 'encnext': if (window.__enc) { window.__enc.despawn(); window.__enc.setNext(3); } break;
       case 'encclear': if (window.__enc) window.__enc.despawn(); break;
+      case 'wx': if (window.__gfx) __gfx.setWeather(d.k || null, d.m); break;
+      case 'wxbolt': if (window.__gfx && __gfx.sky) { const g = window.__game.player; __gfx.sky.strikeNow(g.x, g.z); } break;
+      case 'wxtime': { const t = +d.n; if (S() && window.__cv && window.__cv.setT) window.__cv.setT(+d.s); else if (window.__gfx) __gfx.setTime(t); break; }
       case 'encheal': if (window.__enc) window.__enc.healAll(); break;
       case 'encarrows': if (window.__enc) window.__enc.addArrows(24); break;
       case 'encseq': if (window.__enc) window.__enc.resetSeq(); break;

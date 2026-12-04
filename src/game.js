@@ -18,9 +18,9 @@
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const QUALITY = {
-    low: { pr: .75, shadow: 0, view: 900, veg: .55, clutter: .3, msaa: 0, bloom: 0, shafts: 0, life: .45, grass: .35, wx: 1400, imp: .35, birds: 40, plights: 0, rocks: .5, clouds: 60, stars: 1200 },
-    medium: { pr: 1, shadow: 1024, view: 1100, veg: .8, clutter: .65, msaa: 2, bloom: 1, shafts: 0, life: .75, grass: .65, wx: 2800, imp: .7, birds: 80, plights: 4, rocks: .8, clouds: 100, stars: 2200 },
-    high: { pr: 1.5, shadow: 2048, view: 1300, veg: 1, clutter: 1, msaa: 4, bloom: 1, shafts: 1, life: 1, grass: 1, wx: 4500, imp: 1, birds: 130, plights: 4, rocks: 1, clouds: 140, stars: 3200 } };
+    low: { pr: .75, shadow: 0, view: 900, veg: .55, clutter: .3, msaa: 0, bloom: 0, shafts: 0, life: .45, grass: .35, wx: 1400, imp: .35, birds: 40, plights: 0, rocks: .5, clouds: 60, stars: 1200, vc: [3.5, 18, 2] },
+    medium: { pr: 1, shadow: 1024, view: 1100, veg: .8, clutter: .65, msaa: 2, bloom: 1, shafts: 0, life: .75, grass: .65, wx: 2800, imp: .7, birds: 80, plights: 4, rocks: .8, clouds: 100, stars: 2200, vc: [2.6, 30, 3] },
+    high: { pr: 1.5, shadow: 2048, view: 1300, veg: 1, clutter: 1, msaa: 4, bloom: 1, shafts: 1, life: 1, grass: 1, wx: 4500, imp: 1, birds: 130, plights: 4, rocks: 1, clouds: 140, stars: 3200, vc: [2, 44, 3] } };
   let qName = 'high'; try { qName = localStorage.getItem('silkroad_quality') || 'high'; } catch (e) { } if (!QUALITY[qName]) qName = 'high';
   let Q = QUALITY[qName];
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
@@ -29,6 +29,8 @@
   // v22.2: ground and building textures (normal maps from Medium up)
   { let on = true; try { on = localStorage.getItem('silkroad_surf') !== '0'; } catch (e) { } SURF.set(on, qName !== 'low'); } SURF.load(renderer, { aniso: qName === 'low' ? 2 : qName === 'medium' ? 4 : 8 });
   const scene = new THREE.Scene();
+  // gfx-skies: volumetric clouds and the weather field (src/skies.js); off without WebGL2
+  let SK = null;
   // ---- post-processing: filmic tone mapping, grading, vignette (WebGL2 + MSAA) ----
   const POST = renderer.capabilities.isWebGL2;
   let rt = null; const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -38,8 +40,10 @@
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tBloomA; uniform sampler2D tBloomB; uniform float uBloom; uniform float uShaft; uniform vec3 uSun; uniform float uAspect; uniform float uExposure; uniform float uNight; uniform float uVal; varying vec2 vUv;
       vec3 aces(vec3 x){ const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14; return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0); }
+      ${window.SKIES ? SKIES.POST_DECL : ''}
       void main(){
-        vec3 col = texture2D(tDiffuse, vUv).rgb;
+        vec3 col = texture2D(tDiffuse, ${window.SKIES ? 'skShimmer(vUv)' : 'vUv'}).rgb;
+        ${window.SKIES ? 'col = skComposite(col, vUv);' : ''}
         if (uBloom > 0.0) col += (texture2D(tBloomA, vUv).rgb * 0.5 + texture2D(tBloomB, vUv).rgb * 0.8) * uBloom;
         if (uShaft > 0.0 && uSun.z > 0.0) {
           vec2 dlt = (vUv - uSun.xy) / 28.0; vec2 p = vUv - dlt * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453); float dec = 1.0; vec3 acc = vec3(0.0);
@@ -61,9 +65,12 @@
       }`,
   });
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+  if (POST && window.SKIES) { SK = SKIES.create({ W, renderer, scene, seasonWeights }); Object.assign(postMat.uniforms, SK.POST_U); }
   function makeRT() {
     if (!POST) return; const dpr = renderer.getPixelRatio(); const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
-    if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa }); postMat.uniforms.tDiffuse.value = rt.texture;
+    if (rt) { if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); } rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa }); postMat.uniforms.tDiffuse.value = rt.texture;
+    rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.UnsignedIntType; // gfx-skies: clouds, rain and the final pass read the scene's depth
+    if (typeof SK !== 'undefined' && SK) { SK.resize(window.innerWidth, window.innerHeight, Q.vc[0]); SK.POST_U.tSkDepth.value = rt.depthTexture; }
   }
   makeRT();
   const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 3400);
@@ -136,8 +143,8 @@
     sh.fragmentShader = 'varying vec3 vWPos; varying vec3 vWNorm;\n' + GLSL_NOISE + sh.fragmentShader;
   }
   // ---------- seasons (v11): shared uniforms driven by the journey calendar ----------
-  const SEASON_U = { uWinter: { value: 0 }, uSummer: { value: 1 }, uAutumn: { value: 0 }, uSpring: { value: 0 }, uK: { value: 1 } };
-  const SEASON_GLSL = 'uniform float uWinter; uniform float uSummer; uniform float uAutumn; uniform float uSpring; uniform float uK;\n';
+  const SEASON_U = { uWinter: { value: 0 }, uSummer: { value: 1 }, uAutumn: { value: 0 }, uSpring: { value: 0 }, uK: { value: 1 }, uWet: { value: 0 }, uSnowWx: { value: 0 }, uWetSky: { value: new THREE.Color(0.6, 0.7, 0.8) }, uTreeWind: { value: 1 } };
+  const SEASON_GLSL = 'uniform float uWinter; uniform float uSummer; uniform float uAutumn; uniform float uSpring; uniform float uK; uniform float uWet; uniform float uSnowWx; uniform vec3 uWetSky; uniform float uTreeWind;\n';
   function seasonWeights(m) { const bump = (c, w) => { let d = Math.abs(m - c); d = Math.min(d, 12 - d); return Math.max(0, 1 - d / w); };
     return { w: Math.min(1, bump(0.6, 2.6) * 1.35), s: Math.min(1, bump(6.8, 2.6) * 1.3), a: Math.min(1, bump(9.6, 1.9) * 1.3), sp: Math.min(1, bump(3.8, 1.8) * 1.3) }; }
   // ---------- v13 shared lighting: layered haze, rim light, night ----------
@@ -196,7 +203,7 @@
     sh.vertexShader = 'attribute vec4 aGW; varying vec4 vGW; attribute vec4 aGW2; varying vec4 vGW2; attribute vec4 aRK; varying vec4 vRK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = aGW; vGW2 = aGW2; vRK = aRK;');
     sh.fragmentShader = 'varying vec4 vGW; varying vec4 vGW2; varying vec4 vRK;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (gtv > 0.0 && surfN.y > -2.0) normal = normalize((viewMatrix * vec4(surfN, 0.0)).xyz);`).replace('#include <color_fragment>', `#include <color_fragment>
-      float gtv = uGT * uVal; vec3 surfN = vec3(0.0, -9.0, 0.0);
+      float gtv = uGT * uVal; vec3 surfN = vec3(0.0, -9.0, 0.0); float wxPud = 0.0;
       {
         vec2 wp = vWPos.xz; float dist = length(vWPos - cameraPosition);
         float fade = 1.0 - smoothstep(50.0, 240.0, dist);
@@ -284,6 +291,8 @@
         float snowLow = uWinter * smoothstep(33.0, 43.0, lat) * smoothstep(0.35, 0.65, vn(wp * 0.035) * 0.6 + vn(wp * 0.21) * 0.4 + uWinter * 0.25);
         float snowHigh = uWinter * smoothstep(48.0 - 22.0 * smoothstep(28.0, 45.0, lat), 70.0, vWPos.y);
         float snow = clamp(max(snowLow, snowHigh) * flat2, 0.0, 1.0);
+        // gfx-skies: snow settles during snowfall and blizzards, patchy first, then everywhere flat
+        snow = max(snow, uSnowWx * flat2 * smoothstep(0.25, 0.55, vn(wp * 0.05) * 0.5 + vn(wp * 0.3) * 0.3 + uSnowWx * 0.55));
         // v22.2b: snow texture for seasonal snow and for the white vertex colour of the snowline
         vec3 snowC = vec3(0.92, 0.94, 0.98);
         float snowS = smoothstep(0.6, 0.78, min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b)) * gtv;
@@ -305,8 +314,25 @@
           float peb = step(0.86, pr) * (1.0 - smoothstep(0.1, 0.2, length(pc))) * (1.0 - sandy * 0.7);
           c = mix(c, c * (0.75 + 0.5 * h21(pi + 1.3)) + vec3(0.03), peb * near2 * 0.8);
         }
+        // gfx-skies: rain darkens the ground and leaves puddles in the flat, bare places
+        if (uWet > 0.001) {
+          float wetK = uWet * (1.0 - snow);
+          c *= 1.0 - wetK * (0.26 + 0.14 * (1.0 - green));
+          float pn = vn(wp * 0.16) * 0.55 + vn(wp * 0.6) * 0.45;
+          wxPud = smoothstep(0.69 - 0.06 * uWet, 0.74 - 0.06 * uWet, pn) * flat2 * smoothstep(0.35, 0.85, uWet) * (1.0 - snow) * (1.0 - green * 0.75) * (1.0 - smoothstep(0.015, 0.08, slope)) * (1.0 - smoothstep(120.0, 400.0, dist));
+          c *= 1.0 - wxPud * 0.4;
+        }
         diffuseColor.rgb = c;
       }`);
+    sh.uniforms.time = waterUniforms.time;
+    sh.fragmentShader = 'uniform float time;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+      if (uWet > 0.001) { vec3 Vd = normalize(cameraPosition - vWPos); float fr = pow(1.0 - clamp(Vd.y, 0.0, 1.0), 3.0);
+        vec2 rp = vWPos.xz * 1.3; vec2 ri = floor(rp); float rr = length(fract(rp) - 0.5 - (vec2(h21(ri), h21(ri + 5.0)) - 0.5) * 0.4);
+        float ring = smoothstep(0.06, 0.0, abs(rr - fract(time * 0.9 + h21(ri + 2.0)) * 0.5)) * (1.0 - fract(time * 0.9 + h21(ri + 2.0)));
+        vec3 refl = uWetSky * (0.55 + 0.45 * fr) * (1.0 + ring * 0.35 * uWet);
+        outgoingLight = mix(outgoingLight, refl, wxPud * (0.3 + 0.55 * fr));
+        outgoingLight += uWetSky * uWet * (1.0 - wxPud) * fr * 0.08; }
+      #include <opaque_fragment>`);
     withStyle(sh, 5.0, 0.0, -0.06); withHaze(sh, 'vWPos'); withRim(sh, 0.12);
   };
   function makeObjMat(windows) {
@@ -363,8 +389,8 @@
   const vegMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const VEG_SWAY_GLSL = `
       float ph = time * 1.4 + position.x * 0.21 + position.z * 0.17;
-      float gust = 0.6 + 0.8 * sin(time * 0.35 + position.x * 0.013 + position.z * 0.009);
-      transformed.x += sin(ph) * 0.045 * aSway * gust; transformed.z += cos(ph * 0.83) * 0.034 * aSway * gust;`;
+      float gust = (0.6 + 0.8 * sin(time * (0.35 + 0.1 * uTreeWind) + position.x * 0.013 + position.z * 0.009)) * uTreeWind;
+      transformed.x += sin(ph * (0.85 + 0.15 * uTreeWind)) * 0.045 * aSway * gust + 0.02 * aSway * (uTreeWind - 1.0); transformed.z += cos(ph * 0.83) * 0.034 * aSway * gust;`;
   const VEG_MAPFRAG = `
     #ifdef USE_MAP
     {
@@ -388,17 +414,18 @@
         c = mix(c, c * vec3(1.15, 1.05, 0.75), leaf * uSummer * 0.35 * smoothstep(24.0, 40.0, lat));
         c = mix(c, mix(c, vec3(0.5, 0.46, 0.4), 0.7), leaf * uWinter * smoothstep(34.0, 42.0, lat) * mix(0.6, 1.0, pick));
         c = mix(c, vec3(0.93, 0.95, 0.99), uWinter * smoothstep(34.0, 42.0, lat) * smoothstep(0.2, 0.8, vWNorm.y) * 0.9);
+        c *= 1.0 - uWet * 0.18; c = mix(c, vec3(0.93, 0.95, 0.99), uSnowWx * smoothstep(0.3, 0.85, vWNorm.y) * 0.85); // gfx-skies
         diffuseColor.rgb = c;
       }`);
     sh.uniforms.time = waterUniforms.time;
-    sh.vertexShader = 'uniform float time; attribute float aSway; attribute vec4 aCell; varying vec4 vCell;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCell = aCell;' + VEG_SWAY_GLSL);
+    sh.vertexShader = 'uniform float time; uniform float uTreeWind; attribute float aSway; attribute vec4 aCell; varying vec4 vCell;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCell = aCell;' + VEG_SWAY_GLSL);
     withStyle(sh, 6.0, 0.0, -0.06); withRim(sh, 0.22); withHaze(sh, 'vWPos');
   };
   // shadows: the same alpha-cut atlas lookup and sway, so leaf cards cast leaf-shaped shadows that move with the tree
   const vegDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   vegDepth.onBeforeCompile = (sh) => {
-    sh.uniforms.time = waterUniforms.time;
-    sh.vertexShader = 'uniform float time; attribute float aSway; attribute vec4 aCell; varying vec4 vCell;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCell = aCell;' + VEG_SWAY_GLSL);
+    sh.uniforms.time = waterUniforms.time; sh.uniforms.uTreeWind = SEASON_U.uTreeWind;
+    sh.vertexShader = 'uniform float time; uniform float uTreeWind; attribute float aSway; attribute vec4 aCell; varying vec4 vCell;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCell = aCell;' + VEG_SWAY_GLSL);
     sh.fragmentShader = 'varying vec4 vCell;\n' + sh.fragmentShader.replace('#include <map_fragment>', VEG_MAPFRAG);
   };
   TK.attach(vegMat, () => { vegDepth.map = vegMat.map; vegDepth.alphaTest = 0.5; vegDepth.needsUpdate = true; if (GFX.vegReady) GFX.vegReady(); });
@@ -1808,6 +1835,7 @@
   }
   let cloudDrift = 0;
   function updateClouds(px, pz, dt) {
+    if (!clouds.length) return;
     cloudDrift += dt * 2.2;
     const cov = GFX.cloudCover === undefined ? 0.55 : GFX.cloudCover;
     for (let k = 0; k < clouds.length; k++) { const c = clouds[k];
@@ -2347,7 +2375,7 @@
       W.cities.forEach((c, i) => planCity(c, i));
       for (const v of W.villages) sites.push({ x: v.x, z: v.z, kind: 'village', v, built: false, group: null });
       planRouteLandmarks();
-      buildClouds(); buildMapImage(); buildLegend();
+      if (!SK) buildClouds(); buildMapImage(); buildLegend();
       placeAtCity('constantinople');
       // look toward Hagia Sophia
       const hs = LANDMARKS.find(l => l.type === 'hagiaSophia');
@@ -2441,13 +2469,14 @@
       }` });
 
   // ---- weather ----
-  const WX = {
+  // gfx-skies: thirteen weather types (src/skies.js); the old six without WebGL2
+  const WX = window.SKIES ? SKIES.TYPES : {
     clear: { n: 0 },
     rain: { n: 1, col: [.62, .68, .78], a: .5, size: .9, vel: [1.6, -24, .9], box: 48, streak: 1, wob: 0, fogMul: .5, fog: 0x8a95a2, sun: .3, cover: 1, over: .75, sky: 0x7d8796 },
     snow: { n: 1, col: [1, 1, 1], a: .9, size: .075, vel: [.9, -2.1, .4], box: 44, streak: 0, wob: .9, fogMul: .45, fog: 0xdde3ea, sun: .5, cover: 1, over: .7, sky: 0xc8ced8 },
     sand: { n: 1.4, col: [.9, .68, .42], a: .9, size: .16, vel: [15, -.5, 5], box: 50, streak: 0, wob: 1.5, fogMul: .065, fog: 0xc8945a, sun: .45, cover: .3, over: .65, sky: 0xd0a070 },
     dust: { n: .45, col: [.86, .76, .58], a: .35, size: .06, vel: [6, .3, 2], box: 56, streak: 0, wob: 1.2, fogMul: .68, fog: 0xd8c39a, sun: .85, cover: .45, over: .25, sky: 0xd9c9a6 },
-    mist: { n: 0, fogMul: .62, fog: 0xdfe3e2, sun: .8, cover: .5, over: .2, sky: 0xd5dadc, mist: 1 },
+    fog: { n: 0, fogMul: .62, fog: 0xdfe3e2, sun: .8, cover: .5, over: .2, sky: 0xd5dadc, mist: 1 },
   };
   const wxState = { type: 'clear', k: 0, target: 'clear', period: -1, force: null, timer: 0 };
   const wxGeo = new THREE.BufferGeometry(); {
@@ -2455,23 +2484,25 @@
     wxGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); wxGeo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
   }
   const wxMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
-    uniforms: { uVel: { value: new THREE.Vector3() }, uBox: { value: 48 }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSize: { value: 1 }, uScale: { value: 600 }, uCol: { value: new THREE.Color() }, uAlpha: { value: 0 }, uStreak: { value: 0 }, uWob: { value: 0 }, uLight: { value: 1 } },
-    vertexShader: `attribute vec3 aSeed; uniform vec3 uVel; uniform float uBox; uniform float uTime; uniform vec3 uCam; uniform float uSize; uniform float uScale; uniform float uAlpha; uniform float uWob; varying float vA;
+    uniforms: { uVel: { value: new THREE.Vector3() }, uBox: { value: 48 }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSize: { value: 1 }, uScale: { value: 600 }, uCol: { value: new THREE.Color() }, uAlpha: { value: 0 }, uStreak: { value: 0 }, uWob: { value: 0 }, uLight: { value: 1 }, tDepth: { value: null }, uNF: { value: new THREE.Vector2(0.12, 3400) }, uRes: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: `attribute vec3 aSeed; uniform vec3 uVel; uniform float uBox; uniform float uTime; uniform vec3 uCam; uniform float uSize; uniform float uScale; uniform float uAlpha; uniform float uWob; varying float vA; varying float vZ;
       void main(){ vec3 p = aSeed * uBox + uVel * uTime;
         p.x += sin(uTime * 0.9 + aSeed.y * 40.0) * uWob; p.z += cos(uTime * 0.7 + aSeed.x * 40.0) * uWob; p.y += sin(uTime * 1.3 + aSeed.z * 30.0) * uWob * 0.3;
         p = mod(p - uCam, uBox) - uBox * 0.5 + uCam;
-        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z;
+        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vZ = d;
         gl_PointSize = min(uSize * uScale / max(d, 0.4), 90.0);
         vA = uAlpha * (1.0 - smoothstep(uBox * 0.3, uBox * 0.5, length(p - uCam))) * smoothstep(0.4, 1.6, d); }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uStreak; uniform float uLight; varying float vA;
-      void main(){ vec2 pc = gl_PointCoord - 0.5; float m = uStreak > 0.5 ? (1.0 - smoothstep(0.012, 0.03, abs(pc.x))) * (1.0 - smoothstep(0.25, 0.5, abs(pc.y))) : 1.0 - smoothstep(0.12, 0.5, length(pc));
+    fragmentShader: `uniform vec3 uCol; uniform float uStreak; uniform float uLight; varying float vA; varying float vZ; uniform sampler2D tDepth; uniform vec2 uNF; uniform vec2 uRes;
+      void main(){ ${window.SKIES ? `{ float dz = texture2D(tDepth, gl_FragCoord.xy / uRes).r; float z = dz * 2.0 - 1.0; float sd = 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); if (dz < 0.99999 && vZ > sd) discard; }` : ''} vec2 pc = gl_PointCoord - 0.5; float m = uStreak > 0.5 ? (1.0 - smoothstep(0.012, 0.03, abs(pc.x))) * (1.0 - smoothstep(0.25, 0.5, abs(pc.y))) : 1.0 - smoothstep(0.12, 0.5, length(pc));
         if (m * vA < 0.01) discard; gl_FragColor = vec4(uCol * uLight, vA * m); }` });
-  const wxPts = new THREE.Points(wxGeo, wxMat); wxPts.frustumCulled = false; wxPts.renderOrder = 5; scene.add(wxPts);
+  const wxPts = new THREE.Points(wxGeo, wxMat); wxPts.frustumCulled = false; wxPts.renderOrder = 5;
+  // gfx-skies: the particles render to their own target, depth-tested by hand against the scene, and go on top of the clouds in the final pass
+  if (SK) { wxMat.blending = THREE.CustomBlending; wxMat.blendSrc = THREE.SrcAlphaFactor; wxMat.blendDst = THREE.OneMinusSrcAlphaFactor; wxMat.blendSrcAlpha = THREE.OneFactor; wxMat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; wxMat.depthTest = false; SK.partScene.add(wxPts); } else scene.add(wxPts);
   const DESERTS = ['sand', 'nafud', 'thar', 'gobi', 'flaming'], DUSTY = ['steppe', 'iran', 'mesopotamia', 'loess', 'hejaz', 'gobi', 'yemen'], WETWEST = ['thrace', 'anatolia', 'pontic', 'caucasus', 'hyrcanian', 'levant'], MONS = ['indoplain', 'tropical', 'deccan', 'dryzone', 'southchina'];
   function hash2(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function weatherOdds() {
     const ll = W.toLL(player.x, player.z), lon = ll[0], lat = ll[1]; const dom = W.BIOME_KEYS[W.bio.dom[W.bioIndex(lon, lat)]];
-    const m = HK.seasonMonth ? HK.seasonMonth() : 6.3; const sw = seasonWeights(m); const o = { rain: 0, snow: 0, sand: 0, dust: 0, mist: 0 };
+    const m = HK.seasonMonth ? HK.seasonMonth() : 6.3; const sw = seasonWeights(m); const o = { rain: 0, snow: 0, sand: 0, dust: 0, fog: 0 };
     const summerish = sw.s + sw.sp * 0.6;
     if (MONS.includes(dom) || (lon > 73 && lat < 29 && lon < 123)) o.rain += (m >= 5.2 && m <= 9.2) ? 0.55 : (dom === 'southchina' ? 0.18 : 0.04);
     if (WETWEST.includes(dom) || dom === 'northchina' || dom === 'alpine') o.rain += 0.06 + (sw.w + sw.sp + sw.a) * 0.16 + (dom === 'northchina' ? sw.s * 0.25 : 0);
@@ -2480,31 +2511,35 @@
     if (DESERTS.includes(dom) || (dom === 'nile' && Math.abs(W.riverQuery(player.x, player.z).d) > 60)) o.sand += 0.1 + summerish * 0.14;
     if (DUSTY.includes(dom)) o.dust += 0.07 + (sw.s + sw.a) * 0.15;
     const rq = W.riverQuery(player.x, player.z); const wet = (rq.i >= 0 && rq.d < rq.hw + 90) || W.OUT.lake > 0.05;
-    if (DN.t > 0.97 || DN.t < 0.13) o.mist += wet ? 0.75 : (WETWEST.includes(dom) || MONS.includes(dom) || dom === 'southchina' || dom === 'hyrcanian' ? 0.3 : 0.05);
+    if (DN.t > 0.97 || DN.t < 0.13) o.fog += wet ? 0.75 : (WETWEST.includes(dom) || MONS.includes(dom) || dom === 'southchina' || dom === 'hyrcanian' ? 0.3 : 0.05);
     return o;
   }
   function pickWeather() {
     const period = Math.floor(performance.now() / 80000); const ll = W.toLL(player.x, player.z); const o = weatherOdds();
     if (wxState.force) return wxState.force;
-    let u = hash2(period * 13 + 7, Math.floor(ll[0] / 3) * 101 + Math.floor(ll[1] / 3)); for (const k of ['mist', 'snow', 'rain', 'sand', 'dust']) { if (u < o[k]) return k; u -= o[k]; }
+    let u = hash2(period * 13 + 7, Math.floor(ll[0] / 3) * 101 + Math.floor(ll[1] / 3)); for (const k of ['fog', 'snow', 'rain', 'sand', 'dust']) { if (u < o[k]) return k; u -= o[k]; }
     return 'clear';
   }
   function updateWeather(dt) {
-    wxState.timer -= dt; if (wxState.timer < 0) { wxState.timer = 3; wxState.target = started ? pickWeather() : 'clear'; if (wxState.force) wxState.target = wxState.force; }
+    if (SK) { // gfx-skies: the weather field decides; transitions fade the particles, fog and light as before
+      const gy = player.y - EYE; const wetSpot = () => { const rq = W.riverQuery(player.x, player.z); return (rq.i >= 0 && rq.d < rq.hw + 90) || W.OUT.lake > 0.05; };
+      SK.update({ px: player.x, pz: player.z, gy, dt, month: HK.seasonMonth ? HK.seasonMonth() : 6.3, tod: DN.t, wetSpot });
+      wxState.target = started ? SK.localType() : 'fair';
+    } else { wxState.timer -= dt; if (wxState.timer < 0) { wxState.timer = 3; wxState.target = started ? pickWeather() : 'clear'; if (wxState.force) wxState.target = wxState.force; } }
     if (wxState.type !== wxState.target) { wxState.k -= dt / 7; if (wxState.k <= 0) { wxState.k = 0; wxState.type = wxState.target; } }
     else wxState.k = Math.min(1, wxState.k + dt / 9);
     const d = WX[wxState.type], k = wxState.k; const u = wxMat.uniforms;
     const n = d.n ? Math.round(Q.wx * d.n * k) : 0; wxGeo.setDrawRange(0, Math.min(6000, n)); wxPts.visible = n > 0;
     if (n > 0) { u.uVel.value.set(d.vel[0], d.vel[1], d.vel[2]); u.uBox.value = d.box; u.uSize.value = d.size; u.uCol.value.setRGB(d.col[0], d.col[1], d.col[2]); u.uAlpha.value = d.a * Math.min(1, k * 1.5); u.uStreak.value = d.streak; u.uWob.value = d.wob;
-      u.uTime.value = (performance.now() / 1000) % 600; u.uCam.value.copy(camera.position); u.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); u.uLight.value = 0.25 + 0.75 * DN.day; }
+      u.uTime.value = (performance.now() / 1000) % 600; u.uCam.value.copy(camera.position); u.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); u.uLight.value = (0.25 + 0.75 * DN.day) * (d.streak ? 0.75 - 0.3 * (d.over || 0) : 1) * (1 + (SK ? SK.S.flash * 2 : 0)); }
   }
-
   // ---- bloom + light shafts ----
   let bl = null; const blScene = new THREE.Scene(); const blQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); blScene.add(blQuad);
   const VQ = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const brightMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tSrc: { value: null }, uTex: { value: new THREE.Vector2() }, uThr: { value: 1.2 } }, vertexShader: VQ,
-    fragmentShader: `uniform sampler2D tSrc; uniform vec2 uTex; uniform float uThr; varying vec2 vUv;
+  const brightMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tSrc: { value: null }, uTex: { value: new THREE.Vector2() }, uThr: { value: 1.2 }, tCloud: { value: null }, uCloudOn: { value: 0 } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D tSrc; uniform vec2 uTex; uniform float uThr; uniform sampler2D tCloud; uniform float uCloudOn; varying vec2 vUv;
       void main(){ vec3 c = (texture2D(tSrc, vUv + uTex * vec2(-1.0, -1.0)).rgb + texture2D(tSrc, vUv + uTex * vec2(1.0, -1.0)).rgb + texture2D(tSrc, vUv + uTex * vec2(-1.0, 1.0)).rgb + texture2D(tSrc, vUv + uTex * vec2(1.0, 1.0)).rgb) * 0.25;
+        if (uCloudOn > 0.0) c *= 1.0 - texture2D(tCloud, vUv).a * 0.97; // gfx-skies: the sun's glow and rays stay behind the clouds
         float l = max(c.r, max(c.g, c.b)); float k = max(l - uThr, 0.0); k = k * k / (k + 0.6); gl_FragColor = vec4(min(c / max(l, 1e-4) * k, vec3(6.0)), 1.0); }` });
   const blurMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: VQ,
     fragmentShader: `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
@@ -2528,10 +2563,16 @@
     blurMat.uniforms.tSrc.value = D.texture; blurMat.uniforms.uDir.value.set(0, 1.5 / C2.height); pass(blurMat, C2);
     postMat.uniforms.tBloomA.value = A.texture; postMat.uniforms.tBloomB.value = C2.texture;
   }
-  const sunScr = new THREE.Vector3();
+  const sunScr = new THREE.Vector3(); const SK_BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); SK_BLANK.needsUpdate = true;
   GFX.render = () => {
     if (POST && rt) {
       renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      if (SK) { // gfx-skies: clouds at low resolution, then the weather particles, both read the scene's depth
+        const P = SK.POST_U; P.tSkCloud.value = SK.renderClouds(camera, rt.depthTexture, rt.width, rt.height);
+        const wu = wxMat.uniforms; wu.tDepth.value = rt.depthTexture; wu.uNF.value.set(camera.near, camera.far); wu.uRes.value.set(rt.width, rt.height);
+        P.tSkPart.value = wxPts.visible ? SK.renderParticles(camera, rt.width, rt.height) : SK_BLANK;
+        brightMat.uniforms.tCloud.value = P.tSkCloud.value; brightMat.uniforms.uCloudOn.value = 1;
+      }
       const pu = postMat.uniforms;
       if (Q.bloom) { bloomPasses(); pu.uBloom.value = 0.55 + DN.night * 0.35; } else pu.uBloom.value = 0;
       if (Q.shafts && Q.bloom && DN.day > 0.05) {
@@ -2547,7 +2588,11 @@
   GFX.setTime = t => { DN.t = ((t % 1) + 1) % 1; };
   GFX.getTime = () => DN.t;
   GFX.timeName = () => { const t = DN.t; return t < 0.04 ? 'Dawn' : t < 0.17 ? 'Morning' : t < 0.33 ? 'Midday' : t < 0.46 ? 'Afternoon' : t < 0.53 ? 'Dusk' : t < 0.7 ? 'Evening' : t < 0.92 ? 'Deep night' : 'Before dawn'; };
-  GFX.setWeather = w => { wxState.force = w && WX[w] ? w : null; wxState.timer = 0; if (w && WX[w]) { wxState.type = w; wxState.target = w; wxState.k = 1; } };
+  GFX.sky = SK;
+  // gfx-skies: setWeather(type, 'here' | 'front'); null returns to the weather field
+  GFX.setWeather = (w, mode) => { if (SK) { if (w && !WX[w]) w = null; SK.setForce(w, mode || 'here', player.x, player.z); if (w && mode !== 'front') { wxState.type = w; wxState.target = w; wxState.k = 1; SK.S.local = SK.S.localRaw = w; } return; } GFX._setWeatherOld(w); };
+  GFX.weatherNow = () => ({ type: wxState.type, k: wxState.k, label: (WX[wxState.type] || {}).label, wet: SK ? SK.S.wet : 0, snow: SK ? SK.S.snow : 0, base: SK ? Math.round(SK.S.base) : 0, ground: SK ? Math.round(SK.S.ground) : 0, force: SK && SK.S.force ? SK.S.force.type + ' (' + SK.S.force.mode + ')' : null, storms: SK ? SK.S.storms.length / 2 : 0 });
+  GFX._setWeatherOld = w => { wxState.force = w && WX[w] ? w : null; wxState.timer = 0; if (w && WX[w]) { wxState.type = w; wxState.target = w; wxState.k = 1; } };
   GFX.weather = () => wxState.type;
   function applyLight(dt) {
     const th = DN.t * Math.PI * 2; DN.sun.copy(dirAt(th, 0.42)); DN.moon.copy(dirAt(th + Math.PI + 0.3, 0.5));
@@ -2582,6 +2627,7 @@
     hemi.color.copy(palCur.hs).lerp(NIGHTP.hs, night); hemi.groundColor.copy(palCur.hg).lerp(NIGHTP.hg, night);
     if (twi > 0) { tC3.copy(SETC); hemi.color.lerp(tC3, twi * 0.25 * (1 - night)); }
     hemi.intensity = (1.75 - 0.95 * night) * (1 - twi * 0.15) * (1 + over * 0.15);
+    if (SK && wd.precip) hemi.intensity *= 1 - 0.3 * over; // gfx-skies: rain and storms dim the whole sky's light
     { const V = STYLE_U.uVal.value, dayV = V * (1 - night);
       if (V > 0) {
         // stronger sun against a dimmer, cooler sky fill: deeper, bluer shadows
@@ -2590,10 +2636,11 @@
         // a teal-blue sky and blue atmospheric haze that starts nearer, so distant hills layer into the sky
         tC3.setRGB(0.26, 0.52, 0.8); su.zen.value.lerp(tC3, 0.35 * dayV * (1 - over));
         tC3.setRGB(0.7, 0.85, 0.95); su.hor.value.lerp(tC3, 0.45 * dayV * (1 - over) * (1 - twi));
-        tC3.copy(su.zen.value).lerp(su.hor.value, 0.55); scene.fog.color.lerp(tC3, 0.45 * dayV * (1 - over * 0.6));
+        tC3.copy(su.zen.value).lerp(su.hor.value, 0.55); scene.fog.color.lerp(tC3, 0.45 * dayV * (1 - over * 0.6) * (1 - (wd.fog ? wk * 0.85 : 0)));
         scene.fog.near *= 1 - 0.45 * V; scene.fog.far *= 1 - 0.15 * V;
         HAZE_U.uHazeFar.value.copy(su.hor.value).lerp(su.zen.value, 0.5).lerp(scene.fog.color, 0.3 + over * 0.5);
       } }
+    if (wk > 0 && wd.fog && SK) HAZE_U.uHazeFar.value.lerp(scene.fog.color, wk * Math.min(1, 0.3 + (wd.over || 0))); // gfx-skies: far haze takes the weather's colour
     // post, rim, water, stars, moon, clouds
     postMat.uniforms.uExposure.value = (0.92 + night * 0.48) * (1 + 0.05 * STYLE_U.uVal.value * (1 - night)); postMat.uniforms.uNight.value = night;
     RIM_U.uRimCol.value.copy(sun.color).multiplyScalar(Math.min(1.2, sun.intensity * 0.42)); RIM_U.uLDir.value.copy(GFX.lightDir); RIM_U.uNight.value = night;
@@ -2607,6 +2654,30 @@
     cu.uShade.value.copy(su.zen.value).lerp(su.hor.value, 0.45).multiplyScalar(0.85 - over * 0.15).lerp(su.wxc.value, over * 0.5).multiplyScalar(1 - over * 0.3);
     cu.uRim.value.copy(sun.color).multiplyScalar(0.6 * DN.day + 0.08 * night); cu.uFar.value.copy(su.hor.value).lerp(scene.fog.color, 0.3);
     GFX.cloudCover = Math.min(1, 0.55 + ((wd.cover || 0.55) - 0.55) * wk);
+    if (SK) { // gfx-skies: light the volumetric clouds, their shadows, the low layer, rainbow and heat shimmer
+      const S = SK.S, cu2 = SK.cloudMat.uniforms, P = SK.POST_U; const sunUp = sy > -0.05;
+      const lit = Math.max(0, sun.intensity / Math.max(0.2, sunMul));
+      cu2.uSun.value.copy(sunUp ? DN.sun : DN.moon); if (cu2.uSun.value.y < 0.03) { cu2.uSun.value.y = 0.03; cu2.uSun.value.normalize(); }
+      cu2.uSunC.value.copy(sun.color).multiplyScalar(lit * 0.5);
+      cu2.uAmbTop.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.34);
+      cu2.uAmbBot.value.copy(hemi.groundColor).lerp(scene.fog.color, 0.5).multiplyScalar(hemi.intensity * 0.24);
+      cu2.uHaze.value.copy(su.hor.value).lerp(su.wxc.value, over).lerp(scene.fog.color, 0.35);
+      cu2.uCirrus.value = 0.6 * (1 - over) * (0.12 + 0.88 * DN.day + 0.5 * twi); cu2.uCirC.value.copy(sun.color).multiplyScalar(lit * 0.32 + 0.05).add(tC1.copy(cu2.uAmbTop.value).multiplyScalar(1.3));
+      cu2.uSteps.value = Q.vc[1]; cu2.uLSteps.value = Q.vc[2]; cu2.uFade.value.set(2600, 12500);
+      SK.SH_U.uSkSun.value.copy(DN.sun); SK.SH_U.uSkSh.value.z = DN.day * Math.max(0, 0.7 - over * 0.65);
+      P.uSkL.value.set(S.base, S.ground, 1, 1);
+      const lowL = hemi.intensity * 0.3 + lit * 0.12;
+      P.uSkDustC.value.setRGB(0.86, 0.63, 0.4).multiplyScalar(lowL);
+      if (wd.snow) P.uSkRainC.value.setRGB(0.82, 0.85, 0.9).multiplyScalar(lowL * 1.1); else P.uSkRainC.value.setRGB(0.5, 0.55, 0.62).multiplyScalar(lowL * 0.9);
+      const bow = S.bowT > 0 ? Math.min(1, S.bowT / 20) * Math.min(1, (150 - S.bowT) / 10) * smoothJ(0.02, 0.08, sy) * (1 - smoothJ(0.45, 0.6, sy)) * Math.max(0, 1 - over * 1.4) : 0;
+      P.uSkBow.value.set(-DN.sun.x, -DN.sun.y, -DN.sun.z, bow);
+      { const ll = W.toLL(player.x, player.z); const dom = W.BIOME_KEYS[W.bio.dom[W.bioIndex(ll[0], ll[1])]]; const m = HK.seasonMonth ? HK.seasonMonth() : 6.3; const sw = seasonWeights(m);
+        const hot = (DESERTS.includes(dom) || dom === 'nile' || dom === 'hejaz' || dom === 'incense') && (wxState.type === 'clear' || wxState.type === 'fair') ? DN.day * (0.35 + 0.65 * (sw.s + sw.sp * 0.4)) * wk : 0;
+        P.uSkShim.value += (hot - P.uSkShim.value) * Math.min(1, dt * 0.3); }
+      P.uSkTime.value = performance.now() / 1000;
+      if (S.flash > 0) { const f = S.flash * (S.flashK || 1); hemi.intensity += f * 2.2; tC2.setRGB(0.75, 0.8, 1).multiplyScalar(f * 0.5); su.zen.value.add(tC2); su.hor.value.add(tC2); }
+      SEASON_U.uWet.value = S.wet; SEASON_U.uSnowWx.value = S.snow; SEASON_U.uWetSky.value.copy(su.zen.value).lerp(su.hor.value, 0.6).lerp(su.wxc.value, over);
+    }
   }
   GFX.update = (dt, now) => {
     { const ct = HK.clockT ? HK.clockT() : null; DN.t = ct === null || ct === undefined ? (DN.t + dt / DN.len) % 1 : ct; } // Caravan 0.3: the journey's day clock drives the sun
@@ -3206,7 +3277,7 @@
     for (const [d, cx, cz] of want) { if (performance.now() - t0 > 2.5 && !GFX._nolimit) break; gcells.set(cx + ',' + cz, genGrassCell(cx, cz)); gDirty = true; }
     for (const k of gcells.keys()) { const [cx, cz] = k.split(',').map(Number); if (Math.hypot((cx + .5) * GC - px, (cz + .5) * GC - pz) > R + 14) { gcells.delete(k); gDirty = true; } }
     gT -= dt; if (gDirty && gT < 0) { gT = 0.25; gDirty = false; rebuildGrass(); }
-    const wd = WX[wxState.type]; GWIND.uWind.value = 1 + (wd === WX.sand ? 2.5 : wd === WX.rain ? 1.2 : wd === WX.dust ? 1.2 : 0) * wxState.k;
+    const wd = WX[wxState.type]; GWIND.uWind.value = 1 + ((wd.wind || 1) - 1) * wxState.k; SEASON_U.uTreeWind.value = 1 + ((wd.wind || 1) - 1) * 0.6 * wxState.k;
   }
 
   // ---- boulders, outcrops and cliff faces ----
@@ -3277,7 +3348,7 @@
   let detT = 0; let last = performance.now(), palT = 0, frames = 0, fpsT = 0;
   function loop() {
     requestAnimationFrame(loop);
-    if (window.__combatOn) { last = performance.now(); window.COMBAT.frame(last); return; }
+    if (window.__combatOn) { if (SK) SK.SH_U.uSkSh.value.z = 0; last = performance.now(); window.COMBAT.frame(last); return; }
     const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (started && !mapOpen && !window.__freeze) updatePlayer(dt); else setCam(0);
     if (started) { updateHUD(dt); drawMinimap(dt); }
