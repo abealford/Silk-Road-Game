@@ -1,3 +1,5 @@
+import { SURF } from './surfaces.js';
+import { BLD } from './builders.js';
 // ============================================================
 //  KITS (v22.3): building kits for all 17 cultures, from the building-kit mockup (issue #25, approved 24 Nov 2026)
 //  A kit of parts in code, one rulebook per culture, a texture per part. Clean and solid (Valheim).
@@ -943,3 +945,5 @@ return {
 
 })();
 window.KITS = KITS;
+
+export { KITS };

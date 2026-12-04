@@ -1,3 +1,4 @@
+import { ICONS } from './icons.js';
 // ============================================================
 //  v21: THE STORY — dialogue, NPCs, cutscenes and the two scripted fights
 // ============================================================

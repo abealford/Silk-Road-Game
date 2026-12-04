@@ -1,3 +1,4 @@
+import { SURF_DATA } from './surfaces_data.js';
 
 // ============================================================
 //  SURFACES (v22.2): real textures on the ground, roads and buildings
@@ -111,3 +112,5 @@ const SURF = (() => {
   const look = (city) => (city.culture === 'byz' && city.lat < 37 ? 'levant' : city.culture);
   return { look, D, U, G, B: Bn, state, inject, load, set, buildLayer, WALL, CITYWALL, houseWall, GN, BN };
 })();
+
+export { SURF };

@@ -1,3 +1,5 @@
+import { mi } from './data.js';
+import { CURRENCY, ECON, REALMS } from './econ.js';
 
 // ============================================================
 //  EVENTS on the road, 1272.  where(X) decides where an event can fire.
@@ -615,3 +617,5 @@ EVENTS.push(
       { t:'Walk on', ok:(S, X, M) => { M.rep(-1); return 'Their voices follow you down the road for a while.'; } },
     ] },
 );
+
+export { EVENTS, pct };

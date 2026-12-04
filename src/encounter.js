@@ -1,3 +1,4 @@
+import { ARMS, CURRENCY, GOOD, HIRES, PACK, REALMS, SHIELD_HP } from './econ.js';
 // ============================================================
 //  Caravan 0.4: TROUBLE ON THE ROAD (Phase 2, part 1)
 //  The old event cards are met in the world. People appear on the road ahead; you may see them first,

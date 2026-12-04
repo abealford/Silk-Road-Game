@@ -1,3 +1,4 @@
+import { GOOD } from './econ.js';
 
 // ============================================================
 //  GOODS ICONS — small hand-drawn SVGs, one per trade good
@@ -89,3 +90,4 @@ const ICONS = (() => {
   return icon;
 })();
 
+export { ICONS };

@@ -1,3 +1,5 @@
+import { LANDMARKS } from './data.js';
+import { CURRENCY, ECON, GOOD, GOODS, PACK, SUPPLY_W } from './econ.js';
 // ============================================================
 //  Caravan 0.3: THE DAY AND THE CAMP
 //  - a daylight clock (90 s of walking, a 20 s golden hour, a short dusk) that stops inside city walls

@@ -1,3 +1,6 @@
+import { CITY_DEMAND, DEMAND, ECON, GOOD, GOODS, GOOD_GUIDE, SIZES, goodGuide, setGoodGuide } from './econ.js';
+import { ICONS } from './icons.js';
+import { MARKETS_DATA, MARKET_DEMAND, MARKET_GOODS } from './markets_data.js';
 // ============================================================
 //  v19: MARKETS & GOODS — 11 markets, 253 goods with rarities
 //  Design: claude/silk-road-markets.md and claude/silk-road-goods-catalogue.md
@@ -173,13 +176,13 @@ const MARKET = (() => {
 // ---------- the Goods guide ----------
 (function () {
   const guide0 = goodGuide;
-  goodGuide = function (gid) {
+  setGoodGuide(function (gid) {
     if (GOOD_GUIDE[gid]) return GOOD_GUIDE[gid];
     const g = GOOD[gid]; if (!g || !g.m || g.special) return guide0(gid);
     const byId = ECON.byId(); const src = g.prod.filter(p => byId[p]).map(p => byId[p].name.replace(/ \(.*\)/, ''));
     const best = MARKET.bestMarkets(gid).map(o => MARKETS[o].name);
     return GOOD_GUIDE[gid] = { made: `${src.join(', ')} (${MARKETS[g.m].name})`, best: best.join(', '), bestCities: [], mult: RARITY[g.rar].cap, market: g.m };
-  };
+  });
 })();
 
 // ---------- icons: template drawings for the new goods ----------
@@ -221,3 +224,5 @@ const MARKET = (() => {
   };
   for (const g of GOODS) if (!I[g.id]) I[g.id] = () => draw(g);
 })();
+
+export { MARKET, MARKETS, MARKET_ORDER, RARITY, RAR_ORDER };

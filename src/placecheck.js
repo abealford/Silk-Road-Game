@@ -1,3 +1,4 @@
+import { GEO } from './geo.js';
 // ============================================================
 //  PLACEMENT CHECKER and DEV MAP EXPORT (Caravan 0.6 "Foundations")
 //  window.__place.check()  -> every placed object tested against the ground you see (W.meshHeight):

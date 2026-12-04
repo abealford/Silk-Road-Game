@@ -1,3 +1,8 @@
+import { KITS } from './kits.js';
+import { ARMS, ECON, FACTIONS, FAC_ORDER, GOOD, GOODS, HIRES, MOUNTS, PACK, SPEED_UPS, UPGRADES, VEHICLES, facRank } from './econ.js';
+import { ICONS } from './icons.js';
+import { MARKETS_DATA } from './markets_data.js';
+import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
 // ============================================================
 //  v20: ADMIN MODE — cheats and debugging tools for testing the game
 // ============================================================

@@ -1,3 +1,4 @@
+import { SURF } from './surfaces.js';
 
 // ============================================================
 //  BUILDERS: low-poly geometry assembly for buildings, trees, props
@@ -1363,3 +1364,4 @@ const BLD = (() => {
   return { Builder, C, CB, house, yurt, wallStyle, treeGeo, treeGeoLow, LM, ship, PROP, prayerFlags, FURN, pick, CIVIC };
 })();
 
+export { BLD };

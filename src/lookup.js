@@ -1,3 +1,7 @@
+import { GEO } from './geo.js';
+import { ECON, GOOD } from './econ.js';
+import { ICONS } from './icons.js';
+import { MARKET, MARKETS, RARITY } from './markets.js';
 // ============================================================
 //  v20: HOVER CARDS — goods and cities named anywhere in the game's text
 // ============================================================

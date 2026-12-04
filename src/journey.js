@@ -1,3 +1,10 @@
+import { GEO } from './geo.js';
+import { CITIES, EDGES, LANDMARKS, lcName, mi } from './data.js';
+import { ARID, ARMS, ARROWS, BANDAGES, BASE_CARRY, BASE_SPEED, CHARACTERS, CURRENCY, ECON, FACTIONS, FAC_ORDER, FAC_RANKS, GOOD, GOODS, HIRES, MOUNTAIN_ROADS, MOUNTS, PACK, PAIZA, PAIZA_CITIES, REALMS, SEA_LANES, SHIELD_HP, SHIELD_MEND, SIZES, SPEED_UPS, SUPPLY, SUPPLY_W, UPGRADES, VEHICLES, VEHICLE_SPEED, charOf, engineerDeadline, facCanJoin, facRank, facRankN, facState, facsIn, goodGuide, isChristianCity, portraitSVG, roadKm } from './econ.js';
+import { ICONS } from './icons.js';
+import { MARKETS_DATA } from './markets_data.js';
+import { MARKET, MARKETS, MARKET_ORDER, RAR_ORDER } from './markets.js';
+import { EVENTS, pct } from './events.js';
 
 // ============================================================
 //  THE JOURNEY: trading, supplies, caravan, NPCs, events, goal

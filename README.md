@@ -12,10 +12,9 @@ A first-person browser game (Three.js, one self-contained page): travel the over
 
 ```sh
 python3 build.py                                # -> dist/index.html (the main game)
-python3 build.py prototypes/arena               # -> dist/arena.html (the old Arena prototype)
 ```
 
-No dependencies beyond Python 3. Open `dist/index.html` in a browser to play locally. That file is what gets published as the artifact.
+Needs Python 3 and Node with npm: since Lodestone 0.1.2 the game's `src/` files are ES modules, and `build.py` bundles them with esbuild (it runs `npm install` the first time, for esbuild only; the game itself has no npm dependencies). Open `dist/index.html` in a browser to play locally. That file is what gets published as the artifact.
 
 ## Layout
 
@@ -37,9 +36,12 @@ No dependencies beyond Python 3. Open `dist/index.html` in a browser to play loc
 | `src/journey.js` | The Journey: trading, supplies, caravan, NPCs, the story, start screen, v18 ships/quarter merchants/property |
 | `src/sound.js` | Caravan 0.1: the sound-event bus (`window.SOUND`); every system emits named events, nothing plays yet |
 | `src/combat.js` | The combat engine (Combat Practice, now an admin-only test arena): the colosseum, weapons, foes and five waves (`window.COMBAT`, test hook `window.__combat`) |
-| `prototypes/arena/` | The Arena, the other combat prototype (v18.2), kept for reference. It reuses the shared files above and keeps only its own `game.js`, `arena.js` and page template. |
+| `src/main.js` | Lodestone 0.1.2: the entry module; imports every game module in the old page order |
+| `src/bench.js` | The benchmark (Admin → Benchmark); stays a plain script that runs before three.js |
+| `prototypes/arena/` | The Arena, the other combat prototype (v18.2), kept for reference. It used the shared files as plain scripts, so it no longer builds from `lodestone`; build it from the `caravan` branch. |
+| `tools/modules/` | Lodestone 0.1.2: the one-off ES module converter and the "no behaviour change" checks (fingerprint, scene graph) |
 
-Keep the script order in `index.template.html`: later files depend on globals defined by earlier ones.
+**Modules:** each file in `src/` imports what it uses from other files and exports what others use (`import { WORLD } from './world.js'`). A few shared objects are still set on `window` (`HOOKS`, `SOUND`, `SKIES`, `LIGHT`, `ATMOS`, `HERO`, `KITS`, and the `__game` / `__gfx` / `__place` test hooks). A new module goes in `src/` and is imported from `src/main.js` (or from the module that needs it).
 
 ## History
 

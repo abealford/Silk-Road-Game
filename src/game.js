@@ -1,3 +1,14 @@
+import { GEO, MAPX } from './geo.js';
+import { BIOMES, LANDMARKS, ROUTE_GROUPS, mi } from './data.js';
+import { WORLD } from './world.js';
+import { SURF } from './surfaces.js';
+import { BLD } from './builders.js';
+import { KITS } from './kits.js';
+import { TK } from './trees.js';
+import { GOOD } from './econ.js';
+import { MARKETS_DATA } from './markets_data.js';
+import { MARKET, MARKETS } from './markets.js';
+import { MARKET_LAYER } from './markets_layer.js';
 
 // ============================================================
 //  GAME: rendering, streaming terrain, sites, player, HUD, map

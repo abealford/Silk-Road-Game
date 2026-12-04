@@ -1,3 +1,5 @@
+import { GEO } from './geo.js';
+import { BIOMES, BIOME_ANCHORS, CITIES, CITY_TIER, EDGES, NAMED_BRIDGES, PASSES, PLATEAUS, RANGES, VILLAGE_DENSITY } from './data.js';
 
 // ============================================================
 //  WORLD: projection, baked fields, roads, rivers, height function
@@ -997,3 +999,4 @@ const WORLD = (() => {
   return W;
 })();
 
+export { WORLD };

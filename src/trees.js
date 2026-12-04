@@ -1,3 +1,4 @@
+import { VEG_ATLAS } from './veg_atlas.js';
 
 // ============================================================
 //  TREE KIT (v22.1): trunks, branches and leaf cards for the wild vegetation
@@ -283,3 +284,5 @@ const TK = (() => {
   }
   return { has, variants, attach, state: st, BROAD, CONIF, PALM };
 })();
+
+export { TK };
