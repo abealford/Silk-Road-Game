@@ -22,7 +22,7 @@ Variants: v19 (as built), recommended (the 18 Nov rebalance), fast (same idea wi
 turns border cities such as Ayas into gateways), brainstorm (the first guess). Results are in the project doc
 claude/silk-road-economy-rebalance.md.
 """
-import sys, os, re, math, random, heapq, statistics as st
+import json, sys, os, re, math, random, heapq, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import sim as base   # loads cities, road graph, goods, distances
 from goods_data import DEMAND
@@ -32,12 +32,11 @@ CITIES, CD, TIER, CM, adj = base.CITIES, base.CD, base.TIER, base.CM, base.adj
 MK = {m['id']: m for m in markets.MARKETS}
 ROOT = os.path.dirname(os.path.dirname(HERE))
 econ_js = open(os.path.join(ROOT, 'src', 'econ.js'), encoding='utf-8').read()
-data_js = open(os.path.join(ROOT, 'src', 'data.js'), encoding='utf-8').read()
+CITY_ROWS = json.load(open(os.path.join(ROOT, 'data', 'world', 'cities.json'), encoding='utf-8'))  # Lodestone 0.1.2
 
 # ---------- realms and tolls (mirrors realmOf in econ.js) ----------
 TOLL = {k: float(v) for k, v in re.findall(r"(\w+): *\{ *name:'[^']*', *toll:([.\d]+)", econ_js)}
-POL = {m.group(1): m.group(2) for m in re.finditer(r"C\('(\w+)', *'(?:[^'\\]|\\.)*', *'(?:[^'\\]|\\.)*', *'((?:[^'\\]|\\.)*)'", data_js)}
-POL.update({m.group(1): m.group(2) for m in re.finditer(r"\{ *id:'(\w+)',.*?polity:'((?:[^'\\]|\\.)*)'", data_js)})
+POL = {c['id']: c.get('polity', '') for c in CITY_ROWS}
 def realm_of(c):
     p = POL.get(c, '')
     for key, r in [('Kingdom of Jerusalem', 'crusader'), ('Hejaz', 'hejaz'), ('Bedouin', 'bedouin'), ('Rasulid', 'rasulid'), ('Hadramawt', 'hadramawt'),

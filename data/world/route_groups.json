@@ -1,0 +1,13 @@
+{
+  "silk": {"name":"Main Silk Road","color":"#d9822b"},
+  "steppe": {"name":"Northern Steppe Road","color":"#d0402e"},
+  "pontic": {"name":"Black Sea & Caucasus Road","color":"#8c2a1f"},
+  "persian": {"name":"Persian Road","color":"#6f8a3a"},
+  "tibet": {"name":"Tibetan Plateau Road","color":"#2a9d8f"},
+  "china": {"name":"Roads of China","color":"#d65db1"},
+  "nile": {"name":"Nile & Hajj Road","color":"#c9a227"},
+  "incense": {"name":"Incense Road","color":"#b5651d"},
+  "india": {"name":"Grand Road of India","color":"#3f7fbf"},
+  "yunnan": {"name":"Southwestern Silk Road","color":"#7b5ea7"},
+  "indochina": {"name":"Roads of the Irrawaddy & Mekong","color":"#2e9b5f"}
+}

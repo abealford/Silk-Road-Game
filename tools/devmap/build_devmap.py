@@ -3,7 +3,7 @@
 
     python3 build.py && python3 tools/devmap/run_check.py && python3 tools/devmap/build_devmap.py
 
-Inputs:  src/geo.js (land and lakes), tools/devmap/out/map.json and placement.json (written by run_check.py from the
+Inputs:  data/geo/geo.json (land and lakes), tools/devmap/out/map.json and placement.json (written by run_check.py from the
          running game), tools/devmap/out/placement-baseline.json if present (the bugs before Foundations' fixes).
 Output:  tools/devmap/out/devmap.html, published to the dev map artifact at every wrap-up."""
 import base64, io, json, os, re, sys, time
@@ -14,10 +14,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, 'out')
 
 
-def load_geo():
-    import subprocess  # geo.js is JavaScript (several statements); let Node evaluate it
-    js = "const fs=require('fs'),vm=require('vm');const c={};vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[1],'utf8')+';this.GEO=GEO',c);process.stdout.write(JSON.stringify({grid:c.GEO.grid,land:c.GEO.land,lakes:c.GEO.lakes}))"
-    return json.loads(subprocess.check_output(['node', '-e', js, os.path.join(ROOT, 'src', 'geo.js')]))
+def load_geo():  # Lodestone 0.1.2: the grid lives in data/geo/geo.json
+    g = json.load(open(os.path.join(ROOT, 'data', 'geo', 'geo.json')))
+    return {'grid': g['grid'], 'land': g['land'], 'lakes': g['lakes']}
 
 
 def land_png(geo):

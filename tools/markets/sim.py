@@ -10,12 +10,13 @@ import json, os, re, sys, heapq, random, math
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); sys.path.insert(0, HERE)
 import markets
 from goods_data import DEMAND
-data = open(os.path.join(ROOT, 'src', 'data.js'), encoding='utf-8').read()
-mjs = open(os.path.join(ROOT, 'src', 'markets_data.js'), encoding='utf-8').read()
-NEW = json.loads(re.search(r'const MARKET_GOODS = (\[.*?\]);', mjs, re.S).group(1))
+# Lodestone 0.1.2: the game's data lives in data/ as JSON
+J = lambda *p: json.load(open(os.path.join(ROOT, 'data', *p), encoding='utf-8'))
+NEW = J('gen', 'market_goods.json')
 OLDG = json.load(open(os.path.join(HERE, 'old_goods_v18.json')))
-TIER = {k: int(v) for k, v in re.findall(r"(\w+): *(\d)", data[data.index('CITY_TIER = {'):data.index('};', data.index('CITY_TIER = {'))])}
-for m in re.finditer(r"C\('(\w+)', *'(?:[^'\\]|\\.)*', *'(?:[^'\\]|\\.)*', *'(?:[^'\\]|\\.)*', *[-\d.]+, *[-\d.]+, *(\d)", data): TIER[m.group(1)] = int(m.group(2))
+TIER = dict(J('world', 'city_tier.json'))
+for c in J('world', 'cities.json'):
+    if 'tierS' in c: TIER[c['id']] = c['tierS']
 TIER.update({'quinsai': 5, 'khanbaliq': 5, 'cairo': 5})
 adj = json.load(open(os.path.join(HERE, 'road_graph.json')))
 CM = {c: m['id'] for m in markets.MARKETS for c in m['cities'].split()}
