@@ -40,5 +40,73 @@
   "what": "terracotta roof tiles",
   "col": "coast_tiles_col.jpg",
   "nrm": "coast_tiles_nrm.jpg"
+ },
+ "cc_bark": {
+  "tile": 1,
+  "what": "bark strips; u = strip (1/8 each, wraps around the branch), v tiles upward",
+  "col": "cc_bark_col.jpg",
+  "nrm": "cc_bark_nrm.jpg",
+  "strips": [
+   "olive",
+   "pine",
+   "cedar",
+   "plane",
+   "smooth",
+   "palm",
+   "oak",
+   "cane"
+  ]
+ },
+ "cc_leaves": {
+  "tile": 1,
+  "what": "tree foliage cells with alpha (4 x 4)",
+  "col": "cc_leaves_col.png",
+  "nrm": "cc_leaves_nrm.jpg",
+  "alpha": true,
+  "grid": 4,
+  "cells": [
+   "olive",
+   "carob",
+   "fig",
+   "pomegranate",
+   "orange",
+   "pine",
+   "kermes",
+   "tabor",
+   "cedar",
+   "fir",
+   "cypress",
+   "plane",
+   "sycamore",
+   "tamarisk",
+   "thorn",
+   "frond"
+  ]
+ },
+ "cc_ground": {
+  "tile": 1,
+  "what": "shrubs, ground and crops with alpha (4 x 4)",
+  "col": "cc_ground_col.png",
+  "nrm": "cc_ground_nrm.jpg",
+  "alpha": true,
+  "grid": 4,
+  "cells": [
+   "grass",
+   "drygrass",
+   "reed",
+   "wheat",
+   "stubble",
+   "cane",
+   "vine",
+   "oleander",
+   "mastic",
+   "rockrose",
+   "broom",
+   "burnet",
+   "thyme",
+   "anemone",
+   "squill",
+   "caper"
+  ]
  }
 }

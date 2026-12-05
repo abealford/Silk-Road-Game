@@ -1,0 +1,13 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Sea squill",
+  "refs": "118",
+  "group": "Ground cover and seasons",
+  "sheets": [
+    "cc_ground"
+  ],
+  "notes": "August to September, white spikes on bare dry ground before the rains."
+}

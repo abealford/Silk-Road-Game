@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Aleppo pine",
+  "refs": "86, 87",
+  "group": "Trees: hill forest",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 15 m. Leaning silver-grey trunk, airy grey-green crown high up."
+}

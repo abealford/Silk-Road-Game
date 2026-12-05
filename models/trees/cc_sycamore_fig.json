@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Sycamore fig",
+  "refs": "103, 104",
+  "group": "Trees: water's edge, villages and roadsides",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 11 m, 16 m across. Thick pale buttressed trunk, wide crown; plain and villages."
+}

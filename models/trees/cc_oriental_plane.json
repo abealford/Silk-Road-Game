@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Oriental plane, old village tree",
+  "refs": "97, 98",
+  "group": "Trees: water's edge, villages and roadsides",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "A bit heroic: 24 m, 26 m across. Mottled trunk, maple-like leaves; springs and village squares."
+}

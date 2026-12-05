@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Bitter orange",
+  "refs": "85",
+  "group": "Trees: groves and orchards",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 5 m. Dense glossy crown with fruit (gardens; sweet orange came later)."
+}

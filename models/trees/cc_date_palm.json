@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Date palm, tall",
+  "refs": "107",
+  "group": "Trees: water's edge, villages and roadsides",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 14 m. Fewer than in Egypt; mostly gardens and the southern coast. Dates in late summer, a skirt of dry fronds."
+}

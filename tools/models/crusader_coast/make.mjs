@@ -25,10 +25,24 @@ for (const m of MODELS) {
   const counts = await writeModel(m.kind, m.name, lods, m);
   const over = counts.map((c, i) => (c > BUD[m.kind].tris[i] ? ` OVER ${BUD[m.kind].tris[i]}` : '')).join('');
   console.log(`${m.kind}/${m.name}: ${counts.join(' / ')}${over}`);
-  list.push({ name: m.name, kind: m.kind, title: m.title, group: m.group, refs: m.refs, tris: counts, budget: BUD[m.kind].tris, notes: m.notes || '', water: m.water, person: m.person, frame: m.frame });
+  list.push({
+    name: m.name,
+    kind: m.kind,
+    title: m.title,
+    group: m.group,
+    refs: m.refs,
+    tris: counts,
+    budget: BUD[m.kind].tris,
+    notes: m.notes || '',
+    water: m.water,
+    person: m.person,
+    frame: m.frame,
+    plant: m.plant,
+    batch: m.plant ? 2 : 1,
+  });
 }
 if (!only.length) {
   const out = path.join(ROOT, 'models/crusader_coast_kit.json');
-  fs.writeFileSync(out, JSON.stringify({ region: 'crusader_coast', build: 'model test build 1', models: list }, null, 1) + '\n');
+  fs.writeFileSync(out, JSON.stringify({ region: 'crusader_coast', build: 'model test build 2', models: list }, null, 1) + '\n');
   console.log('wrote models/crusader_coast_kit.json');
 }

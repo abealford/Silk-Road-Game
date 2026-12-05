@@ -179,19 +179,33 @@ export class Builder {
   decal(mat, x, y, z, w, h, col, o = {}) {
     if (this.lod > (o.keep ?? 0)) return;
     const d = o.out ?? 0.012;
-    this.poly(mat, [
-      [x - w / 2, y, z + d],
-      [x + w / 2, y, z + d],
-      [x + w / 2, y + h, z + d],
-      [x - w / 2, y + h, z + d],
-    ], { col });
+    this.poly(
+      mat,
+      [
+        [x - w / 2, y, z + d],
+        [x + w / 2, y, z + d],
+        [x + w / 2, y + h, z + d],
+        [x - w / 2, y + h, z + d],
+      ],
+      { col }
+    );
   }
   // the dark (or door) fill of a pointed opening, facing +z at z (1 cm proud)
   archFill(mat, x, y, z, w, hs, k, col, o = {}) {
     if (this.lod > (o.keep ?? 1)) return;
     const segs = this.lod ? 2 : (o.segs ?? 4);
-    const pts = [[x - w / 2, y], [x + w / 2, y], ...archPts(w, hs, k, segs).reverse().map(([u, v]) => [x + u, y + v])];
-    this.poly(mat, pts.map(([u, v]) => [u, v, z + (o.out ?? 0.012)]), { col, away: [x, y + hs / 2, z - 1] });
+    const pts = [
+      [x - w / 2, y],
+      [x + w / 2, y],
+      ...archPts(w, hs, k, segs)
+        .reverse()
+        .map(([u, v]) => [x + u, y + v]),
+    ];
+    this.poly(
+      mat,
+      pts.map(([u, v]) => [u, v, z + (o.out ?? 0.012)]),
+      { col, away: [x, y + hs / 2, z - 1] }
+    );
   }
   // a three.js geometry (any), placed with the current transform; flat-shaded unless o.smooth
   geom(mat, g, o = {}) {
@@ -226,7 +240,11 @@ export class Builder {
         if (o.matFor) {
           const fn = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(v[1], v[0]), new THREE.Vector3().subVectors(v[2], v[0]));
           if (fn.lengthSq() < 1e-12) continue;
-          const cen = v[0].clone().add(v[1]).add(v[2]).multiplyScalar(1 / 3);
+          const cen = v[0]
+            .clone()
+            .add(v[1])
+            .add(v[2])
+            .multiplyScalar(1 / 3);
           m = o.matFor(fn.normalize(), cen) || mat;
           if (m === 'skip') continue;
         }
@@ -245,12 +263,60 @@ export class Builder {
         hz = d / 2;
       if (!c) {
         const F = [
-          ['+x', [[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]]],
-          ['-x', [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]]],
-          ['+y', [[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]]],
-          ['-y', [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]]],
-          ['+z', [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]]],
-          ['-z', [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]]],
+          [
+            '+x',
+            [
+              [hx, -hy, hz],
+              [hx, -hy, -hz],
+              [hx, hy, -hz],
+              [hx, hy, hz],
+            ],
+          ],
+          [
+            '-x',
+            [
+              [-hx, -hy, -hz],
+              [-hx, -hy, hz],
+              [-hx, hy, hz],
+              [-hx, hy, -hz],
+            ],
+          ],
+          [
+            '+y',
+            [
+              [-hx, hy, hz],
+              [hx, hy, hz],
+              [hx, hy, -hz],
+              [-hx, hy, -hz],
+            ],
+          ],
+          [
+            '-y',
+            [
+              [-hx, -hy, -hz],
+              [hx, -hy, -hz],
+              [hx, -hy, hz],
+              [-hx, -hy, hz],
+            ],
+          ],
+          [
+            '+z',
+            [
+              [-hx, -hy, hz],
+              [hx, -hy, hz],
+              [hx, hy, hz],
+              [-hx, hy, hz],
+            ],
+          ],
+          [
+            '-z',
+            [
+              [hx, -hy, -hz],
+              [-hx, -hy, -hz],
+              [-hx, hy, -hz],
+              [hx, hy, -hz],
+            ],
+          ],
         ];
         for (const [k, f] of F) if (!skip.has(k)) this.poly(mat, f, { col: k === '+y' ? lighten(col, o.topLight ?? 1.05) : col, away: [0, 0, 0] });
         return;
@@ -329,7 +395,13 @@ export class Builder {
     const W = pts.map(p => this.wobbleAt(new THREE.Vector3(...p).applyMatrix4(this.M)));
     const L = pts.map(p => new THREE.Vector3(...p));
     const N3 = new THREE.Matrix3().getNormalMatrix(this.M);
-    const nn = L.map(v => new THREE.Vector3(v.x, 0, v.z).normalize().multiplyScalar(inside ? -1 : 1).applyMatrix3(N3).normalize());
+    const nn = L.map(v =>
+      new THREE.Vector3(v.x, 0, v.z)
+        .normalize()
+        .multiplyScalar(inside ? -1 : 1)
+        .applyMatrix3(N3)
+        .normalize()
+    );
     for (const [i, j, k] of [
       [0, 1, 2],
       [0, 2, 3],
@@ -430,6 +502,7 @@ export async function writeModel(kind, name, lods, meta) {
             .setMetallicFactor(0)
             .setExtras({ sheet: 'crusader_coast/' + mat, tile: SHEETS[mat].tile })
         );
+      if (SHEETS[mat].alpha) mats.get(mat).setAlphaMode('MASK').setAlphaCutoff(0.5).setDoubleSided(true);
       const cnt = P.pos.length / 3;
       const idx = cnt > 65535 ? new Uint32Array(cnt) : new Uint16Array(cnt);
       for (let k = 0; k < cnt; k++) idx[k] = k;

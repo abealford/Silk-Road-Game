@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Tabor oak",
+  "refs": "90, 91",
+  "group": "Trees: hill forest",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 12 m, 16 m across. Open park woodland on the plain; deciduous, big acorn cups."
+}

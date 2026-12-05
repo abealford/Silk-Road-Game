@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Bush vine (unstaked)",
+  "refs": "123",
+  "group": "Crops",
+  "sheets": [
+    "cc_bark",
+    "cc_ground"
+  ],
+  "notes": "About 1.3 m: the low gnarled terrace vine."
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Vineyard row (8 m)",
+  "refs": "123, 125",
+  "group": "Crops",
+  "sheets": [
+    "cc_bark",
+    "cc_ground"
+  ],
+  "notes": "Six bush vines 1.35 m apart; rows repeat along the terrace."
+}

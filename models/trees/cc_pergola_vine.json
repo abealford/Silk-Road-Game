@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Vine on a pergola",
+  "refs": "124",
+  "group": "Crops",
+  "sheets": [
+    "cc_bark",
+    "cc_ground"
+  ],
+  "notes": "A courtyard pergola of rough poles, 3 x 2.6 m, 2.45 m high, with an old vine."
+}

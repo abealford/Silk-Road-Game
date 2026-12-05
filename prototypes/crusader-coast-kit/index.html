@@ -43,8 +43,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media(max-width:600px){.time{margin-left:0}.tag{max-width:calc(100% - 24px);font-size:14px}.nav{top:auto;bottom:118px}}
 </style>
 <header class="top">
-  <h1>Crusader coast kit: model test build 1</h1>
-  <p>Batch 1, buildings and landmarks. Every piece is a real game file (.glb, metres, with levels of detail) on the shared Frankish texture sheets. Approve, tweak or reject each one below, then copy your picks back to me.</p>
+  <h1>Crusader coast kit: model test build 2</h1>
+  <p>Batch 2, plants and ground: every plant of the coast as leaf-card models on one shared painted plant sheet, swaying in a light wind. Every piece is a real game file (.glb, metres, with levels of detail). Approve, tweak or reject each one below, then copy your picks back to me. Batch 1 (buildings, approved) is still here, and the street corner is now planted.</p>
 </header>
 <section class="stage" id="stage">
   <div id="msg">Loading the kit…</div>
@@ -52,9 +52,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="tag" id="tag" hidden></div>
   <div class="nav" id="nav"><button id="prev" aria-label="Previous model">‹ Prev</button><button id="next" aria-label="Next model">Next ›</button></div>
   <div class="bar">
-    <div class="grp" id="views"><button data-v="turn" aria-pressed="true">Turntable</button><button data-v="line" aria-pressed="false">Lineup</button><button data-v="street" aria-pressed="false">Street corner</button></div>
+    <div class="grp" id="views"><button data-v="turn" aria-pressed="true">Turntable</button><button data-v="plants" aria-pressed="false">Plants lineup</button><button data-v="line" aria-pressed="false">Buildings lineup</button><button data-v="street" aria-pressed="false">Street corner</button><button data-v="gate" aria-pressed="false">Outside the gate</button></div>
     <div class="grp" id="lods"><button data-l="0" aria-pressed="true">Near</button><button data-l="1" aria-pressed="false">Middle</button><button data-l="2" aria-pressed="false">Far</button><button data-l="a" aria-pressed="false">Auto</button></div>
     <div class="grp" id="stone"><button data-s="lime" aria-pressed="true">Limestone</button><button data-s="basalt" aria-pressed="false">Basalt</button></div>
+    <div class="grp" id="windg"><button id="wind" aria-pressed="true">Wind</button></div>
     <label class="time">Golden hour <input id="t" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time of day"> Midday</label>
   </div>
 </section>
@@ -76,6 +77,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .card button.v-reject[aria-pressed=true]{background:var(--no);color:#2a0c05}
 .card input{width:100%;font:16px "Alegreya Sans",sans-serif;background:#10202a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
 .over{color:var(--no)}
+.band h2.batch{color:var(--ink);font-size:34px;margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
+.bnote{color:var(--mute);margin:0 0 6px}
 </style>
 <section class="band" id="list"></section>
 
@@ -93,7 +96,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <p>Fills in as you choose. Copy it and paste it into the chat.</p>
   <textarea id="out" readonly aria-label="Your picks as text"></textarea>
   <div class="row"><button id="copy">Copy picks</button><span id="copied" role="status"></span><button id="clear" style="background:#22404a;color:var(--ink)">Clear all</button></div>
-  <p class="small">Stand-ins: the people are 1.7 m scale figures, and the ground, sea and sky are only for the preview. The textures are painted by script and shared by every piece (one set for the Frankish coast). Reference numbers are from the Crusader coast reference list.</p>
+  <p class="small">Stand-ins: the people are 1.7 m scale figures, and the ground, sea and sky are only for the preview. The textures are painted by script and shared by every piece (one set for the Frankish coast, one plant sheet set for the region's plants). Reference numbers are from the Crusader coast reference list.</p>
 </section>
 
 <script type="importmap">
@@ -133,7 +136,23 @@ float vert=1.-abs(vWN.y);float gb=1.-smoothstep(0.,1.7,vWP.y-uBase);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.57,.49),gb*vert*.8);
 float bn=sin(vWP.x*.37+vWP.z*.21)*sin(vWP.y*.29-vWP.z*.33)+.5*sin(vWP.x*1.3-vWP.y*.9)*sin(vWP.z*1.1+vWP.y*.7);diffuseColor.rgb*=1.+.05*bn;
 diffuseColor.rgb*=1.+.06*smoothstep(.7,1.,vWN.y);`);s.uniforms.uBase=m.userData.uBase};m.userData.uBase={value:0};m.customProgramCacheKey=()=>'grime'}
+const WIND={value:0},WINDON={value:1},LEAFLIFT={value:.3};
+/* plants: wind sway by height above the model's base (trunk and leaves together), a small leaf flutter, normals that stay
+   bent outward on both faces, and alpha that holds up in the smaller mip levels */
+function plantMat(m,leaf){m.onBeforeCompile=s=>{s.uniforms.uTime=WIND;s.uniforms.uWind=WINDON;s.uniforms.uLeafLift=LEAFLIFT;
+s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
+{vec3 org=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;float hh=max(wp.y-org.y,0.);
+float k=uWind*min(pow(hh/9.,1.5),2.2);float ph=uTime*.9+org.x*.13+org.z*.17;
+vec3 d=vec3(sin(ph)+.35*sin(ph*2.3+1.),0.,.55*sin(ph*.77+2.))*.07*k;
+${leaf?'d+=uWind*vec3(sin(uTime*4.3+wp.x*1.9+wp.y*1.3),sin(uTime*3.7+wp.z*2.2)*.5,sin(uTime*4.9+wp.z*1.7+wp.y))*.022*min(hh*.6,1.);':''}
+transformed+=transpose(mat3(modelMatrix))*d/dot(modelMatrix[0].xyz,modelMatrix[0].xyz);}`);
+if(leaf)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLeafLift;').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;').replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 dd=max(abs(dFdx(vMapUv)),abs(dFdy(vMapUv)))*1024.;diffuseColor.a*=1.+max(0.,log2(max(dd.x,dd.y)))*.3;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uLeafLift;')};m.customProgramCacheKey=()=>leaf?'leaf':'bark'}
 function sheetMat(name){if(MATS[name])return MATS[name];const sh=SHEETS[name.replace('crusader_coast/','')];
+ if(sh&&(sh.alpha||sh.strips)){const leaf=!!sh.alpha;const m=new THREE.MeshStandardMaterial({roughness:leaf?.78:.95,metalness:0,vertexColors:true,side:leaf?THREE.DoubleSide:THREE.FrontSide,alphaTest:leaf?.5:0});m.name=name;
+  m.map=texL.load('tex/'+sh.col,t=>{t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});m.map.flipY=false;
+  m.normalMap=texL.load('tex/'+sh.nrm,t=>{t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});m.normalMap.flipY=false;m.normalScale.set(leaf?.9:1.2,leaf?-.9:-1.2);
+  plantMat(m,leaf);return MATS[name]=m}
  const m=new THREE.MeshStandardMaterial({roughness:.92,metalness:0,vertexColors:true});m.name=name;
  if(sh){const a=texL.load('tex/'+sh.col,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});const b=texL.load('tex/'+sh.nrm,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});m.map=a;m.normalMap=b;m.normalScale.set(1.1,1.1)}
  grime(m);return MATS[name]=m}
@@ -172,7 +191,7 @@ let pi=0;function person(){const g=new THREE.Group();const r=new THREE.Mesh(robe
 /* ---------- the kit ---------- */
 const loader=new GLTFLoader();
 let KIT=[],BY={},PROTO={},LODSEL='0',STONE='lime';
-const DIST={buildings:[0,80],landmarks:[0,200,700]};
+const DIST={buildings:[0,80],landmarks:[0,200,700],trees:[0,40,140],props:[0,25]};
 function prep(gltf,m){const root=gltf.scene;root.traverse(o=>{if(o.isMesh){o.material=sheetMat(o.material.name);o.castShadow=o.receiveShadow=true}});return root}
 function instance(name){const p=PROTO[name];if(!p)return null;const m=BY[name];const g=new THREE.Group();g.userData.name=name;
  const lods=p.children.slice().sort((a,b)=>a.name.localeCompare(b.name));const L0=new THREE.LOD();g.userData.lods=lods.map(c=>{const k=c.clone();g.add(k);return k});
@@ -193,17 +212,25 @@ function frame(box,dirX=.9,dirY=.42,dirZ=1.1,k=1.35){const c=box.getCenter(new T
  const d=new THREE.Vector3(dirX,dirY,dirZ).normalize().multiplyScalar(r/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*k*.78+r*.1);camera.position.copy(c).add(d);controls.target.copy(c);controls.update()}
 function setWater(m){const w=m&&m.water;sea.visible=w!=null;if(w!=null)sea.position.y=w;ground.position.y=w!=null?w-3:0}
 function showTurn(i){VIEW='turn';CUR=(i+REV.length)%REV.length;clear();const m=REV[CUR];const g=instance(variant(m.name));if(!g){return}world.add(g);
- const b=bboxOf(g);const p=person();if(m.person)p.position.set(...m.person);else p.position.set(b.max.x+1.6,0,b.max.z*.5);p.rotation.y=-.4;world.add(p);
- setWater(m);if(m.frame){const [x,y,z,r]=m.frame;frame(new THREE.Box3(new THREE.Vector3(x-r,y-r/2,z-r),new THREE.Vector3(x+r,y+r/2,z+r)))}else frame(b);controls.autoRotate=true;controls.autoRotateSpeed=.6;showTag(m);markCards();$('nav').hidden=false}
+ const b=bboxOf(g);const p=person();if(m.plant)p.position.set(b.max.x+.8,0,b.max.z*.3+.5);else if(m.person)p.position.set(...m.person);else p.position.set(b.max.x+1.6,0,b.max.z*.5);p.rotation.y=-.4;world.add(p);
+ setWater(m);if(m.plant){const hy=b.max.y-b.min.y;frame(b,.95,hy>12?.3:.2,1.05,hy>12?1.1:.88)}else if(m.frame){const [x,y,z,r]=m.frame;frame(new THREE.Box3(new THREE.Vector3(x-r,y-r/2,z-r),new THREE.Vector3(x+r,y+r/2,z+r)))}else frame(b);controls.autoRotate=true;controls.autoRotateSpeed=.6;showTag(m);markCards();$('nav').hidden=false}
 function showTag(m){const t=$('tag');t.hidden=false;const tr=m.tris.map((n,i)=>`${['Near','Middle','Far'][i]} ${n.toLocaleString()}${n>m.budget[i]?' (over)':''}`).join(' · ');
  t.innerHTML=`<h2>${esc(m.title)}</h2><p>Refs ${esc(m.refs)} · <span class="nums">${esc(tr)}</span> triangles (budget ${esc(m.budget.join(' / '))})</p>${m.notes?`<p>${esc(m.notes)}</p>`:''}`}
 function showLine(){VIEW='line';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
- const rows=[REV.filter(m=>m.kind!=='landmarks'),REV.filter(m=>m.kind==='landmarks'&&m.water==null)];let W=0;const all=new THREE.Group();world.add(all);
+ const rows=[REV.filter(m=>!m.plant&&m.kind!=='landmarks'),REV.filter(m=>m.kind==='landmarks'&&m.water==null)];let W=0;const all=new THREE.Group();world.add(all);
  rows.forEach((list,ri)=>{let x=0;const row=new THREE.Group();all.add(row);
   list.forEach((m,i)=>{const g=instance(variant(m.name));if(!g)return;const b=bboxOf(g);g.position.x=x-b.min.x;row.add(g);const p=person();p.position.set(x-b.min.x+b.max.x+1.2,0,b.max.z+1);row.add(p);
    LABELS.push({o:g,y:b.max.y+(i%2?6:2),text:m.title});x+=b.max.x-b.min.x+(ri?10:5)});
   row.position.set(-x/2,0,ri?-70:0);W=Math.max(W,x)});
  focus={c:new THREE.Vector3(0,0,-30),r:W*.55};placeSun();camera.position.set(-W*.18,26,W*.32);controls.target.set(-W*.12,8,-10);controls.update();buildLabels()}
+function showPlants(){VIEW='plants';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
+ const P=REV.filter(m=>m.plant),T=P.filter(m=>/^Trees/.test(m.group)),h=Math.ceil(T.length/2);
+ const rows=[[P.filter(m=>!/^Trees/.test(m.group)),14,1.6],[T.slice(0,h),0,3],[T.slice(h),-32,3]];let W=0;
+ rows.forEach(([list,z,gap],ri)=>{let x=0;const row=new THREE.Group();world.add(row);
+  list.forEach((m,i)=>{const g=instance(m.name);if(!g)return;const b=bboxOf(g);g.position.x=x-b.min.x;row.add(g);if(i%3===0){const p=person();p.position.set(x-b.min.x+b.max.x+.6,0,b.max.z*.4+.8);row.add(p)}
+   LABELS.push({o:g,y:b.max.y+(ri===0?(i%3)*.9+.4:(i%2?3:.8)),text:m.title});x+=b.max.x-b.min.x+gap});
+  row.position.set(-x/2,0,z);W=Math.max(W,x)});
+ focus={c:new THREE.Vector3(0,0,-8),r:W*.55};placeSun();camera.position.set(-W*.12,16,W*.42);controls.target.set(-W*.05,5,-6);controls.update();buildLabels()}
 function buildLabels(){$('labels').innerHTML=LABELS.map(l=>`<span>${esc(l.text)}</span>`).join('')}
 function drawLabels(){const sp=$('labels').children,v=new THREE.Vector3(),W=stage.clientWidth,H=stage.clientHeight;LABELS.forEach((l,i)=>{l.o.getWorldPosition(v);v.y+=l.y;v.project(camera);const s=sp[i];if(!s)return;if(v.z>1||Math.abs(v.x)>1.1){s.style.display='none';return}s.style.display='';s.style.left=((v.x+1)/2*W)+'px';s.style.top=((1-v.y)/2*H)+'px'})}
 // the street corner: the land wall with its gate and towers, a street of houses inside, a khan bay court
@@ -214,23 +241,45 @@ const STREET=[
  ['cc_house_medium',8,-31.2,-Math.PI/2],['cc_house_small',7.3,-23.8,-Math.PI/2],
  ['cc_khan_bay',4.2,-13.4,-Math.PI/2],['cc_khan_bay',4.2,-8.8,-Math.PI/2],['cc_khan_bay',4.2,-4.2,-Math.PI/2],['cc_khan_bay',4.2,0.4,-Math.PI/2],
  ['cc_terrace_wall',-20,-2,Math.PI/2]];
-function showStreet(){VIEW='street';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
+// the planting: palms and figs in courtyards, vines on walls, caper in the wall, an olive grove, vineyard and fields outside the gate
+const GREEN=[
+ ['cc_date_palm',12.5,-5,0],['cc_fig',13,-12,1],['cc_pergola_vine',12.4,1.2,0],['cc_bitter_orange',16,-9,2],['cc_pomegranate',9.8,-15.5,0],
+ ['cc_date_palm',-15.5,-27,0],['cc_date_palm_young',-18,-23,1],['cc_fig',-16,-19,2],['cc_pergola_vine',-17,-11.5,Math.PI/2],['cc_cypress',-24,-5,0],['cc_cypress_young',-27.5,-6.5,0],['cc_oriental_plane',-30,12,1],
+ ['cc_caper',-17.5,4.6,-41.55,Math.PI],['cc_caper',22.5,7.2,-41.55,Math.PI],['cc_grass',2.6,-37.5,0],['cc_caper',-3.6,7.5,-38.45,0],['cc_caper',3.8,11,-38.45,0.3],['cc_grass',-4.6,-26,1],['cc_dry_grass',4.7,-20,2],['cc_grass',-4.8,-12,0],['cc_dry_grass',5.2,-33,1],['cc_cypress',-22,-31,0],['cc_sycamore_fig',-22,-42,2],['cc_dry_grass',-2.7,-36,1],['cc_grass',36,-38,2],
+ ['cc_sycamore_fig',10,-60,0],['cc_christs_thorn',-36,-54,0],['cc_tamarisk',44,-56,1],['cc_carob',-60,-62,0],['cc_giant_reed',30,-52,0],['cc_giant_reed',34,-50.5,2],['cc_oleander',37,-54,0],
+ ['cc_anemone_patch',-6,-47,0],['cc_anemone_patch',6,-49,1],['cc_dry_grass',-3.5,-44,0],['cc_sea_squill',4.4,-45,0],['cc_grass',8,-46,0],['cc_garrigue',-12,-46,0],['cc_thorny_burnet',-9,-50,0]];
+function dress(){seed=31;
+ for(const e of GREEN){const [n,x,y,z,ry]=e.length===5?e:[e[0],e[1],0,e[2],e[3]];const g=instance(n);if(!g)continue;g.position.set(x,y,z);g.rotation.y=ry;world.add(g)}
+ // the olive grove west of the road, in rows on a grid, old and young
+ for(let i=0;i<5;i++)for(let j=0;j<4;j++){const g=instance((i+j)%3?'cc_olive_young':'cc_olive_old');if(!g)continue;g.position.set(-20-i*9+R(-1.2,1.2),0,-64-j*9+R(-1.2,1.2));g.rotation.y=R(0,6.3);world.add(g)}
+ // the vineyard east of the road, and a wheat field beyond
+ for(let r=0;r<6;r++)for(let k=0;k<3;k++){const g=instance('cc_vineyard_row');if(!g)continue;g.position.set(18+k*8.4,0,-66-r*2.4);world.add(g)}
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++){const g=instance(j===2?'cc_stubble_field':'cc_wheat_field');if(!g)continue;g.position.set(20+i*4,0,-86-j*4);g.rotation.y=(i+j)%4*Math.PI/2;world.add(g)}
+ for(let i=0;i<3;i++){const g=instance('cc_sugar_cane');if(!g)continue;g.position.set(48+i*4,0,-68);world.add(g)}
+ for(const [x,z] of[[-70,-50],[-80,-75],[60,-90]]){const g=instance('cc_aleppo_pine');if(g){g.position.set(x,0,z);g.rotation.y=x;world.add(g)}}
+ for(const [x,z] of[[-50,-45],[-45,-90]]){const g=instance('cc_palestine_oak');if(g){g.position.set(x,0,z);world.add(g)}}
+ for(let i=0;i<10;i++){const g=instance(i%2?'cc_mastic':'cc_garrigue');if(g){g.position.set(R(-95,-40),0,R(-100,-45));if(Math.abs(g.position.x+40)<4)continue;world.add(g)}}}
+function showStreet(gate){VIEW=gate?'gate':'street';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
  for(const [n,x,z,ry,mx] of STREET){const g=instance(variant(n));if(!g)continue;g.position.set(x,0,z);g.rotation.y=ry;if(mx)g.scale.x=mx;world.add(g)}
+ dress();
  seed=11;for(let i=0;i<16;i++){const p=person();p.position.set(R(-3,3),0,R(-33,2));p.rotation.y=R(0,6.3);world.add(p)}
+ if(gate){for(let i=0;i<8;i++){const p=person();p.position.set(R(-2.5,2.5),0,R(-70,-44));p.rotation.y=R(0,6.3);world.add(p)}
+  focus={c:new THREE.Vector3(0,0,-62),r:62};placeSun();camera.position.set(-6,2.2,-104);controls.target.set(1,6,-42);controls.update();return}
  focus={c:new THREE.Vector3(0,0,-22),r:48};placeSun();camera.position.set(2.5,1.7,8);controls.target.set(0,7,-40);controls.update()}
-function setView(v){for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='turn')showTurn(CUR);else if(v==='line')showLine();else showStreet()}
+function setView(v){for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='turn')showTurn(CUR);else if(v==='line')showLine();else if(v==='plants')showPlants();else showStreet(v==='gate')}
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('lods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LODSEL=b.dataset.l;for(const x of $('lods').children)x.setAttribute('aria-pressed',x===b);liveGroups().forEach(applyLod)});
 $('stone').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;STONE=b.dataset.s;for(const x of $('stone').children)x.setAttribute('aria-pressed',x===b);setView(VIEW)});
 $('prev').onclick=()=>showTurn(CUR-1);$('next').onclick=()=>showTurn(CUR+1);
 $('t').addEventListener('input',e=>setTime(+e.target.value));
+$('wind').onclick=()=>{WINDON.value=WINDON.value?0:1;$('wind').setAttribute('aria-pressed',!!WINDON.value)};
 renderer.domElement.addEventListener('pointerdown',()=>{controls.autoRotate=false});
 
 /* ---------- cards and picks ---------- */
-let PICKS={};try{PICKS=JSON.parse(localStorage.getItem('cc_kit_picks')||'{}')}catch(e){}
-const save=()=>{try{localStorage.setItem('cc_kit_picks',JSON.stringify(PICKS))}catch(e){}};
-function cards(){const groups=[...new Set(REV.map(m=>m.group))];
- $('list').innerHTML=groups.map(g=>`<h2>${esc(g)}</h2><div class="cards">${REV.map((m,i)=>m.group!==g?'':`<article class="card" data-i="${i}" id="c-${esc(m.name)}"><h3>${esc(m.title)}</h3>
+let PICKS={};try{PICKS=JSON.parse(localStorage.getItem('cc_kit_picks2')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('cc_kit_picks2',JSON.stringify(PICKS))}catch(e){}};
+function cards(){const groups=[...new Set(REV.map(m=>m.group))];const first={};for(const g of groups){const b=REV.find(m=>m.group===g).batch||1;if(!(b in first))first[b]=g}
+ $('list').innerHTML=groups.map(g=>`${first[2]===g?'<h2 class="batch">Batch 2: plants and ground</h2><p class="bnote">Golden hour first. Seasons as noted on each card; the wind can be switched off on the stage.</p>':''}${first[1]===g?'<h2 class="batch">Batch 1: buildings and landmarks (approved 5 Dec)</h2>':''}<h2>${esc(g)}</h2><div class="cards">${REV.map((m,i)=>m.group!==g?'':`<article class="card" data-i="${i}" id="c-${esc(m.name)}"><h3>${esc(m.title)}</h3>
  <div class="meta">Refs <b>${esc(m.refs)}</b> · ${m.tris.map((n,k)=>`<span class="${n>m.budget[k]?'over':''}">${n.toLocaleString()}</span>`).join(' / ')} triangles of ${m.budget.join(' / ')}<br>${esc(m.name)}.glb${m.extra?' · '+esc(m.extra):''}</div>
  <div class="row"><button data-a="view">View</button><button class="v-approve" data-a="approve" aria-pressed="${PICKS[m.name]?.v==='approve'}">Approve</button><button class="v-tweak" data-a="tweak" aria-pressed="${PICKS[m.name]?.v==='tweak'}">Tweak</button><button class="v-reject" data-a="reject" aria-pressed="${PICKS[m.name]?.v==='reject'}">Reject</button></div>
  <input data-a="note" placeholder="Note (what to change)" aria-label="Note for ${esc(m.title)}" value="${esc(PICKS[m.name]?.note||'')}"></article>`).join('')}</div>`).join('');markCards();out()}
@@ -241,25 +290,25 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('list').addEventListener('input',e=>{if(e.target.dataset.a!=='note')return;const m=REV[+e.target.closest('.card').dataset.i];(PICKS[m.name]=PICKS[m.name]||{}).note=e.target.value;save();out()});
 function out(){const L=[];for(const [v,w] of[['approve','Approve'],['tweak','Tweak'],['reject','Reject']]){const ms=REV.filter(m=>PICKS[m.name]?.v===v);if(ms.length)L.push(w+':\n'+ms.map(m=>`- ${m.title} (${m.name})${PICKS[m.name].note?': '+PICKS[m.name].note:''}`).join('\n'))}
  const notes=REV.filter(m=>!PICKS[m.name]?.v&&PICKS[m.name]?.note);if(notes.length)L.push('Notes:\n'+notes.map(m=>`- ${m.title}: ${PICKS[m.name].note}`).join('\n'));
- $('out').value=L.length?'Crusader coast kit, test build 1\n\n'+L.join('\n\n'):'Nothing picked yet.'}
+ $('out').value=L.length?'Crusader coast kit, test build 2\n\n'+L.join('\n\n'):'Nothing picked yet.'}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copied').textContent='Copied.'}catch(e){$('out').select();$('copied').textContent='Selected: press Ctrl+C / Cmd+C.'}};
 $('clear').onclick=()=>{PICKS={};save();cards()};
 
 /* ---------- post and loop ---------- */
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.2,.55,.9));composer.addPass(new OutputPass());
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(256,256,{type:THREE.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.2,.55,.9));composer.addPass(new OutputPass());
 composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,1.05);vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.35;gl_FragColor=c;}'}));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
-function loop(){controls.update();sky.position.copy(camera.position);autoLods();if(LABELS.length)drawLabels();composer.render();requestAnimationFrame(loop)}
+let last=performance.now();function loop(){const now=performance.now();WIND.value+=Math.min(.1,(now-last)/1000);last=now;controls.update();sky.position.copy(camera.position);autoLods();if(LABELS.length)drawLabels();composer.render();requestAnimationFrame(loop)}
 
 /* ---------- load ---------- */
 (async()=>{try{
  const [kit,sheets]=await Promise.all([fetch('kit.json').then(r=>r.json()),fetch('tex/sheets.json').then(r=>r.json())]);SHEETS=sheets;
- KIT=kit.models;for(const m of KIT)BY[m.name]=m;REV=KIT.filter(m=>!m.name.endsWith('_basalt'));
+ KIT=kit.models;for(const m of KIT)BY[m.name]=m;REV=KIT.filter(m=>!m.name.endsWith('_basalt'));REV=[...REV.filter(m=>m.plant),...REV.filter(m=>!m.plant)];
  let n=0;msg.textContent=`Loading the kit… 0 of ${KIT.length}`;
  await Promise.all(KIT.map(m=>fetch('glb/'+m.name+'.json').then(r=>r.json()).then(j=>{const b=atob(j.glb),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return loader.parseAsync(u.buffer,'')}).then(g=>{PROTO[m.name]=prep(g,m);msg.textContent=`Loading the kit… ${++n} of ${KIT.length}`}).catch(()=>{msg.textContent=`Couldn't load ${m.name}`})));
  msg.remove();setTime(0);cards();const h=location.hash.slice(1);const j=REV.findIndex(m=>m.name===h);showTurn(j>=0?j:0);loop();
- window.__kit={showTurn,showLine,showStreet,setTime,setView,REV,camera,controls,scene,ready:true,lod:l=>{LODSEL=String(l);liveGroups().forEach(applyLod)},stone:s=>{STONE=s;setView(VIEW)}};
+ window.__kit={LEAFLIFT,showTurn,showLine,showStreet,showPlants,WINDON,setTime,setView,REV,camera,controls,scene,ready:true,lod:l=>{LODSEL=String(l);liveGroups().forEach(applyLod)},stone:s=>{STONE=s;setView(VIEW)}};
 }catch(e){msg.textContent='The kit could not load: '+e.message}})();
 }
 </script>

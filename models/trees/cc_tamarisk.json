@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Tamarisk",
+  "refs": "100",
+  "group": "Trees: water's edge, villages and roadsides",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 5 m. Feathery grey-green, pink plumes in spring; dunes and river mouths."
+}

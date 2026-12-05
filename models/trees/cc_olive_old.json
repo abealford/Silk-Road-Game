@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Olive, old (gnarled, twisted trunk)",
+  "refs": "76, 77, 78, 79",
+  "group": "Trees: groves and orchards",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 6 m. Evergreen; grey-green crown in clumps, silver undersides; olives in autumn."
+}

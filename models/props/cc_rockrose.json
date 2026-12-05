@@ -1,0 +1,13 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Rockrose",
+  "refs": "112",
+  "group": "Shrubs and the water's edge",
+  "sheets": [
+    "cc_ground"
+  ],
+  "notes": "About 0.8 m. Grey-green, pink and white flowers in spring."
+}

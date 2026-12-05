@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Carob (the evergreen dome)",
+  "refs": "80, 81",
+  "group": "Trees: groves and orchards",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 8 m. Dark glossy dome on a short trunk; pods in late summer. Shared shape for bay laurel (tint)."
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Palestine (kermes) oak",
+  "refs": "88, 89",
+  "group": "Trees: hill forest",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 6 m. Several coppiced stems, dense dark prickly leaves: the maquis tree."
+}

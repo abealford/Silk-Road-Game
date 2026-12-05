@@ -1,0 +1,13 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Red anemone patch",
+  "refs": "116, 117",
+  "group": "Ground cover and seasons",
+  "sheets": [
+    "cc_ground"
+  ],
+  "notes": "February to April; a few purple and white among the red."
+}

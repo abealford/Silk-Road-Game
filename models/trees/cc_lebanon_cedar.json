@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Lebanon cedar, old grove tree",
+  "refs": "92, 93, 94",
+  "group": "Trees: high forest",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "A bit heroic: 26 m. Flat tiers of blue-green plates on massive limbs."
+}

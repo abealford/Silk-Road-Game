@@ -1,0 +1,13 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Stubble after the harvest (4 x 4 m patch)",
+  "refs": "128, 129",
+  "group": "Crops",
+  "sheets": [
+    "cc_ground"
+  ],
+  "notes": "June onward."
+}

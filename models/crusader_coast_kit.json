@@ -1,6 +1,6 @@
 {
  "region": "crusader_coast",
- "build": "model test build 1",
+ "build": "model test build 2",
  "models": [
   {
    "name": "cc_wall_straight",
@@ -16,7 +16,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_wall_straight_basalt",
@@ -32,7 +33,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_tower_square",
@@ -48,7 +50,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_tower_square_basalt",
@@ -64,7 +67,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_tower_round",
@@ -80,7 +84,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_tower_round_basalt",
@@ -96,7 +101,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_wall_corner",
@@ -112,7 +118,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_wall_corner_basalt",
@@ -128,7 +135,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_gate",
@@ -144,7 +152,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_gate_basalt",
@@ -160,7 +169,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_wall_ruin",
@@ -176,7 +186,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_wall_ruin_basalt",
@@ -192,7 +203,8 @@
     1500,
     400
    ],
-   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims.",
+   "batch": 1
   },
   {
    "name": "cc_house_small",
@@ -208,7 +220,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_house_medium",
@@ -224,7 +237,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_house_large",
@@ -240,7 +254,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_khan_bay",
@@ -256,7 +271,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_church_front",
@@ -274,7 +290,8 @@
     5000,
     1000
    ],
-   "notes": "About 1.6x: 24 m wide, 26 m to the parapet, corner towers 31 m."
+   "notes": "About 1.6x: 24 m wide, 26 m to the parapet, corner towers 31 m.",
+   "batch": 1
   },
   {
    "name": "cc_nave_bay",
@@ -290,7 +307,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_hall_bay",
@@ -306,7 +324,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_sidon_sea_castle",
@@ -336,7 +355,8 @@
     6,
     0,
     42
-   ]
+   ],
+   "batch": 1
   },
   {
    "name": "cc_baybars_bridge",
@@ -354,7 +374,8 @@
     5000,
     1000
    ],
-   "notes": "Built 1273 (a year after our date, kept for its style). About 1.2x: three pointed arches, 39 m, short approach ramps. Inscription panel flanked by two lions over rats, on both faces."
+   "notes": "Built 1273 (a year after our date, kept for its style). About 1.2x: three pointed arches, 39 m, short approach ramps. Inscription panel flanked by two lions over rats, on both faces.",
+   "batch": 1
   },
   {
    "name": "cc_terrace_wall",
@@ -370,7 +391,8 @@
     1500,
     400
    ],
-   "notes": ""
+   "notes": "",
+   "batch": 1
   },
   {
    "name": "cc_harbour_mole",
@@ -394,7 +416,728 @@
     -12,
     2.8,
     0
-   ]
+   ],
+   "batch": 1
+  },
+  {
+   "name": "cc_olive_old",
+   "kind": "trees",
+   "title": "Olive, old (gnarled, twisted trunk)",
+   "group": "Trees: groves and orchards",
+   "refs": "76, 77, 78, 79",
+   "tris": [
+    2954,
+    788,
+    194
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 6 m. Evergreen; grey-green crown in clumps, silver undersides; olives in autumn.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_olive_young",
+   "kind": "trees",
+   "title": "Olive, young",
+   "group": "Trees: groves and orchards",
+   "refs": "76, 77",
+   "tris": [
+    2952,
+    786,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 4 m: a grove tree in its prime.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_carob",
+   "kind": "trees",
+   "title": "Carob (the evergreen dome)",
+   "group": "Trees: groves and orchards",
+   "refs": "80, 81",
+   "tris": [
+    2952,
+    786,
+    194
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 8 m. Dark glossy dome on a short trunk; pods in late summer. Shared shape for bay laurel (tint).",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_fig",
+   "kind": "trees",
+   "title": "Fig",
+   "group": "Trees: groves and orchards",
+   "refs": "82",
+   "tris": [
+    2952,
+    786,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 4.5 m. Several pale grey stems, big lobed leaves (bare in winter).",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_pomegranate",
+   "kind": "trees",
+   "title": "Pomegranate",
+   "group": "Trees: groves and orchards",
+   "refs": "83, 84",
+   "tris": [
+    2952,
+    784,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 3.5 m. Shrubby, red flowers in spring, fruit in autumn.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_bitter_orange",
+   "kind": "trees",
+   "title": "Bitter orange",
+   "group": "Trees: groves and orchards",
+   "refs": "85",
+   "tris": [
+    2950,
+    784,
+    190
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 5 m. Dense glossy crown with fruit (gardens; sweet orange came later).",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_aleppo_pine",
+   "kind": "trees",
+   "title": "Aleppo pine",
+   "group": "Trees: hill forest",
+   "refs": "86, 87",
+   "tris": [
+    2086,
+    546,
+    144
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 15 m. Leaning silver-grey trunk, airy grey-green crown high up.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_palestine_oak",
+   "kind": "trees",
+   "title": "Palestine (kermes) oak",
+   "group": "Trees: hill forest",
+   "refs": "88, 89",
+   "tris": [
+    2952,
+    786,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 6 m. Several coppiced stems, dense dark prickly leaves: the maquis tree.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_tabor_oak",
+   "kind": "trees",
+   "title": "Tabor oak",
+   "group": "Trees: hill forest",
+   "refs": "90, 91",
+   "tris": [
+    2952,
+    786,
+    194
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 12 m, 16 m across. Open park woodland on the plain; deciduous, big acorn cups.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_lebanon_cedar",
+   "kind": "trees",
+   "title": "Lebanon cedar, old grove tree",
+   "group": "Trees: high forest",
+   "refs": "92, 93, 94",
+   "tris": [
+    2954,
+    788,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "A bit heroic: 26 m. Flat tiers of blue-green plates on massive limbs.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_cilician_fir",
+   "kind": "trees",
+   "title": "Cilician fir",
+   "group": "Trees: high forest",
+   "refs": "95, 96",
+   "tris": [
+    2942,
+    790,
+    198
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 22 m. Dark narrow cone with the cedars above 1,300 m.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_oriental_plane",
+   "kind": "trees",
+   "title": "Oriental plane, old village tree",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "97, 98",
+   "tris": [
+    2952,
+    788,
+    194
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "A bit heroic: 24 m, 26 m across. Mottled trunk, maple-like leaves; springs and village squares.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_tamarisk",
+   "kind": "trees",
+   "title": "Tamarisk",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "100",
+   "tris": [
+    2954,
+    784,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 5 m. Feathery grey-green, pink plumes in spring; dunes and river mouths.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_sycamore_fig",
+   "kind": "trees",
+   "title": "Sycamore fig",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "103, 104",
+   "tris": [
+    2954,
+    784,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 11 m, 16 m across. Thick pale buttressed trunk, wide crown; plain and villages.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_cypress",
+   "kind": "trees",
+   "title": "Cypress, tall",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "105, 106",
+   "tris": [
+    2952,
+    788,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 17 m. Dark spire: churchyards, gardens, cemeteries.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_cypress_young",
+   "kind": "trees",
+   "title": "Cypress, young",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "105, 106",
+   "tris": [
+    2952,
+    788,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 8 m.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_date_palm",
+   "kind": "trees",
+   "title": "Date palm, tall",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "107",
+   "tris": [
+    756,
+    192,
+    60
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 14 m. Fewer than in Egypt; mostly gardens and the southern coast. Dates in late summer, a skirt of dry fronds.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_date_palm_young",
+   "kind": "trees",
+   "title": "Date palm, young",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "107",
+   "tris": [
+    756,
+    192,
+    60
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 7 m.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_christs_thorn",
+   "kind": "trees",
+   "title": "Christ's thorn jujube",
+   "group": "Trees: water's edge, villages and roadsides",
+   "refs": "108, 109",
+   "tris": [
+    2954,
+    786,
+    194
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 7 m. Wide drooping dome of zigzag thorny twigs; village wells and hot valleys.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_oleander",
+   "kind": "trees",
+   "title": "Oleander",
+   "group": "Shrubs and the water's edge",
+   "refs": "99",
+   "tris": [
+    2952,
+    786,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 3 m. Pink flowers in summer; wadis and streams.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_giant_reed",
+   "kind": "trees",
+   "title": "Giant reed (Arundo)",
+   "group": "Shrubs and the water's edge",
+   "refs": "101, 102",
+   "tris": [
+    2912,
+    768,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 4.5 m. Cane walls along ditches; used for fences and roofs.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_mastic",
+   "kind": "trees",
+   "title": "Mastic",
+   "group": "Shrubs and the water's edge",
+   "refs": "110",
+   "tris": [
+    2954,
+    786,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 1.8 m tall, 3 m across. Dark maquis mound, red berries.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_spanish_broom",
+   "kind": "trees",
+   "title": "Spanish broom",
+   "group": "Shrubs and the water's edge",
+   "refs": "113",
+   "tris": [
+    2952,
+    786,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 2.5 m. Green rods, yellow in spring.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_rockrose",
+   "kind": "props",
+   "title": "Rockrose",
+   "group": "Shrubs and the water's edge",
+   "refs": "112",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "About 0.8 m. Grey-green, pink and white flowers in spring.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_thorny_burnet",
+   "kind": "props",
+   "title": "Thorny burnet",
+   "group": "Shrubs and the water's edge",
+   "refs": "114, 115",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "About 0.5 m. Grey spiny cushion, the commonest shrub of the hills.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_garrigue",
+   "kind": "props",
+   "title": "Garrigue clump (burnet, thyme, rockrose)",
+   "group": "Shrubs and the water's edge",
+   "refs": "111, 114, 115",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "About 1.6 m across. For dressing bare hillsides.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_caper",
+   "kind": "props",
+   "title": "Caper on a wall",
+   "group": "Shrubs and the water's edge",
+   "refs": "119, 120",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "A tuft out of a wall joint; its back goes against the wall, the origin under the tuft.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_grass",
+   "kind": "props",
+   "title": "Grass clump, spring",
+   "group": "Ground cover and seasons",
+   "refs": "121, 122",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "Green January to May.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_dry_grass",
+   "kind": "props",
+   "title": "Grass clump, dry summer",
+   "group": "Ground cover and seasons",
+   "refs": "121, 122",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "Gold June to October.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_anemone_patch",
+   "kind": "props",
+   "title": "Red anemone patch",
+   "group": "Ground cover and seasons",
+   "refs": "116, 117",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "February to April; a few purple and white among the red.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_sea_squill",
+   "kind": "props",
+   "title": "Sea squill",
+   "group": "Ground cover and seasons",
+   "refs": "118",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "August to September, white spikes on bare dry ground before the rains.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_bush_vine",
+   "kind": "props",
+   "title": "Bush vine (unstaked)",
+   "group": "Crops",
+   "refs": "123",
+   "tris": [
+    388,
+    116
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "About 1.3 m: the low gnarled terrace vine.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_vineyard_row",
+   "kind": "trees",
+   "title": "Vineyard row (8 m)",
+   "group": "Crops",
+   "refs": "123, 125",
+   "tris": [
+    2904,
+    768,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "Six bush vines 1.35 m apart; rows repeat along the terrace.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_pergola_vine",
+   "kind": "trees",
+   "title": "Vine on a pergola",
+   "group": "Crops",
+   "refs": "124",
+   "tris": [
+    2954,
+    788,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "A courtyard pergola of rough poles, 3 x 2.6 m, 2.45 m high, with an old vine.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_sugar_cane",
+   "kind": "trees",
+   "title": "Sugar cane stand (4 x 3 m)",
+   "group": "Crops",
+   "refs": "126, 127",
+   "tris": [
+    2880,
+    768,
+    192
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "About 3 m. Irrigated plots around Acre, Tyre, Sidon and Tripoli; cut in winter.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_wheat_field",
+   "kind": "trees",
+   "title": "Wheat, ripe (4 x 4 m patch)",
+   "group": "Crops",
+   "refs": "128, 129",
+   "tris": [
+    2916,
+    784,
+    196
+   ],
+   "budget": [
+    3000,
+    800,
+    200
+   ],
+   "notes": "Gold in April and May (green January to March by tint). Patches tile into fields.",
+   "plant": true,
+   "batch": 2
+  },
+  {
+   "name": "cc_stubble_field",
+   "kind": "props",
+   "title": "Stubble after the harvest (4 x 4 m patch)",
+   "group": "Crops",
+   "refs": "128, 129",
+   "tris": [
+    400,
+    100
+   ],
+   "budget": [
+    400,
+    120
+   ],
+   "notes": "June onward.",
+   "plant": true,
+   "batch": 2
   }
  ]
 }

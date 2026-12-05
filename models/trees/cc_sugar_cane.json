@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Sugar cane stand (4 x 3 m)",
+  "refs": "126, 127",
+  "group": "Crops",
+  "sheets": [
+    "cc_bark",
+    "cc_ground"
+  ],
+  "notes": "About 3 m. Irrigated plots around Acre, Tyre, Sidon and Tripoli; cut in winter."
+}

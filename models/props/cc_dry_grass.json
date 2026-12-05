@@ -1,0 +1,13 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Grass clump, dry summer",
+  "refs": "121, 122",
+  "group": "Ground cover and seasons",
+  "sheets": [
+    "cc_ground"
+  ],
+  "notes": "Gold June to October."
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Fig",
+  "refs": "82",
+  "group": "Trees: groves and orchards",
+  "sheets": [
+    "cc_bark",
+    "cc_leaves"
+  ],
+  "notes": "About 4.5 m. Several pale grey stems, big lobed leaves (bare in winter)."
+}
