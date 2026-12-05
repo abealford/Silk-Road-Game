@@ -5,16 +5,20 @@
 //  Loaded before game.js so every lit material compiles with it.
 // ============================================================
 (() => {
-  const C = THREE.ShaderChunk, L = THREE.ShaderLib;
+  const C = THREE.ShaderChunk,
+    L = THREE.ShaderLib;
   // shared by reference with every lit material (typed arrays are not copied by UniformsUtils.clone)
   // soft: softness (metres of penumbra per metre of caster height, 0 = plain PCF), max penumbra in texels, shadow box width (m), shadow depth range (m)
-  const ATMOS = window.ATMOS = { soft: new Float32Array([0.07, 14, 160, 1799]) };
+  const ATMOS = (window.ATMOS = { soft: new Float32Array([0.07, 14, 160, 1799]) });
   for (const k of ['lambert', 'phong', 'standard', 'physical', 'toon']) if (L[k]) L[k].uniforms.uSoftSh = { value: ATMOS.soft };
 
   let s = C.shadowmap_pars_fragment;
-  const a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
+  const a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'),
+    b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
   if (a > 0 && b > a) {
-    s = s.slice(0, a) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+    s =
+      s.slice(0, a) +
+      `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 			// gfx-light (v22.4): blocker search, then a rotated Vogel-disc PCF whose radius grows with the caster-receiver gap
 			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
 			float wpt = uSoftSh.z / shadowMapSize.x;
@@ -33,10 +37,14 @@
 				for ( int i = 0; i < 12; i ++ ) acc += texture2DCompare( shadowMap, shadowCoord.xy + rot * atmVogel( i, 12.0 ) * pen * texelSize, shadowCoord.z );
 				shadow = acc / 12.0;
 			}
-		` + s.slice(b);
-    s = s.replace('float getShadow( sampler2D shadowMap,', `uniform vec4 uSoftSh;
+		` +
+      s.slice(b);
+    s = s.replace(
+      'float getShadow( sampler2D shadowMap,',
+      `uniform vec4 uSoftSh;
 	vec2 atmVogel( int i, float n ) { float fi = float( i ); float r = sqrt( ( fi + 0.5 ) / n ); float th = fi * 2.39996323; return vec2( cos( th ), sin( th ) ) * r; }
-	float getShadow( sampler2D shadowMap,`);
+	float getShadow( sampler2D shadowMap,`
+    );
     C.shadowmap_pars_fragment = s;
   } else console.warn('light: shadow chunk not patched');
 })();

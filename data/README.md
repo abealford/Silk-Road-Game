@@ -36,5 +36,7 @@ The old `SEAS`, `LAKES` and `RIVERS` tables in `data.js` were unused (the coast,
 | `veg_atlas.json` | `VEG_ATLAS` | `tools/textures/build_veg_atlas.py` (the vegetation atlas and its cell table) |
 | `markets.json`, `market_goods.json`, `market_demand.json` | `MARKETS_DATA`, `MARKET_GOODS`, `MARKET_DEMAND` | `tools/markets/gen_markets_js.py` (from `tools/markets/goods_data.py` and `markets.py`) |
 | `markets_layer.json` | `MARKET_LAYER` | `tools/markets/gen_market_layer.py` (the map's Markets layer image) |
+| `sea_lanes.json` | `SEA_LANES` | `tools/sealanes.js`, lost (issue #16): the v18 autopilot ship lanes, `[from, to, ship type, [lon, lat] points]` |
+| `city_demand.json` | `CITY_DEMAND` | `relayopt.js`, lost (issue #16): the v11 local tastes, city → good → price factor |
 
 Rerunning a generator with unchanged inputs gives the same file (checked for the two market generators in 0.1.2).

@@ -5,6 +5,11 @@
   "devDependencies": {
     "acorn": "^8.14.0",
     "esbuild": "0.28.2",
-    "eslint-scope": "^8.2.0"
+    "eslint-scope": "^8.2.0",
+    "prettier": "3.10.2"
+  },
+  "scripts": {
+    "format": "prettier --write \"src/*.js\"",
+    "format:check": "prettier --check \"src/*.js\""
   }
 }

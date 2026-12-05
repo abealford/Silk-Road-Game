@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Lodestone 0.1.2 (P2): a deterministic "no behaviour change" check. Free Roam, the player is put at fixed spots
+"""Lodestone 0.1.2 (P2): a static-scene snapshot. NOT repeatable under SwiftShader: two runs of the same build differ by
+a few percent (chunk streaming depends on timing), so it can't prove "no change". Use tools/terrain/world_hash.js and the
+placement checker (tools/devmap/run_check.py) for that; this is only a rough look. Free Roam, the player is put at fixed spots
 (near five cities and two passes), streaming is given 12 s, then two snapshots 4 s apart; objects that change between them are left out,
 and the static rest is summarised: meshes, triangles, a hash of every position and geometry size. Two builds that behave
 the same give the same numbers.

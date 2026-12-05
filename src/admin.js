@@ -13,19 +13,45 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
 //      so it never overwrites the story's chapter saves.
 // To be removed before the game is released publicly.
 (() => {
-  const H = window.HOOKS; const $ = id => document.getElementById(id);
+  const H = window.HOOKS;
+  const $ = id => document.getElementById(id);
   const KEY = 'silkroad_admin_v1';
   const F = { on: false, noEvents: false, infSupplies: false, noclip: false, walk: 1, overlay: false };
-  try { Object.assign(F, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(F)); } catch (e) { } };
+  try {
+    Object.assign(F, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  } catch (e) {}
+  const store = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(F));
+    } catch (e) {}
+  };
   // what the rest of the game reads: every switch is off while admin mode is off
-  H.adm = { get on() { return F.on; }, get noEvents() { return F.on && F.noEvents; }, get infSupplies() { return F.on && F.infSupplies; } };
-  const J = () => H.J; const S = () => (H.J && H.J.MODE === 'journey') ? H.J.S : null;
+  H.adm = {
+    get on() {
+      return F.on;
+    },
+    get noEvents() {
+      return F.on && F.noEvents;
+    },
+    get infSupplies() {
+      return F.on && F.infSupplies;
+    },
+  };
+  const J = () => H.J;
+  const S = () => (H.J && H.J.MODE === 'journey' ? H.J.S : null);
   const fmt = n => Math.round(n).toLocaleString('en-US');
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const cityName = id => (H.W && H.W.cityById[id] ? H.W.cityById[id].name.replace(/ \(.*\)/, '') : id);
-  function mark() { const s = S(); if (s && !s.adminUsed) { s.adminUsed = true; badge(); } }
-  function toast(t) { if (H.showToast) H.showToast('Admin', t, 'Admin mode'); }
+  function mark() {
+    const s = S();
+    if (s && !s.adminUsed) {
+      s.adminUsed = true;
+      badge();
+    }
+  }
+  function toast(t) {
+    if (H.showToast) H.showToast('Admin', t, 'Admin mode');
+  }
 
   // ---------------- styles ----------------
   const css = `
@@ -57,102 +83,263 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
   .modebtn.adm-only { display:none !important; } body.admin .modebtn.adm-only { display:block !important; }
   #title-admin { margin-top:10px; font:13px Georgia, serif; opacity:.8; cursor:pointer; user-select:none; text-align:center; } #title-admin input { vertical-align:middle; }
   `;
-  { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
-  const badgeEl = document.createElement('div'); badgeEl.id = 'adm-badge'; document.body.appendChild(badgeEl);
-  const dbg = document.createElement('div'); dbg.id = 'adm-dbg'; document.body.appendChild(dbg);
-  const root = document.createElement('div'); root.id = 'adm'; root.innerHTML = '<div class="ad"><div class="ah"><b>Admin</b><span>Cheats and debugging tools. Press ` to close.</span><button class="x" data-a="close">✕</button></div><div class="tabs"></div><div class="ab"></div></div>'; document.body.appendChild(root);
-  function badge() { const s = S(); badgeEl.innerHTML = 'ADMIN' + (s && s.adminUsed ? '<i>this save used admin tools</i>' : ''); document.body.classList.toggle('admin', F.on); dbg.classList.toggle('show', F.overlay); }
+  {
+    const st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+  const badgeEl = document.createElement('div');
+  badgeEl.id = 'adm-badge';
+  document.body.appendChild(badgeEl);
+  const dbg = document.createElement('div');
+  dbg.id = 'adm-dbg';
+  document.body.appendChild(dbg);
+  const root = document.createElement('div');
+  root.id = 'adm';
+  root.innerHTML =
+    '<div class="ad"><div class="ah"><b>Admin</b><span>Cheats and debugging tools. Press ` to close.</span><button class="x" data-a="close">✕</button></div><div class="tabs"></div><div class="ab"></div></div>';
+  document.body.appendChild(root);
+  function badge() {
+    const s = S();
+    badgeEl.innerHTML = 'ADMIN' + (s && s.adminUsed ? '<i>this save used admin tools</i>' : '');
+    document.body.classList.toggle('admin', F.on);
+    dbg.classList.toggle('show', F.overlay);
+  }
 
   // ---------------- switching admin mode on and off ----------------
   function setOn(v) {
-    F.on = !!v; store(); badge();
-    const b = $('pm-admin'); if (b) { b.classList.toggle('on', F.on); b.textContent = F.on ? 'Admin mode: on' : 'Admin mode: off'; }
-    const t = $('title-admin'); if (t) t.querySelector('input').checked = F.on;
+    F.on = !!v;
+    store();
+    badge();
+    const b = $('pm-admin');
+    if (b) {
+      b.classList.toggle('on', F.on);
+      b.textContent = F.on ? 'Admin mode: on' : 'Admin mode: off';
+    }
+    const t = $('title-admin');
+    if (t) t.querySelector('input').checked = F.on;
     if (!F.on) close();
     if (H.noclip !== undefined || F.on) H.noclip = F.on && F.noclip;
   }
-  { const pm = document.querySelector('#pause .pm'); const menu = $('pm-menu');
-    if (pm && menu) { const b = document.createElement('button'); b.id = 'pm-admin'; pm.insertBefore(b, menu);
-      b.onclick = () => { setOn(!F.on); if (F.on) toast('Admin mode is on. Press ` (left of 1) for the admin panel; the map (M) lets you travel to any city.'); }; }
-    const modes = $('modes'); if (modes) { const t = document.createElement('label'); t.id = 'title-admin'; t.innerHTML = '<input type="checkbox"> Admin mode (cheats and debugging tools)'; modes.after(t); t.querySelector('input').onchange = e => setOn(e.target.checked); }
-    const keys = document.querySelector('#pause .pm-keys'); if (keys) keys.insertAdjacentHTML('beforeend', '<br><b>V</b> view · <b>Space</b> jump · <b>`</b> admin panel');
+  {
+    const pm = document.querySelector('#pause .pm');
+    const menu = $('pm-menu');
+    if (pm && menu) {
+      const b = document.createElement('button');
+      b.id = 'pm-admin';
+      pm.insertBefore(b, menu);
+      b.onclick = () => {
+        setOn(!F.on);
+        if (F.on) toast('Admin mode is on. Press ` (left of 1) for the admin panel; the map (M) lets you travel to any city.');
+      };
+    }
+    const modes = $('modes');
+    if (modes) {
+      const t = document.createElement('label');
+      t.id = 'title-admin';
+      t.innerHTML = '<input type="checkbox"> Admin mode (cheats and debugging tools)';
+      modes.after(t);
+      t.querySelector('input').onchange = e => setOn(e.target.checked);
+    }
+    const keys = document.querySelector('#pause .pm-keys');
+    if (keys) keys.insertAdjacentHTML('beforeend', '<br><b>V</b> view · <b>Space</b> jump · <b>`</b> admin panel');
   }
 
   // ---------------- the panel ----------------
-  let open = false, tab = 'general', gq = '', grar = '', gqty = 10, evq = '';
-  function close() { if (!open) return; open = false; root.classList.remove('show'); if (H.setPauseWanted) H.setPauseWanted(true); if (H.tryLock && !(H.J && H.J.ui)) H.tryLock(); }
-  function show() { open = true; root.classList.add('show'); if (document.pointerLockElement) document.exitPointerLock(); if (H.setPauseWanted) H.setPauseWanted(false); for (const k in H.keys) H.keys[k] = false; if (H.player) H.player.auto = false; render(); }
-  { const of = H.frozen; H.frozen = () => open || !!(of && of()); const ou = H.uiOpen; H.uiOpen = () => open || !!(ou && ou()); }
+  let open = false,
+    tab = 'general',
+    gq = '',
+    grar = '',
+    gqty = 10,
+    evq = '';
+  function close() {
+    if (!open) return;
+    open = false;
+    root.classList.remove('show');
+    if (H.setPauseWanted) H.setPauseWanted(true);
+    if (H.tryLock && !(H.J && H.J.ui)) H.tryLock();
+  }
+  function show() {
+    open = true;
+    root.classList.add('show');
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (H.setPauseWanted) H.setPauseWanted(false);
+    for (const k in H.keys) H.keys[k] = false;
+    if (H.player) H.player.auto = false;
+    render();
+  }
+  {
+    const of = H.frozen;
+    H.frozen = () => open || !!(of && of());
+    const ou = H.uiOpen;
+    H.uiOpen = () => open || !!(ou && ou());
+  }
   H.adminKey = e => {
     if (e.code !== 'Backquote') return false;
-    if (!F.on) { toast('Admin mode is off. Turn it on in the pause menu (P).'); return true; }
-    open ? close() : show(); return true;
+    if (!F.on) {
+      toast('Admin mode is off. Turn it on in the pause menu (P).');
+      return true;
+    }
+    open ? close() : show();
+    return true;
   };
   // the panel takes the keyboard while it's open
-  document.addEventListener('keydown', e => {
-    if (!open) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.code === 'Escape') e.target.blur(); e.stopPropagation(); return; }
-    if (e.code === 'Backquote' || e.code === 'Escape') { close(); } e.stopPropagation(); e.preventDefault();
-  }, true);
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (!open) return;
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
+        if (e.code === 'Escape') e.target.blur();
+        e.stopPropagation();
+        return;
+      }
+      if (e.code === 'Backquote' || e.code === 'Escape') {
+        close();
+      }
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true
+  );
   H.adminTeleport = () => F.on && !(H.J && H.J.voy);
-  H.teleported = () => { if (F.on) mark(); };
-  { const o = H.speedMul; H.speedMul = () => (o ? o() : 1) * (F.on ? F.walk : 1); }
+  H.teleported = () => {
+    if (F.on) mark();
+  };
+  {
+    const o = H.speedMul;
+    H.speedMul = () => (o ? o() : 1) * (F.on ? F.walk : 1);
+  }
 
-  const TABS = [['general', 'General'], ['money', 'Money & goods'], ['caravan', 'Caravan'], ['world', 'World'], ['events', 'Events'], ['debug', 'Debug'], ['bench', 'Benchmark']];
+  const TABS = [
+    ['general', 'General'],
+    ['money', 'Money & goods'],
+    ['caravan', 'Caravan'],
+    ['world', 'World'],
+    ['events', 'Events'],
+    ['debug', 'Debug'],
+    ['bench', 'Benchmark'],
+  ];
   function render() {
-    root.querySelector('.tabs').innerHTML = TABS.map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('');
-    const s = S(); const jr = !!s;
+    root.querySelector('.tabs').innerHTML = TABS.map(
+      ([k, n]) => `<button data-a="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`
+    ).join('');
+    const s = S();
+    const jr = !!s;
     let h = '';
-    const tog = (k, label, note) => `<div class="row"><label>${label}</label><button class="b ${F[k] ? 'on' : ''}" data-a="flag" data-k="${k}">${F[k] ? 'On' : 'Off'}</button>${note ? `<span class="note">${note}</span>` : ''}</div>`;
+    const tog = (k, label, note) =>
+      `<div class="row"><label>${label}</label><button class="b ${F[k] ? 'on' : ''}" data-a="flag" data-k="${k}">${F[k] ? 'On' : 'Off'}</button>${note ? `<span class="note">${note}</span>` : ''}</div>`;
     const needJ = '<p class="note">These tools work in the Journey. Start or continue a journey to use them.</p>';
     if (tab === 'general') {
-      h += '<h4>Switches</h4>' + tog('noEvents', 'Skip world events', 'No encounters on the road (bandits, posts, traders, chains). Market news still runs.')
-        + tog('infSupplies', 'Never run out', 'Food, water and fodder never drop below 10 days.') + tog('noclip', 'Walk anywhere', 'Leave the roads and walk through walls, water and mountains.') + tog('overlay', 'Debug overlay', 'Frame rate, draw calls, position, realm and market.');
+      h +=
+        '<h4>Switches</h4>' +
+        tog('noEvents', 'Skip world events', 'No encounters on the road (bandits, posts, traders, chains). Market news still runs.') +
+        tog('infSupplies', 'Never run out', 'Food, water and fodder never drop below 10 days.') +
+        tog('noclip', 'Walk anywhere', 'Leave the roads and walk through walls, water and mountains.') +
+        tog('overlay', 'Debug overlay', 'Frame rate, draw calls, position, realm and market.');
       h += `<div class="row"><label>Walking speed</label>${[1, 3, 10, 30].map(v => `<button class="b ${F.walk === v ? 'on' : ''}" data-a="walk" data-v="${v}">${v}×</button>`).join('')}<span class="note">Days on the road pass with the distance, so they speed up too.</span></div>`;
-      h += '<h4>Teleport</h4><p class="note">Open the map (M) and click any city: the card has an <b>Admin: travel</b> button. Or jump straight to one here:</p>';
-      h += `<div class="row"><select id="adm-tp">${H.W ? H.W.cities.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') : ''}</select><button class="b" data-a="tp">Travel</button>${['acre', 'constantinople', 'tabriz', 'samarkand', 'kashgar', 'khanbaliq', 'caffa', 'cairo'].map(id => `<button class="b" data-a="tpq" data-c="${id}">${cityName(id)}</button>`).join('')}</div>`;
+      h +=
+        '<h4>Teleport</h4><p class="note">Open the map (M) and click any city: the card has an <b>Admin: travel</b> button. Or jump straight to one here:</p>';
+      h += `<div class="row"><select id="adm-tp">${
+        H.W
+          ? H.W.cities
+              .slice()
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(c => `<option value="${c.id}">${esc(c.name)}</option>`)
+              .join('')
+          : ''
+      }</select><button class="b" data-a="tp">Travel</button>${['acre', 'constantinople', 'tabriz', 'samarkand', 'kashgar', 'khanbaliq', 'caffa', 'cairo'].map(id => `<button class="b" data-a="tpq" data-c="${id}">${cityName(id)}</button>`).join('')}</div>`;
       h += `<h4>Admin mode</h4><div class="row"><button class="b red" data-a="off">Turn admin mode off</button><span class="note">You can turn it on again in the pause menu.</span></div>`;
-    }
-    else if (tab === 'money') {
-      if (!jr) h += needJ; else {
+    } else if (tab === 'money') {
+      if (!jr) h += needJ;
+      else {
         h += `<h4>Silver and standing</h4><div class="row"><label>Silver: ${fmt(s.coins)}</label>${[100, 1000, 10000].map(n => `<button class="b" data-a="coins" data-n="${n}">+${fmt(n)}</button>`).join('')}<button class="b" data-a="coins" data-n="${-s.coins}">Set to 0</button></div>`;
         h += `<div class="row"><label>Reputation: ${Math.round(s.rep)}</label>${[0, 25, 40, 60, 100].map(n => `<button class="b" data-a="rep" data-n="${n}">${n}</button>`).join('')}</div>`;
         h += `<div class="row"><label>Supplies</label><button class="b" data-a="fill">Fill 30 days of food, water and fodder</button><button class="b" data-a="empty">Empty them</button></div>`;
         h += `<h4>Add goods</h4><div class="row"><input type="text" id="adm-gq" placeholder="Search 250 goods…" value="${esc(gq)}" style="width:220px"><select id="adm-gr"><option value="">Any rarity</option>${RAR_ORDER.map(r => `<option value="${r}" ${grar === r ? 'selected' : ''}>${RARITY[r].name}</option>`).join('')}</select> Quantity <input type="number" id="adm-gn" value="${gqty}" min="1" style="width:70px"><span class="note">Cargo: ${J().load().toFixed(1)} / ${J().capacity()} loads. Overloaded caravans drop goods at the end of the day: add pack animals first.</span></div>`;
-        const list = Object.values(GOOD).filter(g => !g.quest && (!grar || (g.rar || 'c') === grar) && (!gq || g.name.toLowerCase().includes(gq.toLowerCase()) || g.id.includes(gq.toLowerCase()))).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 120);
+        const list = Object.values(GOOD)
+          .filter(
+            g =>
+              !g.quest &&
+              (!grar || (g.rar || 'c') === grar) &&
+              (!gq || g.name.toLowerCase().includes(gq.toLowerCase()) || g.id.includes(gq.toLowerCase()))
+          )
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .slice(0, 120);
         h += `<div class="glist"><table>${list.map(g => `<tr><td>${typeof ICONS === 'function' ? ICONS(g.id, 26) : ''}</td><td class="${g.rar ? 'rar-' + g.rar : ''}">${esc(g.name)}</td><td class="dim">${g.rar ? RARITY[g.rar].name : 'special'}${g.m && typeof MARKETS !== 'undefined' && MARKETS[g.m] ? ' · ' + MARKETS[g.m].name : g.fac ? ' · house good' : ''}</td><td>${s.cargo[g.id] ? '× ' + s.cargo[g.id] : ''}</td><td><button class="b" data-a="addg" data-g="${g.id}">Add</button></td></tr>`).join('')}</table></div>`;
         h += `<div class="row" style="margin-top:6px"><button class="b" data-a="holyoil">Add the holy oil (the Khan's gift)</button><button class="b" data-a="clearcargo">Clear all cargo</button></div>`;
       }
-    }
-    else if (tab === 'caravan') {
-      if (!jr) h += needJ; else {
-        h += `<h4>Mount</h4><div class="row">${Object.keys(MOUNTS).map(k => `<button class="b ${s.mount === k ? 'on' : ''}" data-a="mount" data-k="${k}">${esc(MOUNTS[k].name)}</button>`).join('')}</div>`;
-        h += `<h4>Pack animals and carts</h4><table>${Object.keys(PACK).map(k => `<tr><td>${esc(PACK[k].name)}</td><td>× ${s.pack[k] || 0}</td><td><button class="b" data-a="pack" data-k="${k}" data-n="1">+1</button><button class="b" data-a="pack" data-k="${k}" data-n="5">+5</button><button class="b" data-a="pack" data-k="${k}" data-n="-99">Remove all</button></td></tr>`).join('')}${Object.keys(VEHICLES).map(k => `<tr><td>${esc(VEHICLES[k].name)}</td><td>× ${s.veh[k] || 0}</td><td><button class="b" data-a="veh" data-k="${k}" data-n="1">+1</button><button class="b" data-a="veh" data-k="${k}" data-n="-99">Remove all</button></td></tr>`).join('')}</table>`;
-        h += `<h4>Hired men</h4><table>${Object.keys(HIRES).map(k => `<tr><td>${esc(HIRES[k].name)}</td><td>× ${s.hires[k] || 0}</td><td><button class="b" data-a="hire" data-k="${k}" data-n="1">+1</button><button class="b" data-a="hire" data-k="${k}" data-n="-99">Dismiss all</button></td></tr>`).join('')}</table>`;
-        h += `<h4>Speed upgrades</h4><div class="row">${Object.keys(SPEED_UPS).map(k => { const u = SPEED_UPS[k]; const have = u.slot ? s.speed.breed === k : s.speed[k]; return `<button class="b ${have ? 'on' : ''}" data-a="speed" data-k="${k}">${esc(u.name)}</button>`; }).join('')}</div><p class="note">Speed now: ${fmt(J().speedKm())} km a day.</p>`;
-        h += `<h4>Arms and gear</h4><div class="row">${Object.keys(ARMS).map(k => `<button class="b ${s.arms[ARMS[k].slot] === k ? 'on' : ''}" data-a="arms" data-k="${k}">${esc(ARMS[k].name)}</button>`).join('')}</div><div class="row">${Object.keys(UPGRADES).map(k => `<button class="b ${s.up[k] ? 'on' : ''}" data-a="up" data-k="${k}">${esc(UPGRADES[k].name)}</button>`).join('')}<button class="b ${s.paiza ? 'on' : ''}" data-a="paiza">Paiza</button></div>`;
-        h += `<h4>House wares</h4><div class="row">${Object.keys(J().RARE).map(k => `<button class="b ${s.up[k] ? 'on' : ''}" data-a="up" data-k="${k}">${esc(J().RARE[k].name)}</button>`).join('')}</div>`;
+    } else if (tab === 'caravan') {
+      if (!jr) h += needJ;
+      else {
+        h += `<h4>Mount</h4><div class="row">${Object.keys(MOUNTS)
+          .map(k => `<button class="b ${s.mount === k ? 'on' : ''}" data-a="mount" data-k="${k}">${esc(MOUNTS[k].name)}</button>`)
+          .join('')}</div>`;
+        h += `<h4>Pack animals and carts</h4><table>${Object.keys(PACK)
+          .map(
+            k =>
+              `<tr><td>${esc(PACK[k].name)}</td><td>× ${s.pack[k] || 0}</td><td><button class="b" data-a="pack" data-k="${k}" data-n="1">+1</button><button class="b" data-a="pack" data-k="${k}" data-n="5">+5</button><button class="b" data-a="pack" data-k="${k}" data-n="-99">Remove all</button></td></tr>`
+          )
+          .join('')}${Object.keys(VEHICLES)
+          .map(
+            k =>
+              `<tr><td>${esc(VEHICLES[k].name)}</td><td>× ${s.veh[k] || 0}</td><td><button class="b" data-a="veh" data-k="${k}" data-n="1">+1</button><button class="b" data-a="veh" data-k="${k}" data-n="-99">Remove all</button></td></tr>`
+          )
+          .join('')}</table>`;
+        h += `<h4>Hired men</h4><table>${Object.keys(HIRES)
+          .map(
+            k =>
+              `<tr><td>${esc(HIRES[k].name)}</td><td>× ${s.hires[k] || 0}</td><td><button class="b" data-a="hire" data-k="${k}" data-n="1">+1</button><button class="b" data-a="hire" data-k="${k}" data-n="-99">Dismiss all</button></td></tr>`
+          )
+          .join('')}</table>`;
+        h += `<h4>Speed upgrades</h4><div class="row">${Object.keys(SPEED_UPS)
+          .map(k => {
+            const u = SPEED_UPS[k];
+            const have = u.slot ? s.speed.breed === k : s.speed[k];
+            return `<button class="b ${have ? 'on' : ''}" data-a="speed" data-k="${k}">${esc(u.name)}</button>`;
+          })
+          .join('')}</div><p class="note">Speed now: ${fmt(J().speedKm())} km a day.</p>`;
+        h += `<h4>Arms and gear</h4><div class="row">${Object.keys(ARMS)
+          .map(k => `<button class="b ${s.arms[ARMS[k].slot] === k ? 'on' : ''}" data-a="arms" data-k="${k}">${esc(ARMS[k].name)}</button>`)
+          .join('')}</div><div class="row">${Object.keys(UPGRADES)
+          .map(k => `<button class="b ${s.up[k] ? 'on' : ''}" data-a="up" data-k="${k}">${esc(UPGRADES[k].name)}</button>`)
+          .join('')}<button class="b ${s.paiza ? 'on' : ''}" data-a="paiza">Paiza</button></div>`;
+        h += `<h4>House wares</h4><div class="row">${Object.keys(J().RARE)
+          .map(k => `<button class="b ${s.up[k] ? 'on' : ''}" data-a="up" data-k="${k}">${esc(J().RARE[k].name)}</button>`)
+          .join('')}</div>`;
         const fs = J().facState();
         h += `<h4>Merchant houses</h4><table>${FAC_ORDER.map(f => `<tr><td>${esc(FACTIONS[f].name)}</td><td>standing ${Math.round(fs[f].s)}${fs[f].m ? ' · <b>member</b> (' + facRank(s, f) + ')' : ''}</td><td>${[0, 10, 25, 50, 80, 100].map(n => `<button class="b" data-a="fac" data-f="${f}" data-n="${n}">${n}</button>`).join('')}<button class="b ${fs[f].m ? 'on' : ''}" data-a="facm" data-f="${f}">Member</button></td></tr>`).join('')}</table>`;
         h += `<h4>Property</h4><p class="note">Warehouses, caravanserai shares and workshops are bought at the guild's Property tab; use +10,000 silver.</p>`;
       }
-    }
-    else if (tab === 'world') {
-      if (!jr) h += needJ; else {
+    } else if (tab === 'world') {
+      if (!jr) h += needJ;
+      else {
         h += `<h4>Time</h4><p>Day ${fmt(s.day)}: ${J().dateOf(s.day)} · ${J().seasonNow()}</p><div class="row">${[1, 3, 10, 30, 90, 365].map(n => `<button class="b" data-a="days" data-n="${n}">+${n} day${n > 1 ? 's' : ''}</button>`).join('')}<span class="note">Time passes as if you had waited: supplies are eaten, market news moves on, and stock refreshes after 3 days.</span></div>`;
-        const c = H.getCity(); const cid = J().nearestCityId();
+        const c = H.getCity();
+        const cid = J().nearestCityId();
         h += `<h4>Markets</h4><div class="row"><button class="b" data-a="mktev">Start a market event somewhere</button><button class="b" data-a="reroll">Reroll the merchant's stock in ${cityName(cid)}</button><button class="b" data-a="forcer" data-r="e">Add an epic good here</button><button class="b" data-a="forcer" data-r="l">Add a legendary good here</button></div>${c ? '' : '<p class="note">Stock tools act on the nearest city.</p>'}`;
-        const st = s.stock && s.stock[cid]; if (st && st.offers) h += `<p class="note">${cityName(cid)} sells now: ${st.offers.map(g => GOOD[g] ? `<span class="${GOOD[g].rar ? 'rar-' + GOOD[g].rar : ''}">${esc(GOOD[g].name)}</span>` : g).join(', ')}.</p>`;
-        h += `<h4>Prices</h4><div class="row"><select id="adm-pg">${Object.values(GOOD).filter(g => g.m).sort((a, b) => a.name.localeCompare(b.name)).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><button class="b" data-a="prices">Show sell prices in every market city</button></div><div id="adm-prices"></div>`;
+        const st = s.stock && s.stock[cid];
+        if (st && st.offers)
+          h += `<p class="note">${cityName(cid)} sells now: ${st.offers.map(g => (GOOD[g] ? `<span class="${GOOD[g].rar ? 'rar-' + GOOD[g].rar : ''}">${esc(GOOD[g].name)}</span>` : g)).join(', ')}.</p>`;
+        h += `<h4>Prices</h4><div class="row"><select id="adm-pg">${Object.values(GOOD)
+          .filter(g => g.m)
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(g => `<option value="${g.id}">${esc(g.name)}</option>`)
+          .join('')}</select><button class="b" data-a="prices">Show sell prices in every market city</button></div><div id="adm-prices"></div>`;
       }
-    }
-    else if (tab === 'events') {
-      if (!jr) h += needJ; else {
+    } else if (tab === 'events') {
+      if (!jr) h += needJ;
+      else {
         // Caravan 0.4: the cards are met in the world; run them as encounters (window.__enc)
-        const EN = window.__enc; const KIND = EN ? EN.KIND : {}; const FATE = EN ? EN.FATE : {};
+        const EN = window.__enc;
+        const KIND = EN ? EN.KIND : {};
+        const FATE = EN ? EN.FATE : {};
         const KN = { hostile: 'Hostile', authority: 'Road post', trader: 'Trader', need: 'In need', beast: 'Beast' };
-        const q = evq.toLowerCase(); const match = e => !q || (e.title || e.id).toLowerCase().includes(q) || e.id.includes(q) || (KN[KIND[e.id]] || '').toLowerCase().includes(q);
+        const q = evq.toLowerCase();
+        const match = e => !q || (e.title || e.id).toLowerCase().includes(q) || e.id.includes(q) || (KN[KIND[e.id]] || '').toLowerCase().includes(q);
         const evs = J().EVENTS.filter(e => e.choices && e.choices.length && match(e));
-        const st = EN && EN.state(); const cur = EN && EN.enc; const fs = EN && EN.F;
+        const st = EN && EN.state();
+        const cur = EN && EN.enc;
+        const fs = EN && EN.F;
         h += `<h4>Encounters on the road (Caravan 0.4)</h4><p class="note">Stand on a road, away from towns. <b>Ahead</b> puts the encounter on the road about 170 paces in front of you, to spot, go round or meet. <b>Meet now</b> puts it right beside you and opens the parley (hostile ones as an ambush). <b>Pop-up</b> shows the old text card, for reading. Close this panel to see it.</p>`;
         h += `<p class="note">Now: ${cur ? `<b>${esc(cur.ev.title)}</b> (${cur.kind}, ${cur.state}${cur.spotted ? ', spotted' : ''})` : 'no encounter on the road'}${fs && fs.on ? ' · <b>in a fight</b>' : ''} · next in ${st && st.enc.next < 9000 ? Math.round(st.enc.next) + ' s of walking' : '—'} · ${st ? `${st.enc.fights || 0} fights (${st.enc.won || 0} won, ${st.enc.lost || 0} lost) · ${st.wounds} wound${st.wounds === 1 ? '' : 's'} · ${st.arrows} arrows` : ''}</p>`;
         h += `<div class="row"><button class="b" data-a="encrand" data-k="hostile">Hostile ahead</button><button class="b" data-a="encrand" data-k="authority">Road post ahead</button><button class="b" data-a="encrand" data-k="trader">Trader ahead</button><button class="b" data-a="encrand" data-k="need">Someone in need ahead</button></div>`;
@@ -160,24 +347,57 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
         if (EN && EN.steelAdmin) h += EN.steelAdmin(); // Caravan 0.5
         h += `<div class="row"><input type="text" id="adm-evq" placeholder="Search events or kinds…" value="${esc(evq)}" style="width:240px"><span class="note">${J().EVENTS.length} cards; ${Object.keys(KIND).length} are met in the world. Chains need their earlier steps; one-time cards can be run again after "Allow the one-time events again".</span></div>`;
         const order = e => ['hostile', 'beast', 'authority', 'trader', 'need'].indexOf(KIND[e.id]) + 1 || 9;
-        h += `<div class="glist"><table>${evs.slice().sort((a, b) => order(a) - order(b)).map(e => { const k = KIND[e.id];
-          return `<tr><td>${esc(e.title || e.id)}</td><td class="dim">${k ? KN[k] : esc(FATE[e.id] || 'not in the world')} · ${e.id}${e.once ? ' · once' : ''}${s.usedOnce[e.id] ? ' · used' : ''}</td><td style="white-space:nowrap">${k && e.id !== 'guards_wages' ? `<button class="b" data-a="encahead" data-id="${e.id}">Ahead</button>` : ''}${k ? `<button class="b" data-a="encmeet" data-id="${e.id}">Meet now</button>` : ''}<button class="b" data-a="runev" data-id="${e.id}">Pop-up</button></td></tr>`; }).join('')}</table></div>`;
+        h += `<div class="glist"><table>${evs
+          .slice()
+          .sort((a, b) => order(a) - order(b))
+          .map(e => {
+            const k = KIND[e.id];
+            return `<tr><td>${esc(e.title || e.id)}</td><td class="dim">${k ? KN[k] : esc(FATE[e.id] || 'not in the world')} · ${e.id}${e.once ? ' · once' : ''}${s.usedOnce[e.id] ? ' · used' : ''}</td><td style="white-space:nowrap">${k && e.id !== 'guards_wages' ? `<button class="b" data-a="encahead" data-id="${e.id}">Ahead</button>` : ''}${k ? `<button class="b" data-a="encmeet" data-id="${e.id}">Meet now</button>` : ''}<button class="b" data-a="runev" data-id="${e.id}">Pop-up</button></td></tr>`;
+          })
+          .join('')}</table></div>`;
         h += `<div class="row" style="margin-top:6px"><button class="b" data-a="resetonce">Allow the one-time events again</button></div>`;
       }
-    }
-    else if (tab === 'bench') { if (window.__bench) h += __bench.adminHtml(); } // P1
+    } else if (tab === 'bench') {
+      if (window.__bench) h += __bench.adminHtml();
+    } // P1
     else if (tab === 'debug') {
       h += '<h4>Overlay</h4>' + tog('overlay', 'Debug overlay', 'Shown at the bottom right while admin mode is on.');
       // gfx-skies: weather and time of day for testing the new skies
-      if (window.__gfx && __gfx.weatherNow && window.SKIES) { const wn = __gfx.weatherNow(); const T = SKIES.TYPES;
+      if (window.__gfx && __gfx.weatherNow && window.SKIES) {
+        const wn = __gfx.weatherNow();
+        const T = SKIES.TYPES;
         h += `<h4>Weather (gfx-skies test)</h4><p class="note">Now: <b>${esc(wn.label || wn.type)}</b>${wn.force ? ' · forced: ' + esc(wn.force) : ' · from the weather field'} · wet ground ${Math.round(wn.wet * 100)}% · snow cover ${Math.round(wn.snow * 100)}% · cloud base ${wn.base} (ground ${wn.ground}) · storm cells in view ${wn.storms}</p>`;
         h += `<div class="row"><button class="b ${wn.force ? '' : 'on'}" data-a="wx" data-k="">Natural weather</button>${SKIES.ORDER.map(k => `<button class="b" data-a="wx" data-k="${k}" data-m="here">${esc(T[k].label)}</button>`).join('')}</div>`;
         h += `<div class="row"><span class="note">Send a front from upwind (about 7 km away; watch it come):</span>${['storm', 'rain', 'monsoon', 'sand', 'snow', 'blizzard', 'overcast'].map(k => `<button class="b" data-a="wx" data-k="${k}" data-m="front">${esc(T[k].label)}</button>`).join('')}<button class="b" data-a="wxbolt">Lightning strike</button></div>`;
-        h += `<div class="row"><span class="note">Time of day:</span>${[['Dawn', 0.01, 1], ['Morning', 0.1, 15], ['Noon', 0.25, 45], ['Golden hour', 0.45, 80], ['Dusk', 0.5, 89], ['Night', 0.72, 112]].map(([n, t, sec]) => `<button class="b" data-a="wxtime" data-n="${t}" data-s="${sec}">${n}</button>`).join('')}</div>`;
+        h += `<div class="row"><span class="note">Time of day:</span>${[
+          ['Dawn', 0.01, 1],
+          ['Morning', 0.1, 15],
+          ['Noon', 0.25, 45],
+          ['Golden hour', 0.45, 80],
+          ['Dusk', 0.5, 89],
+          ['Night', 0.72, 112],
+        ]
+          .map(([n, t, sec]) => `<button class="b" data-a="wxtime" data-n="${t}" data-s="${sec}">${n}</button>`)
+          .join('')}</div>`;
       }
       // gfx-light: switch each part of the Light build on and off, to compare looks and FPS
-      if (window.__gfx && __gfx.atm && __gfx.atm.ao !== undefined) { const A = __gfx.atm, LS = __gfx.light ? __gfx.light.state : null;
-        const parts = [['ao', 'Shading in corners'], ['rays', 'Sun rays'], ['ssr', 'Water reflections'], ['soft', 'Soft shadows'], ['dof', 'Far blur'], ['rim', 'Rim light'], ['grade', 'Colour grade'], ['bloom', 'Glow'], ['fireShadow', 'Fire shadows (High)'], ['valleyFog', 'Valley fog'], ['motes', 'Fireflies and motes'], ['dust', 'Footfall dust']];
+      if (window.__gfx && __gfx.atm && __gfx.atm.ao !== undefined) {
+        const A = __gfx.atm,
+          LS = __gfx.light ? __gfx.light.state : null;
+        const parts = [
+          ['ao', 'Shading in corners'],
+          ['rays', 'Sun rays'],
+          ['ssr', 'Water reflections'],
+          ['soft', 'Soft shadows'],
+          ['dof', 'Far blur'],
+          ['rim', 'Rim light'],
+          ['grade', 'Colour grade'],
+          ['bloom', 'Glow'],
+          ['fireShadow', 'Fire shadows (High)'],
+          ['valleyFog', 'Valley fog'],
+          ['motes', 'Fireflies and motes'],
+          ['dust', 'Footfall dust'],
+        ];
         h += `<h4>Light (gfx-light test)</h4><p class="note">Click a part to switch it off or on.${LS ? ` Now: valley fog ${Math.round(LS.vfog * 100)}% (top ${Math.round(LS.vfogY)} m) · fireflies ${Math.round(LS.fire * 100)}% · motes ${Math.round(LS.mote * 100)}% · dusty ground ${Math.round(LS.dustK * 100)}%` : ''}</p>`;
         h += `<div class="row">${parts.map(([k, n]) => `<button class="b ${A[k] ? 'on' : ''}" data-a="ltpart" data-k="${k}">${n}</button>`).join('')}<button class="b" data-a="ltall" data-n="0">All off</button><button class="b" data-a="ltall" data-n="1">All on</button></div>`;
         h += `<div class="row"><span class="note">Force (for testing):</span><button class="b" data-a="ltforce" data-k="vfog">Valley fog now</button><button class="b" data-a="ltforce" data-k="fire">Fireflies now</button><button class="b" data-a="ltforce" data-k="off">Back to natural</button></div>`;
@@ -187,102 +407,458 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
         h += `<div class="row"><textarea id="adm-load" rows="3" style="width:100%" placeholder="Paste a save here…"></textarea></div><div class="row"><button class="b red" data-a="loadsave">Load the pasted save</button><span class="note">Replaces the current journey and reloads the page.</span></div>`;
         h += `<h4>State</h4><p class="note">Seed ${esc(s.seed)} · day ${s.day.toFixed(2)} · ${fmt(s.kmTotal)} km · ${s.events} events · net worth ${fmt(J().netWorth())}${s.adminUsed ? ' · admin used' : ''}</p>`;
       }
-      if (window.SOUND) { const L = SOUND.log.slice(-25).reverse(); const C = Object.entries(SOUND.counts).sort((x, y) => x[0].localeCompare(y[0]));
+      if (window.SOUND) {
+        const L = SOUND.log.slice(-25).reverse();
+        const C = Object.entries(SOUND.counts).sort((x, y) => x[0].localeCompare(y[0]));
         h += `<h4>Sound events</h4><p class="note">Nothing plays yet: these are the named events the score and sound design will hook into. Music state now: <b>${esc(SOUND.state || 'none')}</b>.</p><div class="row"><button class="b" data-a="tab" data-t="debug">Refresh</button></div>`;
         h += `<div class="glist"><table><tr><th>Latest</th><th>Data</th></tr>${L.map(e => `<tr><td>${esc(e.name)}</td><td class="dim">${e.data ? esc(JSON.stringify(e.data)).slice(0, 80) : ''}</td></tr>`).join('') || '<tr><td class="dim">None yet.</td><td></td></tr>'}</table></div>`;
-        h += `<p class="note">${C.map(([k, n]) => `${esc(k)} ×${n}`).join(' · ')}</p>`; }
+        h += `<p class="note">${C.map(([k, n]) => `${esc(k)} ×${n}`).join(' · ')}</p>`;
+      }
       h += `<h4>Test hooks</h4><p class="note">In the browser console: <code>HOOKS.J</code> (journey internals), <code>__view</code>, <code>__v19</code>, <code>__v18</code>, <code>__mech</code>, <code>__gfx</code>, <code>__combat</code>, <code>__sound</code> (the sound-event bus).</p>`;
     }
     root.querySelector('.ab').innerHTML = h;
-    const gqi = $('adm-gq'); if (gqi) { gqi.oninput = () => { gq = gqi.value; const p = gqi.selectionStart; render(); const n = $('adm-gq'); n.focus(); n.setSelectionRange(p, p); }; }
-    const gri = $('adm-gr'); if (gri) gri.onchange = () => { grar = gri.value; render(); };
-    const gni = $('adm-gn'); if (gni) gni.onchange = () => { gqty = Math.max(1, +gni.value || 1); };
-    const evi = $('adm-evq'); if (evi) evi.oninput = () => { evq = evi.value; const p = evi.selectionStart; render(); const n = $('adm-evq'); n.focus(); n.setSelectionRange(p, p); };
+    const gqi = $('adm-gq');
+    if (gqi) {
+      gqi.oninput = () => {
+        gq = gqi.value;
+        const p = gqi.selectionStart;
+        render();
+        const n = $('adm-gq');
+        n.focus();
+        n.setSelectionRange(p, p);
+      };
+    }
+    const gri = $('adm-gr');
+    if (gri)
+      gri.onchange = () => {
+        grar = gri.value;
+        render();
+      };
+    const gni = $('adm-gn');
+    if (gni)
+      gni.onchange = () => {
+        gqty = Math.max(1, +gni.value || 1);
+      };
+    const evi = $('adm-evq');
+    if (evi)
+      evi.oninput = () => {
+        evq = evi.value;
+        const p = evi.selectionStart;
+        render();
+        const n = $('adm-evq');
+        n.focus();
+        n.setSelectionRange(p, p);
+      };
   }
-  function copy(t, what) { const done = () => toast(`${what} copied to the clipboard.`); try { navigator.clipboard.writeText(t).then(done, () => fallback()); } catch (e) { fallback(); } function fallback() { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { } ta.remove(); } }
+  function copy(t, what) {
+    const done = () => toast(`${what} copied to the clipboard.`);
+    try {
+      navigator.clipboard.writeText(t).then(done, () => fallback());
+    } catch (e) {
+      fallback();
+    }
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = t;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (e) {}
+      ta.remove();
+    }
+  }
 
   // ---------------- actions ----------------
-  function refresh(s) { if (!s) return; J().rebuildCaravan(); J().applyMount(); J().hud(); }
-  function travel(id) { if (!H.W.cityById[id]) return; mark(); close(); H.placeAtCity(id); if (J() && J().resetTrail) J().resetTrail(); }
+  function refresh(s) {
+    if (!s) return;
+    J().rebuildCaravan();
+    J().applyMount();
+    J().hud();
+  }
+  function travel(id) {
+    if (!H.W.cityById[id]) return;
+    mark();
+    close();
+    H.placeAtCity(id);
+    if (J() && J().resetTrail) J().resetTrail();
+  }
   root.addEventListener('click', e => {
-    const t = e.target.closest('[data-a]'); if (!t || t.disabled) return; const d = t.dataset; const s = S();
+    const t = e.target.closest('[data-a]');
+    if (!t || t.disabled) return;
+    const d = t.dataset;
+    const s = S();
     switch (d.a) {
-      case 'close': close(); return;
-      case 'tab': tab = d.t; break;
-      case 'bench': if (window.__bench && __bench.act(d.k, d.v)) { close(); return; } break; // P1
-      case 'off': setOn(false); return;
-      case 'flag': F[d.k] = !F[d.k]; store(); H.noclip = F.on && F.noclip; badge(); break;
-      case 'walk': F.walk = +d.v; store(); break;
-      case 'tp': travel($('adm-tp').value); return;
-      case 'tpq': travel(d.c); return;
-      case 'coins': mark(); s.coins = Math.max(0, s.coins + +d.n); break;
-      case 'rep': mark(); s.rep = +d.n; break;
-      case 'fill': mark(); s.food = s.people() * 30; s.water = Math.max(s.water, s.people() * 15 + 20); s.fodder = Math.max(s.fodder, 40); break;
-      case 'empty': mark(); s.food = 0; s.water = 0; s.fodder = 0; break;
-      case 'addg': { mark(); const g = d.g, n = Math.max(1, +($('adm-gn') || {}).value || gqty); const have = s.cargo[g] || 0; let p = 0; try { p = ECON.mid(g, J().nearestCityId(), s.day); } catch (e) { } s.basis[g] = ((s.basis[g] || 0) * have + p * n) / (have + n); s.cargo[g] = have + n; toast(`${n} × ${GOOD[g].name} added.`); break; }
-      case 'holyoil': mark(); s.cargo.holyoil = (s.cargo.holyoil || 0) + 1; break;
-      case 'clearcargo': mark(); s.cargo = {}; s.basis = {}; break;
-      case 'mount': mark(); s.mount = d.k; break;
-      case 'pack': mark(); s.pack[d.k] = Math.max(0, (s.pack[d.k] || 0) + +d.n); if (!s.pack[d.k]) delete s.pack[d.k]; break;
-      case 'veh': mark(); s.veh[d.k] = Math.max(0, (s.veh[d.k] || 0) + +d.n); if (!s.veh[d.k]) delete s.veh[d.k]; break;
-      case 'hire': mark(); s.hires[d.k] = Math.max(0, (s.hires[d.k] || 0) + +d.n); if (!s.hires[d.k]) delete s.hires[d.k]; break;
-      case 'speed': { mark(); const u = SPEED_UPS[d.k]; if (u.slot) s.speed.breed = s.speed.breed === d.k ? undefined : d.k; else s.speed[d.k] = s.speed[d.k] ? 0 : 1; break; }
-      case 'arms': { mark(); const a = ARMS[d.k]; s.arms[a.slot] = s.arms[a.slot] === d.k ? undefined : d.k; break; }
-      case 'up': mark(); s.up[d.k] = s.up[d.k] ? 0 : (UPGRADES[d.k] && UPGRADES[d.k].max > 1 ? UPGRADES[d.k].max : 1); break;
-      case 'paiza': mark(); s.paiza = !s.paiza; break;
-      case 'fac': mark(); J().facState()[d.f].s = +d.n; break;
-      case 'facm': { mark(); const st = J().facState()[d.f]; st.m = !st.m; if (st.m) st.s = Math.max(st.s, 10); break; }
-      case 'audreq': { mark(); const nw = J().netWorth(); if (nw < 6100) s.coins += 6100 - nw; s.cargo.holyoil = Math.max(1, s.cargo.holyoil || 0); s.paiza = true; s.rep = Math.max(s.rep, 40); toast('You now meet every requirement for the audience.'); break; }
-      case 'audwin': { mark(); const nw = J().netWorth(); if (nw < 6100) s.coins += 6100 - nw; s.cargo.holyoil = Math.max(1, s.cargo.holyoil || 0); s.paiza = true; close(); J().openUI('audience'); J().act('win', {}); return; }
-      case 'days': mark(); J().passDays(+d.n); break;
-      case 'mktev': mark(); J().spawnMarketEvent(false); break;
-      case 'reroll': { mark(); const cid = J().nearestCityId(); MARKET.arrive(s, cid, '__admin'); toast(`New stock in ${cityName(cid)}.`); break; }
-      case 'forcer': { mark(); const cid = J().nearestCityId(); if (!s.stock[cid] || !s.stock[cid].offers) MARKET.arrive(s, cid, '__admin'); const st = s.stock[cid]; const mid = MARKET.of(cid);
-        const el = GOODS.filter(g => g.m === mid && g.rar === d.r && !st.offers.includes(g.id)); if (!el.length) { toast('No more goods of that rarity in this market.'); break; } const g = el[Math.floor(Math.random() * el.length)];
-        st.offers.push(g.id); const q = MARKET.quantity(g, cid, Math.random, s.day); st.max[g.id] = q; st.q[g.id] = q; toast(`${g.name} is now on sale in ${cityName(cid)}.`); break; }
-      case 'prices': { const g = $('adm-pg').value; const rows = typeof MARKETS_DATA !== 'undefined' ? MARKETS_DATA.flatMap(m => m.stars || []) : []; const out = rows.filter(id => H.W.cityById[id]).map(id => [id, ECON.sellPrice(s, g, id, s.day), ECON.buyPrice(s, g, id, s.day)]).sort((a, b) => b[1] - a[1]);
-        $('adm-prices').innerHTML = `<table><tr><th>City</th><th>Sells for</th><th>Buys at</th></tr>${out.map(([id, sp, bp]) => `<tr><td>${cityName(id)}</td><td>${sp.toFixed(1)}</td><td>${bp.toFixed(1)}</td></tr>`).join('')}</table>`; return; }
-      case 'runev': mark(); close(); setTimeout(() => J().triggerEvent(d.id), 100); return;
-      case 'encahead': case 'encrand': { mark(); const EN = window.__enc; const ok = EN && EN.ahead(d.a === 'encrand' ? d.k : d.id); if (!ok) { H.showToast('Admin', 'Could not place it: stand on a road, facing along it, away from towns (and not in a fight or a camp).', 'Encounters'); break; } close(); return; }
-      case 'encmeet': { mark(); close(); setTimeout(() => { const EN = window.__enc; if (!EN || !EN.meetNow(d.id)) H.showToast('Admin', 'Could not place it: stand on a road, away from towns (and not in a fight or a camp).', 'Encounters'); }, 120); return; }
-      case 'encnext': if (window.__enc) { window.__enc.despawn(); window.__enc.setNext(3); } break;
-      case 'encclear': if (window.__enc) window.__enc.despawn(); break;
-      case 'wx': if (window.__gfx) __gfx.setWeather(d.k || null, d.m); break;
-      case 'ltpart': if (window.__gfx && __gfx.atm) __gfx.atm[d.k] = __gfx.atm[d.k] ? 0 : 1; break;
-      case 'ltall': if (window.__gfx && __gfx.atm) for (const k in __gfx.atm) __gfx.atm[k] = +d.n; break;
-      case 'ltforce': if (window.__gfx && __gfx.light) __gfx.light.force = d.k === 'off' ? null : d.k; break;
-      case 'wxbolt': if (window.__gfx && __gfx.sky) { const g = window.__game.player; __gfx.sky.strikeNow(g.x, g.z); } break;
-      case 'wxtime': { const t = +d.n; if (S() && window.__cv && window.__cv.setT) window.__cv.setT(+d.s); else if (window.__gfx) __gfx.setTime(t); break; }
-      case 'encheal': if (window.__enc) window.__enc.healAll(); break;
-      case 'encarrows': if (window.__enc) window.__enc.addArrows(24); break;
-      case 'encseq': if (window.__enc) window.__enc.resetSeq(); break;
-      case 'steel': { mark(); const EN = window.__enc; if (EN && EN.steelAct(d.k, d.v)) { close(); return; } break; }
-      case 'resetonce': mark(); s.usedOnce = {}; break;
-      case 'cool': s.cool = 0; s.kmRoll = 54; break;
-      case 'copysave': copy(JSON.stringify(s), 'The save'); return;
-      case 'savenow': J().save(); toast('Saved.'); return;
-      case 'loadsave': { const txt = $('adm-load').value.trim(); try { const o = JSON.parse(txt); if (!o || !o.cargo) throw 0; localStorage.setItem(J().SAVE_KEY, JSON.stringify(o)); toast('Loaded. Reloading…'); setTimeout(() => location.reload(), 600); } catch (e) { toast('That is not a save from this game.'); } return; }
+      case 'close':
+        close();
+        return;
+      case 'tab':
+        tab = d.t;
+        break;
+      case 'bench':
+        if (window.__bench && __bench.act(d.k, d.v)) {
+          close();
+          return;
+        }
+        break; // P1
+      case 'off':
+        setOn(false);
+        return;
+      case 'flag':
+        F[d.k] = !F[d.k];
+        store();
+        H.noclip = F.on && F.noclip;
+        badge();
+        break;
+      case 'walk':
+        F.walk = +d.v;
+        store();
+        break;
+      case 'tp':
+        travel($('adm-tp').value);
+        return;
+      case 'tpq':
+        travel(d.c);
+        return;
+      case 'coins':
+        mark();
+        s.coins = Math.max(0, s.coins + +d.n);
+        break;
+      case 'rep':
+        mark();
+        s.rep = +d.n;
+        break;
+      case 'fill':
+        mark();
+        s.food = s.people() * 30;
+        s.water = Math.max(s.water, s.people() * 15 + 20);
+        s.fodder = Math.max(s.fodder, 40);
+        break;
+      case 'empty':
+        mark();
+        s.food = 0;
+        s.water = 0;
+        s.fodder = 0;
+        break;
+      case 'addg': {
+        mark();
+        const g = d.g,
+          n = Math.max(1, +($('adm-gn') || {}).value || gqty);
+        const have = s.cargo[g] || 0;
+        let p = 0;
+        try {
+          p = ECON.mid(g, J().nearestCityId(), s.day);
+        } catch (e) {}
+        s.basis[g] = ((s.basis[g] || 0) * have + p * n) / (have + n);
+        s.cargo[g] = have + n;
+        toast(`${n} × ${GOOD[g].name} added.`);
+        break;
+      }
+      case 'holyoil':
+        mark();
+        s.cargo.holyoil = (s.cargo.holyoil || 0) + 1;
+        break;
+      case 'clearcargo':
+        mark();
+        s.cargo = {};
+        s.basis = {};
+        break;
+      case 'mount':
+        mark();
+        s.mount = d.k;
+        break;
+      case 'pack':
+        mark();
+        s.pack[d.k] = Math.max(0, (s.pack[d.k] || 0) + +d.n);
+        if (!s.pack[d.k]) delete s.pack[d.k];
+        break;
+      case 'veh':
+        mark();
+        s.veh[d.k] = Math.max(0, (s.veh[d.k] || 0) + +d.n);
+        if (!s.veh[d.k]) delete s.veh[d.k];
+        break;
+      case 'hire':
+        mark();
+        s.hires[d.k] = Math.max(0, (s.hires[d.k] || 0) + +d.n);
+        if (!s.hires[d.k]) delete s.hires[d.k];
+        break;
+      case 'speed': {
+        mark();
+        const u = SPEED_UPS[d.k];
+        if (u.slot) s.speed.breed = s.speed.breed === d.k ? undefined : d.k;
+        else s.speed[d.k] = s.speed[d.k] ? 0 : 1;
+        break;
+      }
+      case 'arms': {
+        mark();
+        const a = ARMS[d.k];
+        s.arms[a.slot] = s.arms[a.slot] === d.k ? undefined : d.k;
+        break;
+      }
+      case 'up':
+        mark();
+        s.up[d.k] = s.up[d.k] ? 0 : UPGRADES[d.k] && UPGRADES[d.k].max > 1 ? UPGRADES[d.k].max : 1;
+        break;
+      case 'paiza':
+        mark();
+        s.paiza = !s.paiza;
+        break;
+      case 'fac':
+        mark();
+        J().facState()[d.f].s = +d.n;
+        break;
+      case 'facm': {
+        mark();
+        const st = J().facState()[d.f];
+        st.m = !st.m;
+        if (st.m) st.s = Math.max(st.s, 10);
+        break;
+      }
+      case 'audreq': {
+        mark();
+        const nw = J().netWorth();
+        if (nw < 6100) s.coins += 6100 - nw;
+        s.cargo.holyoil = Math.max(1, s.cargo.holyoil || 0);
+        s.paiza = true;
+        s.rep = Math.max(s.rep, 40);
+        toast('You now meet every requirement for the audience.');
+        break;
+      }
+      case 'audwin': {
+        mark();
+        const nw = J().netWorth();
+        if (nw < 6100) s.coins += 6100 - nw;
+        s.cargo.holyoil = Math.max(1, s.cargo.holyoil || 0);
+        s.paiza = true;
+        close();
+        J().openUI('audience');
+        J().act('win', {});
+        return;
+      }
+      case 'days':
+        mark();
+        J().passDays(+d.n);
+        break;
+      case 'mktev':
+        mark();
+        J().spawnMarketEvent(false);
+        break;
+      case 'reroll': {
+        mark();
+        const cid = J().nearestCityId();
+        MARKET.arrive(s, cid, '__admin');
+        toast(`New stock in ${cityName(cid)}.`);
+        break;
+      }
+      case 'forcer': {
+        mark();
+        const cid = J().nearestCityId();
+        if (!s.stock[cid] || !s.stock[cid].offers) MARKET.arrive(s, cid, '__admin');
+        const st = s.stock[cid];
+        const mid = MARKET.of(cid);
+        const el = GOODS.filter(g => g.m === mid && g.rar === d.r && !st.offers.includes(g.id));
+        if (!el.length) {
+          toast('No more goods of that rarity in this market.');
+          break;
+        }
+        const g = el[Math.floor(Math.random() * el.length)];
+        st.offers.push(g.id);
+        const q = MARKET.quantity(g, cid, Math.random, s.day);
+        st.max[g.id] = q;
+        st.q[g.id] = q;
+        toast(`${g.name} is now on sale in ${cityName(cid)}.`);
+        break;
+      }
+      case 'prices': {
+        const g = $('adm-pg').value;
+        const rows = typeof MARKETS_DATA !== 'undefined' ? MARKETS_DATA.flatMap(m => m.stars || []) : [];
+        const out = rows
+          .filter(id => H.W.cityById[id])
+          .map(id => [id, ECON.sellPrice(s, g, id, s.day), ECON.buyPrice(s, g, id, s.day)])
+          .sort((a, b) => b[1] - a[1]);
+        $('adm-prices').innerHTML =
+          `<table><tr><th>City</th><th>Sells for</th><th>Buys at</th></tr>${out.map(([id, sp, bp]) => `<tr><td>${cityName(id)}</td><td>${sp.toFixed(1)}</td><td>${bp.toFixed(1)}</td></tr>`).join('')}</table>`;
+        return;
+      }
+      case 'runev':
+        mark();
+        close();
+        setTimeout(() => J().triggerEvent(d.id), 100);
+        return;
+      case 'encahead':
+      case 'encrand': {
+        mark();
+        const EN = window.__enc;
+        const ok = EN && EN.ahead(d.a === 'encrand' ? d.k : d.id);
+        if (!ok) {
+          H.showToast('Admin', 'Could not place it: stand on a road, facing along it, away from towns (and not in a fight or a camp).', 'Encounters');
+          break;
+        }
+        close();
+        return;
+      }
+      case 'encmeet': {
+        mark();
+        close();
+        setTimeout(() => {
+          const EN = window.__enc;
+          if (!EN || !EN.meetNow(d.id))
+            H.showToast('Admin', 'Could not place it: stand on a road, away from towns (and not in a fight or a camp).', 'Encounters');
+        }, 120);
+        return;
+      }
+      case 'encnext':
+        if (window.__enc) {
+          window.__enc.despawn();
+          window.__enc.setNext(3);
+        }
+        break;
+      case 'encclear':
+        if (window.__enc) window.__enc.despawn();
+        break;
+      case 'wx':
+        if (window.__gfx) __gfx.setWeather(d.k || null, d.m);
+        break;
+      case 'ltpart':
+        if (window.__gfx && __gfx.atm) __gfx.atm[d.k] = __gfx.atm[d.k] ? 0 : 1;
+        break;
+      case 'ltall':
+        if (window.__gfx && __gfx.atm) for (const k in __gfx.atm) __gfx.atm[k] = +d.n;
+        break;
+      case 'ltforce':
+        if (window.__gfx && __gfx.light) __gfx.light.force = d.k === 'off' ? null : d.k;
+        break;
+      case 'wxbolt':
+        if (window.__gfx && __gfx.sky) {
+          const g = window.__game.player;
+          __gfx.sky.strikeNow(g.x, g.z);
+        }
+        break;
+      case 'wxtime': {
+        const t = +d.n;
+        if (S() && window.__cv && window.__cv.setT) window.__cv.setT(+d.s);
+        else if (window.__gfx) __gfx.setTime(t);
+        break;
+      }
+      case 'encheal':
+        if (window.__enc) window.__enc.healAll();
+        break;
+      case 'encarrows':
+        if (window.__enc) window.__enc.addArrows(24);
+        break;
+      case 'encseq':
+        if (window.__enc) window.__enc.resetSeq();
+        break;
+      case 'steel': {
+        mark();
+        const EN = window.__enc;
+        if (EN && EN.steelAct(d.k, d.v)) {
+          close();
+          return;
+        }
+        break;
+      }
+      case 'resetonce':
+        mark();
+        s.usedOnce = {};
+        break;
+      case 'cool':
+        s.cool = 0;
+        s.kmRoll = 54;
+        break;
+      case 'copysave':
+        copy(JSON.stringify(s), 'The save');
+        return;
+      case 'savenow':
+        J().save();
+        toast('Saved.');
+        return;
+      case 'loadsave': {
+        const txt = $('adm-load').value.trim();
+        try {
+          const o = JSON.parse(txt);
+          if (!o || !o.cargo) throw 0;
+          localStorage.setItem(J().SAVE_KEY, JSON.stringify(o));
+          toast('Loaded. Reloading…');
+          setTimeout(() => location.reload(), 600);
+        } catch (e) {
+          toast('That is not a save from this game.');
+        }
+        return;
+      }
     }
-    if (s) refresh(s); render();
+    if (s) refresh(s);
+    render();
   });
 
   // ---------------- debug overlay ----------------
-  let frames = 0, fpsT = performance.now(), fps = 0, dbgT = 0, calls = 0, tris = 0;
+  let frames = 0,
+    fpsT = performance.now(),
+    fps = 0,
+    dbgT = 0,
+    calls = 0,
+    tris = 0;
   function tick() {
-    requestAnimationFrame(tick); frames++; const now = performance.now();
+    requestAnimationFrame(tick);
+    frames++;
+    const now = performance.now();
     // all render passes of a frame (the scene, shadows, bloom): counted between two of our frames
-    const inf = H.renderer && H.renderer.info; if (inf) { if (F.on && F.overlay) { if (inf.autoReset) inf.autoReset = false; else { calls = inf.render.calls; tris = inf.render.triangles; } inf.reset(); } else if (!inf.autoReset && !(window.__bench && __bench.measuring)) inf.autoReset = true; }
-    if (now - fpsT >= 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
-    if (!F.on || !F.overlay || now - dbgT < 400) return; dbgT = now;
+    const inf = H.renderer && H.renderer.info;
+    if (inf) {
+      if (F.on && F.overlay) {
+        if (inf.autoReset) inf.autoReset = false;
+        else {
+          calls = inf.render.calls;
+          tris = inf.render.triangles;
+        }
+        inf.reset();
+      } else if (!inf.autoReset && !(window.__bench && __bench.measuring)) inf.autoReset = true;
+    }
+    if (now - fpsT >= 1000) {
+      fps = (frames * 1000) / (now - fpsT);
+      frames = 0;
+      fpsT = now;
+    }
+    if (!F.on || !F.overlay || now - dbgT < 400) return;
+    dbgT = now;
     try {
-      const p = H.player, W = H.W; const ri = { calls, triangles: tris }; const [lon, lat] = W.toLL(p.x, p.z); const nc = W.nearestCity(p.x, p.z);
-      const cid = nc.c.id; const s = S(); const realm = typeof ECON !== 'undefined' && ECON.realmOf ? ECON.realmOf(cid) : '';
-      dbg.textContent = [`FPS ${fps.toFixed(0)}`, `draw calls ${ri.calls || 0}   tris ${fmt(ri.triangles || 0)}`, ...(window.KITS ? [`kit cells ${KITS.stats.shown} near / ${KITS.stats.built} built   kit tris ${fmt(KITS.stats.tris)}`] : []), `pos ${p.x.toFixed(0)}, ${p.z.toFixed(0)}   ${lat.toFixed(2)}°N ${lon.toFixed(2)}°E`,
-        `near ${cityName(cid)} (${nc.d.toFixed(0)} u)${H.getCity() ? ' · inside' : ''}`, `realm ${realm}${typeof MARKET !== 'undefined' ? '   market ' + (MARKET.of(cid) || '-') : ''}`,
-        s ? `day ${s.day.toFixed(1)}   seed ${s.seed}` : 'free roam', s ? `km ${fmt(s.kmTotal)}   cool ${Math.round(s.cool)}   events ${s.events}` : '', `view ${window.__view ? (window.__view.state().want3p ? 'third' : 'first') : ''} person   noclip ${F.noclip ? 'on' : 'off'}   walk ${F.walk}×`].filter(Boolean).join('\n');
-    } catch (e) { dbg.textContent = 'debug: ' + e.message; }
+      const p = H.player,
+        W = H.W;
+      const ri = { calls, triangles: tris };
+      const [lon, lat] = W.toLL(p.x, p.z);
+      const nc = W.nearestCity(p.x, p.z);
+      const cid = nc.c.id;
+      const s = S();
+      const realm = typeof ECON !== 'undefined' && ECON.realmOf ? ECON.realmOf(cid) : '';
+      dbg.textContent = [
+        `FPS ${fps.toFixed(0)}`,
+        `draw calls ${ri.calls || 0}   tris ${fmt(ri.triangles || 0)}`,
+        ...(window.KITS ? [`kit cells ${KITS.stats.shown} near / ${KITS.stats.built} built   kit tris ${fmt(KITS.stats.tris)}`] : []),
+        `pos ${p.x.toFixed(0)}, ${p.z.toFixed(0)}   ${lat.toFixed(2)}°N ${lon.toFixed(2)}°E`,
+        `near ${cityName(cid)} (${nc.d.toFixed(0)} u)${H.getCity() ? ' · inside' : ''}`,
+        `realm ${realm}${typeof MARKET !== 'undefined' ? '   market ' + (MARKET.of(cid) || '-') : ''}`,
+        s ? `day ${s.day.toFixed(1)}   seed ${s.seed}` : 'free roam',
+        s ? `km ${fmt(s.kmTotal)}   cool ${Math.round(s.cool)}   events ${s.events}` : '',
+        `view ${window.__view ? (window.__view.state().want3p ? 'third' : 'first') : ''} person   noclip ${F.noclip ? 'on' : 'off'}   walk ${F.walk}×`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    } catch (e) {
+      dbg.textContent = 'debug: ' + e.message;
+    }
   }
   requestAnimationFrame(tick);
   setOn(F.on);
-  window.__admin = { F, show, close, setOn, travel, render: () => render(), get open() { return open; } };
+  window.__admin = {
+    F,
+    show,
+    close,
+    setOn,
+    travel,
+    render: () => render(),
+    get open() {
+      return open;
+    },
+  };
 })();

@@ -41,23 +41,71 @@
   };
   function emit(name, data) {
     const ev = { name, data: data || null, t: performance.now() };
-    log.push(ev); if (log.length > 200) log.shift();
+    log.push(ev);
+    if (log.length > 200) log.shift();
     counts[name] = (counts[name] || 0) + 1;
-    for (const s of subs.slice()) if (match(s.pat, name)) { try { s.fn(ev); } catch (e) { console.warn('[sound] listener failed on', name, e); } }
+    for (const s of subs.slice())
+      if (match(s.pat, name)) {
+        try {
+          s.fn(ev);
+        } catch (e) {
+          console.warn('[sound] listener failed on', name, e);
+        }
+      }
     return ev;
   }
-  function on(pat, fn) { const s = { pat, fn }; subs.push(s); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; }
-  function music(name) { if (name === state) return; state = name; emit('music.state:' + name); }
+  function on(pat, fn) {
+    const s = { pat, fn };
+    subs.push(s);
+    return () => {
+      const i = subs.indexOf(s);
+      if (i >= 0) subs.splice(i, 1);
+    };
+  }
+  function music(name) {
+    if (name === state) return;
+    state = name;
+    emit('music.state:' + name);
+  }
   // the music state follows the game's own events until the audio engine decides otherwise
-  let combatOn = false, inCity = false, inEncounter = false;
+  let combatOn = false,
+    inCity = false,
+    inEncounter = false;
   const settle = () => music(combatOn ? 'combat' : inEncounter ? 'tension' : inCity ? 'city' : 'road');
-  on('combat.start:*', () => { combatOn = true; settle(); });
-  on('combat.end:*', () => { combatOn = false; settle(); });
-  on('encounter.spotted:*', () => { inEncounter = true; settle(); });
-  on('encounter.end', () => { inEncounter = false; settle(); });
-  on('city.enter:*', () => { inCity = true; settle(); });
-  on('city.leave:*', () => { inCity = false; settle(); });
+  on('combat.start:*', () => {
+    combatOn = true;
+    settle();
+  });
+  on('combat.end:*', () => {
+    combatOn = false;
+    settle();
+  });
+  on('encounter.spotted:*', () => {
+    inEncounter = true;
+    settle();
+  });
+  on('encounter.end', () => {
+    inEncounter = false;
+    settle();
+  });
+  on('city.enter:*', () => {
+    inCity = true;
+    settle();
+  });
+  on('city.leave:*', () => {
+    inCity = false;
+    settle();
+  });
   on('game.start:*', () => settle());
-  window.SOUND = { emit, on, music, log, counts, get state() { return state; } };
+  window.SOUND = {
+    emit,
+    on,
+    music,
+    log,
+    counts,
+    get state() {
+      return state;
+    },
+  };
   window.__sound = window.SOUND;
 })();
