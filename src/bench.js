@@ -22,7 +22,7 @@
 //   2. time every requestAnimationFrame callback (the game's main-thread work per frame).
 // Everything else waits for the game to load.
 (() => {
-  const VERSION = 'Lodestone 0.1.3 (P3 render scale)';
+  const VERSION = 'Lodestone 0.1.4 (P4 draw less)';
   const K_BACKUP = 'silkroad_bench_backup',
     K_RUN = 'silkroad_bench_run',
     K_RES = 'silkroad_bench_results';
@@ -851,6 +851,7 @@
     GPU.frames = new Map();
     const t0 = performance.now();
     M.t0 = t0;
+    const rs0 = G().render ? G().render.get() : null; // Lodestone 0.1.4: dynamic resolution's steps during the scene
     M.on = true;
     const D = dur * 1000;
     H().drive = dt => {
@@ -872,8 +873,22 @@
       gpuPoll();
     }
     const s = stats(M.frames);
+    const rs1 = G().render ? G().render.get() : null;
+    const rsSteps =
+      rs0 && rs1 && rs1.mode === 'auto'
+        ? { changes: rs1.changes - rs0.changes, probes: (rs1.probes || 0) - (rs0.probes || 0), fails: (rs1.fails || 0) - (rs0.fails || 0) }
+        : null;
     return Object.assign(
-      { id: sc.id, name: sc.name, where: sc.where, mem: memNow(), error: err, gpu: GPU.on ? gpuStats() : null, stutters: stutterSummary(M.stut) },
+      {
+        id: sc.id,
+        name: sc.name,
+        where: sc.where,
+        mem: memNow(),
+        error: err,
+        gpu: GPU.on ? gpuStats() : null,
+        stutters: stutterSummary(M.stut),
+        rsSteps,
+      },
       s || { error: 'no frames' }
     );
   }
@@ -1052,6 +1067,13 @@
             (s.error ? '  (' + s.error + ')' : '')
         );
       }
+      // Lodestone 0.1.4: dynamic resolution's steps per scene (auto passes)
+      const rsx = p.scenes.filter(s => s.rsSteps);
+      if (rsx.length)
+        L.push(
+          'Render scale steps (auto): ' +
+            rsx.map(s => `${s.name.toLowerCase()} ${s.rsSteps.changes} (${s.rsSteps.probes} tries up, ${s.rsSteps.fails} stepped back)`).join(' · ')
+        );
       // the stutter log
       const st = p.scenes.filter(s => s.stutters && s.stutters.n);
       if (st.length) {

@@ -1256,10 +1256,107 @@ import { MARKET_LAYER } from './markets_layer.js';
       sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCell = aCell;' + VEG_SWAY_GLSL);
     sh.fragmentShader = 'varying vec4 vCell;\n' + sh.fragmentShader.replace('#include <map_fragment>', VEG_MAPFRAG);
   };
+  // Lodestone 0.1.4: flat "impostor" trees for the far chunks (past 540 m). Once the leaf atlas is in, one side view of
+  // each kind of tree (its level-1 model) is drawn into an atlas of its own (IMPB); far trees are then two crossed cards
+  // with that picture (4 triangles), lit and tinted like the near trees, instead of the old 8-triangle coloured diamonds.
+  const IMPB = { ready: false, rt: null, cells: {} };
+  const impMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  impMat.onBeforeCompile = vegMat.onBeforeCompile;
+  function bakeImpostors() {
+    const types = new Set();
+    for (const b of Object.values(BIOMES)) for (const t in b.trees || {}) if (TK.has(t) && t !== 'rock' && t !== 'fern') types.add(t);
+    const list = [...types];
+    if (!list.length) return;
+    const CW = 128,
+      CHH = 256,
+      COLS = 16,
+      rows = Math.ceil(list.length / COLS);
+    const rt = new THREE.WebGLRenderTarget(COLS * CW, rows * CHH, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: true,
+    });
+    const bm = new THREE.ShaderMaterial({
+      uniforms: { map: { value: TK.state.tex } },
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      vertexShader: `attribute vec4 aCell; varying vec4 vCell; varying vec2 vUv; varying vec3 vC;
+        void main(){ vCell = aCell; vUv = uv; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D map; varying vec4 vCell; varying vec2 vUv; varying vec3 vC;
+        void main(){ vec2 tuv = vCell.xy + fract(vUv) * vCell.zw; vec4 t = textureGrad(map, tuv, dFdx(vUv) * vCell.zw, dFdy(vUv) * vCell.zw);
+          if (t.a < 0.5) discard; gl_FragColor = vec4(vC * t.rgb, 1.0); }`,
+    });
+    const sc = new THREE.Scene(),
+      cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+    const oldRT = renderer.getRenderTarget(),
+      oldCC = renderer.getClearColor(new THREE.Color()),
+      oldCA = renderer.getClearAlpha(),
+      oldAC = renderer.autoClear;
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, true);
+    renderer.autoClear = false;
+    list.forEach((type, i) => {
+      const v = TK.variants(type, 1)[0];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(v.pos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(v.col, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(v.uv, 2));
+      g.setAttribute('aCell', new THREE.BufferAttribute(v.cell, 4));
+      let x0 = 1e9,
+        x1 = -1e9,
+        y0 = 1e9,
+        y1 = -1e9;
+      for (let j = 0; j < v.pos.length; j += 3) {
+        x0 = Math.min(x0, v.pos[j]);
+        x1 = Math.max(x1, v.pos[j]);
+        y0 = Math.min(y0, v.pos[j + 1]);
+        y1 = Math.max(y1, v.pos[j + 1]);
+      }
+      const ex = Math.max(Math.abs(x0), Math.abs(x1));
+      cam.left = -ex;
+      cam.right = ex;
+      cam.bottom = y0;
+      cam.top = y1;
+      cam.position.set(0, 0, 50);
+      cam.updateProjectionMatrix();
+      const m = new THREE.Mesh(g, bm);
+      sc.add(m);
+      const cx = (i % COLS) * CW,
+        cy = Math.floor(i / COLS) * CHH;
+      rt.viewport.set(cx, cy, CW, CHH);
+      rt.scissor.set(cx, cy, CW, CHH);
+      rt.scissorTest = true;
+      renderer.setRenderTarget(rt);
+      renderer.render(sc, cam);
+      sc.remove(m);
+      g.dispose();
+      IMPB.cells[type] = { u: cx / rt.width, v: cy / rt.height, w: CW / rt.width, h: CHH / rt.height, ex, y0, y1 };
+    });
+    rt.scissorTest = false;
+    rt.viewport.set(0, 0, rt.width, rt.height);
+    rt.scissor.set(0, 0, rt.width, rt.height);
+    renderer.setRenderTarget(oldRT);
+    renderer.setClearColor(oldCC, oldCA);
+    renderer.autoClear = oldAC;
+    bm.dispose();
+    impMat.map = rt.texture;
+    impMat.alphaTest = 0.5;
+    impMat.alphaToCoverage = true;
+    impMat.needsUpdate = true;
+    IMPB.rt = rt;
+    IMPB.ready = true;
+  }
   TK.attach(vegMat, () => {
     vegDepth.map = vegMat.map;
     vegDepth.alphaTest = 0.5;
     vegDepth.needsUpdate = true;
+    try {
+      bakeImpostors();
+    } catch (e) {
+      console.warn('impostor trees not baked', e);
+    }
     if (GFX.vegReady) GFX.vegReady();
   });
   // one geometry from the old vertex-coloured pieces (pos, col, sway) plus the new textured trees T (or null)
@@ -2651,6 +2748,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     const pos = [],
       col = [],
       sway = [];
+    const B2 = { pos: [], col: [], uv: [], cell: [], nrm: [] };
     const tries = Math.round(150 * Q.imp);
     for (let k = 0; k < tries; k++) {
       const x = x0 + rng() * CH,
@@ -2674,12 +2772,47 @@ import { MARKET_LAYER } from './markets_layer.js';
         }
       }
       if (!type || type === 'rock' || type === 'tuft') continue;
-      const sh = impShape(type);
-      if (!sh) continue;
+      const bc = IMPB.ready ? IMPB.cells[type] : null;
+      const sh = bc ? null : impShape(type);
+      if (!bc && !sh) continue;
       const h = W.height(x, z);
       const o = W.OUT;
       if (o.pd < 5 || (o.city && o.cd < o.city.R + 3) || o.sea > 0.3 || o.lake > 0.3 || h < 0.6 || o.rd < o.rhw + 2 || h > W.bio.snow[bi] - 6)
         continue;
+      if (bc) {
+        // two crossed cards with the tree's picture (same random draws as a diamond, so the woods stand where they did)
+        const s = 0.8 + rng() * 0.5,
+          a0 = rng() * 1.57,
+          t = 0.86 + rng() * 0.24;
+        const ex = bc.ex * s,
+          yb = h - 0.15 + bc.y0 * s,
+          yt = h - 0.15 + bc.y1 * s;
+        for (let q = 0; q < 2; q++) {
+          const a = a0 + (q * Math.PI) / 2,
+            dx = Math.cos(a),
+            dz = Math.sin(a);
+          // corners: left-bottom, right-bottom, right-top, left-top
+          const X = [x - dx * ex, x + dx * ex, x + dx * ex, x - dx * ex],
+            Y = [yb, yb, yt, yt],
+            Z = [z - dz * ex, z + dz * ex, z + dz * ex, z - dz * ex],
+            U = [0.002, 0.998, 0.998, 0.002],
+            V = [0.002, 0.002, 0.998, 0.998];
+          for (const k of [0, 1, 2, 0, 2, 3]) {
+            B2.pos.push(X[k], Y[k], Z[k]);
+            B2.col.push(t, t, t);
+            B2.uv.push(U[k], V[k]);
+            B2.cell.push(bc.u, bc.v, bc.w, bc.h);
+            // lit like a canopy: up at the top, out to the side at the edges
+            const side = k === 1 || k === 2 ? 1 : -1,
+              up = Y[k] === yt ? 0.85 : 0.35;
+            const nx = dx * side * 0.6,
+              nz = dz * side * 0.6,
+              nl = Math.hypot(nx, up, nz);
+            B2.nrm.push(nx / nl, up / nl, nz / nl);
+          }
+        }
+        continue;
+      }
       const s = 0.8 + rng() * 0.5,
         H = sh.h * s,
         R = sh.r * s * 1.1,
@@ -2708,10 +2841,26 @@ import { MARKET_LAYER } from './markets_layer.js';
         for (let i = 0; i < 6; i++) sway.push(0);
       }
     }
-    if (!pos.length) return null;
-    const m = new THREE.Mesh(vegGeo(pos, col, sway, null), vegMat);
-    m.receiveShadow = false;
-    return m;
+    let m = null,
+      bb = null;
+    if (pos.length) {
+      m = new THREE.Mesh(vegGeo(pos, col, sway, null), vegMat);
+      m.receiveShadow = false;
+    }
+    if (B2.pos.length) {
+      const n = B2.pos.length / 3,
+        g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(B2.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(B2.col, 3));
+      g.setAttribute('aSway', new THREE.BufferAttribute(new Float32Array(n), 1));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(B2.uv, 2));
+      g.setAttribute('aCell', new THREE.Float32BufferAttribute(B2.cell, 4));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(B2.nrm, 3));
+      g.computeBoundingSphere();
+      bb = new THREE.Mesh(g, impMat);
+      bb.receiveShadow = false;
+    }
+    return [m, bb];
   }
   // thickly wooded biomes: more tries per chunk and a higher chance that a try becomes a tree (1 = full forest)
   const FOREST_DOM = { pontic: 1, caucasus: 1, hyrcanian: 1, southchina: 1, tropical: 1, alpine: 0.7, thrace: 0.5 };
@@ -2727,7 +2876,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     if (lod === 2) {
       const im = buildImpostors(cx, cz, rng);
       W.cityCand = null;
-      return [im, null];
+      return im ? [im[0], null, im[1]] : [null, null, null];
     }
     // v22.1 textured trees (trunks, branches, alpha-cut leaf cards) go in their own arrays and join the chunk mesh at the end
     const T = { list: [], n: 0 };
@@ -3016,8 +3165,10 @@ import { MARKET_LAYER } from './markets_layer.js';
     }
     return [vm, pm, lm];
   }
+  // far chunks (flat impostor trees, coarse ground) from 540 m (0.1.4 tried 420: the coarser ground showed on hills)
+  const LOD2_AT = 540;
   function desiredLod(d) {
-    return d < 140 ? 0 : d < 540 ? 1 : 2;
+    return d < 140 ? 0 : d < LOD2_AT ? 1 : 2;
   }
   function chunkDist(cx, cz, px, pz) {
     const dx = clamp(px, cx * CH, cx * CH + CH) - px,
@@ -3065,21 +3216,28 @@ import { MARKET_LAYER } from './markets_layer.js';
     for (const [k, b] of fblocks) {
       if (!b.dirty) continue;
       b.dirty = false;
-      for (const m of [b.terrain, b.imp])
+      for (const m of [b.terrain, b.imp, b.bill])
         if (m) {
           scene.remove(m);
           m.geometry.dispose();
         }
-      b.terrain = b.imp = null;
+      b.terrain = b.imp = b.bill = null;
       if (!b.chunks.size) {
         fblocks.delete(k);
         continue;
       }
       const tg = [],
-        ig = [];
+        ig = [],
+        bg = [];
       for (const c of b.chunks) {
         if (c.terrain) tg.push(c.terrain.geometry);
         if (c.veg) ig.push(c.veg.geometry);
+        if (c.low) bg.push(c.low.geometry);
+      }
+      if (bg.length) {
+        b.bill = new THREE.Mesh(mergeGeos(bg), impMat);
+        b.bill.receiveShadow = false;
+        scene.add(b.bill);
       }
       if (tg.length) {
         b.terrain = new THREE.Mesh(mergeGeos(tg), terrainMat);
@@ -3108,7 +3266,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     if (lod === 2) {
       const bk = chKey(Math.floor(cx / FB), Math.floor(cz / FB));
       let b = fblocks.get(bk);
-      if (!b) fblocks.set(bk, (b = { chunks: new Set(), dirty: true, terrain: null, imp: null }));
+      if (!b) fblocks.set(bk, (b = { chunks: new Set(), dirty: true, terrain: null, imp: null, bill: null }));
       b.chunks.add(c);
       b.dirty = true;
       c.block = b;
@@ -3149,7 +3307,7 @@ import { MARKET_LAYER } from './markets_layer.js';
         const c = chunks.get(chKey(cx, cz));
         if (!c) need.push([d, cx, cz, lod]);
         else if (c.lod !== lod) {
-          if (lod < c.lod || Math.abs(d - [140, 540][Math.min(lod, c.lod)]) > 30) need.push([d + (lod < c.lod ? 0 : 400), cx, cz, lod]);
+          if (lod < c.lod || Math.abs(d - [140, LOD2_AT][Math.min(lod, c.lod)]) > 30) need.push([d + (lod < c.lod ? 0 : 400), cx, cz, lod]);
         }
       }
     need.sort((a, b) => a[0] - b[0]);
@@ -6756,6 +6914,19 @@ import { MARKET_LAYER } from './markets_layer.js';
   window.__game = {
     place: { sites, propBuckets, buildVillage, propBase, lmBase, hanwallSegs, lmFootings },
     camera,
+    // test hook: build one chunk's vegetation (as buildChunk does) and return the time it took, in ms
+    vegBuildMs: (x, z, lod = 0, n = 3) => {
+      const cx = Math.floor(x / CH),
+        cz = Math.floor(z / CH);
+      let best = 1e9;
+      for (let i = 0; i < n; i++) {
+        const t = performance.now();
+        const r = buildVeg(cx, cz, lod);
+        best = Math.min(best, performance.now() - t);
+        for (const m of r) if (m) m.geometry.dispose();
+      }
+      return best;
+    },
     buildCityTest: id => {
       const s = sites.find(s => s.city && s.city.id === id);
       const t0 = performance.now();
