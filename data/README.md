@@ -38,5 +38,6 @@ The old `SEAS`, `LAKES` and `RIVERS` tables in `data.js` were unused (the coast,
 | `markets_layer.json` | `MARKET_LAYER` | `tools/markets/gen_market_layer.py` (the map's Markets layer image) |
 | `sea_lanes.json` | `SEA_LANES` | `tools/sealanes.js`, lost (issue #16): the v18 autopilot ship lanes, `[from, to, ship type, [lon, lat] points]` |
 | `city_demand.json` | `CITY_DEMAND` | `relayopt.js`, lost (issue #16): the v11 local tastes, city → good → price factor |
+| `models.json`, `models/*.glb` | `MANIFEST`, `MODEL_FILES` (via `src/models_data.js`) | `tools/models/build_models.mjs` (from `models/`: the glTF models, checked against `models/budgets.json` and cleaned; see `models/README.md`) |
 
 Rerunning a generator with unchanged inputs gives the same file (checked for the two market generators in 0.1.2).

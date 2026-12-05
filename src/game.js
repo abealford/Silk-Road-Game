@@ -17,6 +17,8 @@ import { MARKET_LAYER } from './markets_layer.js';
   const W = WORLD,
     B = BLD;
   const HK = (window.HOOKS = window.HOOKS || {}); // set by mech.js
+  // Lodestone 0.1.2: the benchmark's stutter log times the parts of each frame and counts chunk and site builds (PROF comes from bench.js; a no-op without it)
+  const PROF = window.PROF || { add() {}, n() {} };
   const $ = id => document.getElementById(id);
   const smooth = W.smooth,
     lerp = W.lerp,
@@ -2689,6 +2691,7 @@ import { MARKET_LAYER } from './markets_layer.js';
       props = null;
     if (lod <= 1 || Q.imp) [veg, props] = buildVeg(cx, cz, lod);
     if (c) disposeChunk(c);
+    PROF.n('chunk');
     c = { cx, cz, lod, terrain, veg, props };
     scene.add(terrain);
     if (veg) scene.add(veg);
@@ -4573,6 +4576,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     return g;
   }
   function buildSiteSync(s) {
+    PROF.n('site');
     s.group = s.kind === 'city' ? buildCitySite(s) : s.kind === 'village' ? buildVillage(s.v) : buildLmSite(s);
     s.gen = null;
     s.built = true;
@@ -4590,6 +4594,7 @@ import { MARKET_LAYER } from './markets_layer.js';
         do {
           r = s.gen.next();
         } while (!r.done && performance.now() - t0 < 6);
+        PROF.n('sitePart');
         if (r.done) {
           s.group = r.value;
           s.gen = null;
@@ -6906,28 +6911,50 @@ import { MARKET_LAYER } from './markets_layer.js';
   }
   // the knobs of the Light pass (admin / tuning): set ATM.x = 0 to switch a part off
   GFX.post = postMat.uniforms;
-  const ATM = (GFX.atm = { bloom: 1, rays: 1, dof: 1, ssr: 1, rim: 1, grade: 1, soft: 1, ao: 1, valleyFog: 1, motes: 1, fireShadow: 1, dust: 1 });
+  const ATM = (GFX.atm = {
+    bloom: 1,
+    rays: 1,
+    dof: 1,
+    ssr: 1,
+    rim: 1,
+    grade: 1,
+    soft: 1,
+    ao: 1,
+    valleyFog: 1,
+    motes: 1,
+    fireShadow: 1,
+    dust: 1,
+    clouds: 1,
+    shadows: 1,
+  });
   const AOK = (GFX.aoK = { radius: 1.7, strength: 2.4, mix: 0.8 });
   const sunScr = new THREE.Vector3();
   const SK_BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   SK_BLANK.needsUpdate = true;
   GFX.render = () => {
+    {
+      // Lodestone 0.1.2: the sun's shadows can be switched off for the benchmark's effects pass (a change recompiles the shaders once)
+      const sh = Q.shadow > 0 && !!ATM.shadows;
+      if (sun.castShadow !== sh) sun.castShadow = sh;
+    }
     if (POST && rt) {
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
       if (SK) {
         // gfx-skies: clouds at low resolution, then the weather particles, both read the scene's depth
         const P = SK.POST_U;
-        P.tSkCloud.value = SK.renderClouds(camera, rt.depthTexture, rt.width, rt.height);
+        const cl = !!ATM.clouds; // Lodestone 0.1.2: clouds can be switched off (admin, benchmark effects pass)
+        P.uSkL.value.z = cl ? 1 : 0;
+        P.tSkCloud.value = cl ? SK.renderClouds(camera, rt.depthTexture, rt.width, rt.height) : SK_BLANK;
         const wu = wxMat.uniforms;
         wu.tDepth.value = rt.depthTexture;
         wu.uNF.value.set(camera.near, camera.far);
         wu.uRes.value.set(rt.width, rt.height);
         P.tSkPart.value = wxPts.visible ? SK.renderParticles(camera, rt.width, rt.height) : SK_BLANK;
         brightMat.uniforms.tCloud.value = P.tSkCloud.value;
-        brightMat.uniforms.uCloudOn.value = 1;
+        brightMat.uniforms.uCloudOn.value = cl ? 1 : 0;
         sunMaskMat.uniforms.tCloud.value = P.tSkCloud.value;
-        sunMaskMat.uniforms.uCloudOn.value = 1;
+        sunMaskMat.uniforms.uCloudOn.value = cl ? 1 : 0;
       }
       const pu = postMat.uniforms;
       ensureBloom();
@@ -9338,7 +9365,7 @@ import { MARKET_LAYER } from './markets_layer.js';
         let off = 0;
         if (fireL) {
           const l = L[0];
-          fireL.userData.on = !!(l && l[0] < 60 && ATM.fireShadow && DN.night > 0.05);
+          fireL.userData.on = !!(l && l[0] < 60 && ATM.fireShadow && ATM.shadows && DN.night > 0.05);
           if (fireL.userData.on) {
             fireL.userData.base.set(l[1][0], l[1][1] + 0.35, l[1][2]);
             off = 1;
@@ -10135,6 +10162,12 @@ import { MARKET_LAYER } from './markets_layer.js';
     palT = 0,
     frames = 0,
     fpsT = 0;
+  let profT = 0;
+  const lap = name => {
+    const t = performance.now();
+    PROF.add(name, t - profT);
+    profT = t;
+  };
   function loop() {
     requestAnimationFrame(loop);
     if (window.__combatOn) {
@@ -10144,6 +10177,7 @@ import { MARKET_LAYER } from './markets_layer.js';
       return;
     }
     const now = performance.now();
+    profT = now;
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (HK.drive) {
@@ -10152,13 +10186,18 @@ import { MARKET_LAYER } from './markets_layer.js';
     } // P1: the benchmark flies the camera
     else if (started && !mapOpen && !window.__freeze) updatePlayer(dt);
     else setCam(0);
+    lap('player');
     if (started) {
       updateHUD(dt);
       drawMinimap(dt);
     }
+    lap('hud');
     if (started && HK.frame) HK.frame(dt, now);
+    lap('journey');
     updateChunks(player.x, player.z, 7, 0);
+    lap('chunks');
     updateSites(player.x, player.z);
+    lap('sites');
     detT -= dt;
     if (detT < 0) {
       detT = 0.3;
@@ -10175,6 +10214,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     }
     updateClouds(player.x, player.z, dt);
     GFX.update(dt, now);
+    lap('effects');
     waterUniforms.time.value = now / 1000;
     {
       const m = HK.seasonMonth ? HK.seasonMonth() : 6.3;
@@ -10194,7 +10234,9 @@ import { MARKET_LAYER } from './markets_layer.js';
     sky.position.copy(camera.position);
     sun.position.set(player.x + GFX.lightDir.x * 800, player.y + GFX.lightDir.y * 800, player.z + GFX.lightDir.z * 800);
     sun.target.position.set(player.x, player.y, player.z);
+    lap('misc');
     GFX.render();
+    lap('render');
     if (HK.postRender) HK.postRender();
     if (mapOpen) {
       frames++;

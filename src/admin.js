@@ -397,6 +397,8 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
           ['valleyFog', 'Valley fog'],
           ['motes', 'Fireflies and motes'],
           ['dust', 'Footfall dust'],
+          ['clouds', 'Clouds'],
+          ['shadows', 'Sun shadows'],
         ];
         h += `<h4>Light (gfx-light test)</h4><p class="note">Click a part to switch it off or on.${LS ? ` Now: valley fog ${Math.round(LS.vfog * 100)}% (top ${Math.round(LS.vfogY)} m) · fireflies ${Math.round(LS.fire * 100)}% · motes ${Math.round(LS.mote * 100)}% · dusty ground ${Math.round(LS.dustK * 100)}%` : ''}</p>`;
         h += `<div class="row">${parts.map(([k, n]) => `<button class="b ${A[k] ? 'on' : ''}" data-a="ltpart" data-k="${k}">${n}</button>`).join('')}<button class="b" data-a="ltall" data-n="0">All off</button><button class="b" data-a="ltall" data-n="1">All on</button></div>`;

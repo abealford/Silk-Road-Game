@@ -11,7 +11,8 @@ file that gets published as the playable artifact.
 
 Lodestone 0.1.2: a <!--#bundle TAG ATTRS|ENTRY --> marker is replaced by the ES module ENTRY and everything it imports,
 bundled by esbuild into one classic script (format iife, no minifying, no tree shaking, so the code stays as written).
-esbuild comes from npm: `npm install` in the repo root once (build.py runs it if node_modules is missing)."""
+glTF models (.glb) are inlined as bytes, and 'three' in vendored three.js example code resolves to
+src/three_global.js (window.THREE). esbuild comes from npm: `npm install` in the repo root once (build.py runs it if node_modules is missing)."""
 import re, os, sys, hashlib, subprocess
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -28,7 +29,9 @@ def esbuild(entry):
     if not os.path.exists(exe):
         subprocess.run(['npm', 'install', '--no-audit', '--no-fund'], cwd=ROOT, check=True)
     r = subprocess.run([exe, entry, '--bundle', '--format=iife', '--tree-shaking=false', '--charset=utf8',
-                        '--legal-comments=inline', '--log-level=warning'], cwd=ROOT, capture_output=True)
+                        '--legal-comments=inline', '--log-level=warning',
+                        # 0.1.2: glTF models are inlined as bytes; the vendored three.js examples import 'three', which is window.THREE
+                        '--loader:.glb=binary', '--alias:three=./src/three_global.js'], cwd=ROOT, capture_output=True)
     if r.returncode: sys.exit(r.stderr.decode())
     if r.stderr: print(r.stderr.decode(), file=sys.stderr)
     return r.stdout.decode('utf-8')

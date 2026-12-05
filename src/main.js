@@ -30,3 +30,4 @@ import './lookup.js';
 import './caravan.js';
 import './encounter.js';
 import './placecheck.js';
+import './models.js'; // Lodestone 0.1.2: glTF models (models/README.md)

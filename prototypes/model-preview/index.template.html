@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silk Road · model preview</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c140c; font: 14px/1.4 Georgia, serif; color: #2e1e10 }
+  #c { position: fixed; inset: 0; width: 100%; height: 100% }
+  #side { position: fixed; left: 12px; top: 12px; bottom: 12px; width: 330px; overflow: auto; padding: 12px 14px; box-sizing: border-box;
+    background: linear-gradient(#f6ecd2, #ecdcb4); border: 2px solid #7a1f12; box-shadow: 0 8px 30px #0008 }
+  h1 { margin: 0 0 4px; font: bold 19px Georgia, serif; color: #7a1f12 }
+  h2 { margin: 14px 0 6px; font: bold 14px Georgia, serif; color: #7a1f12; border-bottom: 1px solid #b89a62 }
+  .note { font-size: 12.5px; color: #5a4430; margin: 4px 0 }
+  button, select { font: 13px Georgia, serif; padding: 3px 9px; margin: 2px 2px 2px 0; border: 1px solid #8a6a3a; background: #f8eed6; color: #2e1e10; cursor: pointer }
+  button.on { background: #7a1f12; color: #fff3dc }
+  table { border-collapse: collapse; width: 100%; font-size: 13px } td { padding: 2px 4px; border-bottom: 1px solid #d9c79c } td:last-child { text-align: right }
+  .ok { color: #2f6b22; font-weight: bold } .bad { color: #a01c0c; font-weight: bold }
+  #drop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #7a1f1255; color: #fff3dc; font: bold 28px Georgia, serif; pointer-events: none }
+  body.drag #drop { display: flex }
+  #models button { display: block; width: 100%; text-align: left }
+  ul { margin: 4px 0; padding-left: 18px; font-size: 12.5px }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="side">
+  <h1>Model preview</h1>
+  <p class="note">Drop a <b>.glb</b> anywhere on this page to check it before it goes into the repo, or pick one already in the game. Drag to turn, scroll to zoom, right-drag to pan. The figure is 1.7 m; the grid is 1 m.</p>
+  <h2>In the game</h2><div id="models"></div>
+  <h2>Shown</h2><div id="info"><p class="note">Nothing yet.</p></div>
+  <h2>View</h2>
+  <div id="lods"></div>
+  <div><button data-v="wire">Wireframe</button><button data-v="fig" class="on">Figure</button><button data-v="spin">Turn</button></div>
+  <div><span class="note">Light:</span> <button data-t="noon" class="on">Noon</button><button data-t="gold">Golden hour</button><button data-t="dusk">Dusk</button></div>
+  <p class="note">The game will draw models with its own painterly material (light, haze, rim); here they show with glTF's standard material, under light close to the game's.</p>
+</div>
+<div id="drop">Drop the .glb to preview it</div>
+<!--#include script|vendor/three.min.js -->
+<!--#bundle script|prototypes/model-preview/main.js -->
+</body>
+</html>

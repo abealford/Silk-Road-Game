@@ -6,13 +6,20 @@
 // and load time. Each pass (Low, Medium, High, Deck = Low at 1280 x 800) runs on a fresh page load,
 // so load time is measured too. The player's saves are set aside first and put back at the end.
 // The report is plain text, ready to copy into a chat or a GitHub issue.
+// Since Lodestone 0.1.2 it also has:
+//   - an Effects pass (High, two scenes, each run again with clouds, shadows, AO, reflections and sun rays switched off
+//     one at a time, then all five off), to see what each effect costs;
+//   - a stutter log: for every frame over 50 ms, what ran in it (the parts of the game loop, chunk and city builds,
+//     new shaders compiled, a drop in the JS heap = garbage collection likely, or none of the game's JS = GPU or browser);
+//   - GPU time per frame, when the browser exposes EXT_disjoint_timer_query_webgl2;
+//   - a note when the window isn't full screen (runs are only comparable at the same size).
 //
 // This file is included FIRST in the page (before three.js), because it has to:
 //   1. put the saves back if a run was cut short (before the game reads them), and
 //   2. time every requestAnimationFrame callback (the game's main-thread work per frame).
 // Everything else waits for the game to load.
 (() => {
-  const VERSION = 'Lodestone 0.1.2 (P2 restructure, in progress)';
+  const VERSION = 'Lodestone 0.1.2 (P2 restructure)';
   const K_BACKUP = 'silkroad_bench_backup',
     K_RUN = 'silkroad_bench_run',
     K_RES = 'silkroad_bench_results';
@@ -77,7 +84,9 @@
   if (!RUN && ls.get(K_BACKUP)) restore();
 
   // ---- 2. main-thread time per frame: every animation-frame callback is timed and summed per frame
+  //         (and, while measuring, its GPU time, when the browser has a GPU timer)
   const CPU = { ts: -1, acc: 0, last: 0 };
+  const GPU = { on: false, gl: null, ext: null, free: [], pending: [], frames: new Map(), disjoint: 0, why: '' };
   const rawRAF = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = cb =>
     rawRAF(ts => {
@@ -86,13 +95,82 @@
         CPU.acc = 0;
         CPU.ts = ts;
       }
+      const q = GPU.on && M.on ? gpuBegin(ts) : null;
       const t0 = performance.now();
       try {
         cb(ts);
       } finally {
         CPU.acc += performance.now() - t0;
+        if (q) gpuEnd(q);
       }
     });
+
+  // ---- 3. the parts of each frame (game.js calls PROF.add(part, ms) and PROF.n(thing) while it works; the benchmark reads them once a frame)
+  const PROF = {
+    cur: {},
+    cnt: {},
+    add(k, ms) {
+      this.cur[k] = (this.cur[k] || 0) + ms;
+    },
+    n(k) {
+      this.cnt[k] = (this.cnt[k] || 0) + 1;
+    },
+    take() {
+      const o = { t: this.cur, n: this.cnt };
+      this.cur = {};
+      this.cnt = {};
+      return o;
+    },
+  };
+  window.PROF = PROF;
+
+  // ---- 4. GPU time per frame (EXT_disjoint_timer_query_webgl2; Chrome may not expose it)
+  function gpuInit(gl) {
+    GPU.gl = gl;
+    try {
+      GPU.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    } catch (e) {}
+    if (!GPU.ext) GPU.why = 'the browser does not expose a GPU timer (EXT_disjoint_timer_query_webgl2)';
+    return !!GPU.ext;
+  }
+  function gpuBegin(ts) {
+    const gl = GPU.gl;
+    if (GPU.pending.length > 240) return null; // results stopped coming back: don't pile up queries
+    const q = GPU.free.pop() || gl.createQuery();
+    try {
+      gl.beginQuery(GPU.ext.TIME_ELAPSED_EXT, q);
+    } catch (e) {
+      GPU.free.push(q);
+      return null;
+    }
+    return { q, ts };
+  }
+  function gpuEnd(o) {
+    try {
+      GPU.gl.endQuery(GPU.ext.TIME_ELAPSED_EXT);
+    } catch (e) {}
+    GPU.pending.push(o);
+  }
+  function gpuPoll() {
+    const gl = GPU.gl;
+    if (!gl || !GPU.pending.length) return;
+    let dis = false;
+    try {
+      dis = gl.getParameter(GPU.ext.GPU_DISJOINT_EXT);
+    } catch (e) {}
+    while (GPU.pending.length) {
+      const o = GPU.pending[0];
+      if (!gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) break;
+      GPU.pending.shift();
+      const ns = gl.getQueryParameter(o.q, gl.QUERY_RESULT);
+      GPU.free.push(o.q);
+      if (dis) {
+        GPU.disjoint++;
+        continue;
+      }
+      GPU.frames.set(o.ts, (GPU.frames.get(o.ts) || 0) + ns / 1e6);
+    }
+  }
 
   // ---- load timing (from the start of navigation)
   const LOAD = { world: null, textures: null, journey: null };
@@ -454,22 +532,70 @@
   }
 
   // ---------------------------------------------------------------- measuring
-  const M = { on: false, frames: [], last: 0, drive: null, t: 0, dur: 20, mem: { heap: 0 } };
-  function tick() {
+  const M = { on: false, frames: [], stut: [], last: 0, t0: 0, drive: null, t: 0, dur: 20, mem: { heap: 0 }, heapLast: 0, prog: 0 };
+  // other long tasks (timers, input, the browser's own work) that land between frames
+  const LONG = [];
+  try {
+    new PerformanceObserver(l => {
+      if (!M.on) return;
+      for (const e of l.getEntries()) LONG.push([e.startTime, e.duration]);
+      if (LONG.length > 400) LONG.splice(0, LONG.length - 400);
+    }).observe({ type: 'longtask', buffered: false });
+  } catch (e) {}
+  function tick(ts) {
     rawRAF(tick); // not timed: the benchmark's own bookkeeping
+    if (GPU.on) gpuPoll();
+    const pf = PROF.take(); // the parts of the frame that just ended (this callback runs before the game's loop)
     if (!M.on) return;
     const now = performance.now();
     const r = G() && G().renderer;
     if (r) r.info.autoReset = false;
+    // the game's JS in the frame that just ended (0.1.1 read the frame before it: same averages, now lined up with the frame time)
+    const cpu = CPU.ts === ts ? CPU.last : CPU.acc;
+    const heap = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    const prog = r && r.info.programs ? r.info.programs.length : 0;
     if (M.last) {
       const inf = r && r.info;
-      M.frames.push([now - M.last, CPU.last, inf ? inf.render.calls : 0, inf ? inf.render.triangles : 0]);
+      const ft = now - M.last;
+      M.frames.push([ft, cpu, inf ? inf.render.calls : 0, inf ? inf.render.triangles : 0]);
+      if (ft > 50) M.stut.push(stutterOf(ft, cpu, pf, heap, prog, M.last, now));
     }
     if (r) r.info.reset();
     M.last = now;
-    if (performance.memory) M.mem.heap = Math.max(M.mem.heap, performance.memory.usedJSHeapSize);
+    M.heapLast = heap;
+    M.prog = prog;
+    if (heap) M.mem.heap = Math.max(M.mem.heap, heap);
   }
   rawRAF(tick);
+  // what ran in a frame over 50 ms
+  function stutterOf(ft, cpu, pf, heap, prog, t0, t1) {
+    const parts = Object.entries(pf.t)
+      .filter(([, v]) => v >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => [k, Math.round(v)]);
+    let other = 0;
+    for (const [st, d] of LONG) if (st + d > t0 && st < t1) other += Math.min(st + d, t1) - Math.max(st, t0);
+    const o = {
+      t: +((t1 - M.t0) / 1000).toFixed(2),
+      ms: Math.round(ft),
+      cpu: Math.round(cpu),
+      parts,
+      chunks: pf.n.chunk || 0,
+      sites: (pf.n.site || 0) + (pf.n.sitePart ? 1 : 0),
+      shaders: Math.max(0, prog - M.prog),
+      heapDrop: M.heapLast && heap ? Math.round((M.heapLast - heap) / 1048576) : 0,
+      longTask: Math.round(other),
+    };
+    const why = [];
+    if (o.shaders) why.push(`${o.shaders} new shader${o.shaders > 1 ? 's' : ''} compiled`);
+    if (o.chunks) why.push(`${o.chunks} terrain chunk${o.chunks > 1 ? 's' : ''} built`);
+    if (o.sites) why.push('a city or village being built');
+    if (o.heapDrop >= 8) why.push(`JS heap fell ${o.heapDrop} MB (garbage collection likely)`);
+    if (o.cpu < ft * 0.35 && o.longTask < ft * 0.35) why.push("little of the game's JS (GPU or browser)");
+    else if (o.longTask > o.cpu + 15) why.push(`other work outside the frame (${o.longTask} ms long task)`);
+    o.why = why.join('; ') || (parts.length ? 'mostly ' + parts[0][0] : '?');
+    return o;
+  }
   function stats(F) {
     const n = F.length;
     if (!n) return null;
@@ -496,6 +622,34 @@
       tris: avg(3),
       trisMax: mx(3),
       stutter: ft.filter(t => t > 50).length,
+    };
+  }
+  // GPU ms per frame from the timer queries of one measured scene
+  function gpuStats() {
+    const v = [...GPU.frames.values()];
+    GPU.frames = new Map();
+    if (!v.length) return null;
+    v.sort((a, b) => a - b);
+    return { avg: v.reduce((a, b) => a + b, 0) / v.length, p95: v[Math.min(v.length - 1, Math.floor(0.95 * (v.length - 1)))], n: v.length };
+  }
+  // a short summary of a scene's stutters: the worst eight, and how often each cause came up
+  function stutterSummary(list) {
+    const c = { shaders: 0, chunks: 0, sites: 0, gc: 0, gpu: 0, other: 0 };
+    for (const s of list) {
+      if (s.shaders) c.shaders++;
+      if (s.chunks) c.chunks++;
+      if (s.sites) c.sites++;
+      if (s.heapDrop >= 8) c.gc++;
+      if (/GPU or browser/.test(s.why)) c.gpu++;
+      if (/outside the frame/.test(s.why)) c.other++;
+    }
+    return {
+      n: list.length,
+      causes: c,
+      worst: list
+        .slice()
+        .sort((a, b) => b.ms - a.ms)
+        .slice(0, 8),
     };
   }
   function memNow() {
@@ -531,7 +685,27 @@
     medium: { q: 'medium', deck: false, name: 'Medium' },
     high: { q: 'high', deck: false, name: 'High' },
     deck: { q: 'low', deck: true, name: 'Deck (Low, 1280 x 800)' },
+    effects: { q: 'high', deck: false, name: 'Effects (High)', effects: true },
   };
+  // the Effects pass: two scenes on High, each run with all effects, then with one switched off at a time, then all five off
+  const FX_SCENES = ['forest', 'pass'];
+  const FX_KEYS = ['clouds', 'shadows', 'ao', 'ssr', 'rays'];
+  const FX = [
+    { id: 'all', name: 'All on', off: [] },
+    { id: 'clouds', name: 'No clouds', off: ['clouds'] },
+    { id: 'shadows', name: 'No shadows', off: ['shadows'] },
+    { id: 'ao', name: 'No AO', off: ['ao'] },
+    { id: 'ssr', name: 'No reflections', off: ['ssr'] },
+    { id: 'rays', name: 'No sun rays', off: ['rays'] },
+    { id: 'none', name: 'All five off', off: FX_KEYS },
+    { id: 'all2', name: 'All on again', off: [] }, // the same as the first run: the gap between the two is the noise
+  ];
+  function setFx(off) {
+    const A = window.__gfx && __gfx.atm;
+    if (!A) return;
+    for (const k of FX_KEYS) A[k] = off.includes(k) ? 0 : 1;
+  }
+  const isFull = () => !!document.fullscreenElement || (Math.abs(innerWidth - screen.width) <= 2 && innerHeight >= screen.height - 40); // macOS full screen may leave the notch strip
   let aborting = false;
   window.addEventListener(
     'keydown',
@@ -558,6 +732,7 @@
       scenes: opt.scenes || SCENES.map(s => s.id),
       results: [],
       beat: Date.now(),
+      quality: opt.quality || null, // sandbox tests only: run every pass at this preset (software rendering can't do High)
       prevQuality: ls.get('silkroad_quality'),
       prevDeck: ls.get('silkroad_deckview'),
     };
@@ -568,7 +743,7 @@
     // a clean slate for each pass: no journey save, so the journey starts fresh in Acre; the pass's settings
     for (const k of ['silkroad_caravan_v1', 'silkroad_chapters_v2']) ls.del(k);
     const ps = PASSES[run.passes[run.idx]];
-    ls.set('silkroad_quality', ps.q);
+    ls.set('silkroad_quality', run.quality || ps.q);
     ls.set('silkroad_deckview', ps.deck ? '1' : '0');
     run.beat = Date.now();
     ls.set(K_RUN, JSON.stringify(run));
@@ -606,6 +781,7 @@
       os,
       screen: `${screen.width} x ${screen.height} @${window.devicePixelRatio}x`,
       win: `${innerWidth} x ${innerHeight}`,
+      full: isFull(),
       cores: navigator.hardwareConcurrency || null,
       mem: navigator.deviceMemory || null,
       webgl2: r.capabilities.isWebGL2,
@@ -621,6 +797,67 @@
     click('.mx-ov.show [data-act=close]');
     return until(() => J() && J().MODE === 'journey' && J().S, 20000);
   }
+  // set up one scene, warm up 4 s, measure for dur seconds
+  async function measureScene(sc, st, dur) {
+    let drive = null,
+      err = null;
+    hud(st + ' · setting up…');
+    yawS = null;
+    try {
+      await cleanup();
+      drive = await sc.setup();
+    } catch (e) {
+      err = e.message || String(e);
+    }
+    if (!drive) return { id: sc.id, name: sc.name, error: err || 'setup failed' };
+    // warm up: 4 s at the start of the path while chunks, kits and grass stream in
+    let k = 0;
+    H().drive = dt => {
+      try {
+        drive(k, dt);
+      } catch (e) {
+        err = e.message;
+      }
+    };
+    const w0 = performance.now();
+    while (performance.now() - w0 < 4000 && !aborting) {
+      hud(st + ` · warming up ${Math.ceil(4 - (performance.now() - w0) / 1000)} s`);
+      await sleep(250);
+    }
+    M.frames = [];
+    M.stut = [];
+    M.last = 0;
+    M.mem.heap = 0;
+    LONG.length = 0;
+    GPU.frames = new Map();
+    const t0 = performance.now();
+    M.t0 = t0;
+    M.on = true;
+    const D = dur * 1000;
+    H().drive = dt => {
+      k = Math.min(1, (performance.now() - t0) / D);
+      try {
+        drive(k, dt);
+      } catch (e) {
+        err = e.message;
+      }
+    };
+    while (performance.now() - t0 < D && !aborting) {
+      hud(st + ` · ${Math.ceil((D - (performance.now() - t0)) / 1000)} s · Esc stops`);
+      await sleep(250);
+    }
+    M.on = false;
+    H().drive = null;
+    if (GPU.on) {
+      await sleep(250); // the last GPU timings come back a few frames late
+      gpuPoll();
+    }
+    const s = stats(M.frames);
+    return Object.assign(
+      { id: sc.id, name: sc.name, where: sc.where, mem: memNow(), error: err, gpu: GPU.on ? gpuStats() : null, stutters: stutterSummary(M.stut) },
+      s || { error: 'no frames' }
+    );
+  }
   async function runPass(run) {
     const ps = PASSES[run.passes[run.idx]];
     const tag = `<b>Benchmark</b> · pass ${run.idx + 1}/${run.passes.length}: ${ps.name}`;
@@ -634,6 +871,8 @@
       await until(worldReady, 120000);
       hud(tag + ' · waiting for the ground textures…');
       await until(texReady, 240000);
+      if (LOAD.world === null) LOAD.world = performance.now(); // watchLoad polls every 100 ms and can lag on a busy page
+      if (LOAD.textures === null && texReady()) LOAD.textures = performance.now();
       hud(tag + ' · starting a journey…');
       if (!(await startJourney())) throw new Error('the journey did not start');
       LOAD.journey = performance.now();
@@ -647,65 +886,27 @@
         name: ps.name,
         view: G().viewSize(),
         quality: G().quality,
+        win: `${innerWidth} x ${innerHeight}`,
+        full: isFull(),
+        effects: !!ps.effects,
         load: { world: LOAD.world / 1000, textures: LOAD.textures / 1000, journey: LOAD.journey / 1000 },
         scenes: [],
       };
       G().renderer.info.autoReset = false;
-      const list = SCENES.filter(s => run.scenes.includes(s.id));
-      for (let i = 0; i < list.length && !aborting; i++) {
-        const sc = list[i];
-        const st = `${tag} · scene ${i + 1}/${list.length}: <b>${sc.name}</b>`;
-        let drive = null,
-          err = null;
-        hud(st + ' · setting up…');
-        yawS = null;
-        try {
-          await cleanup();
-          drive = await sc.setup();
-        } catch (e) {
-          err = e.message || String(e);
-        }
-        if (!drive) {
-          res.scenes.push({ id: sc.id, name: sc.name, error: err || 'setup failed' });
-          continue;
-        }
-        // warm up: 4 s at the start of the path while chunks, kits and grass stream in
-        let k = 0;
-        H().drive = dt => {
-          try {
-            drive(k, dt);
-          } catch (e) {
-            err = e.message;
-          }
-        };
-        const w0 = performance.now();
-        while (performance.now() - w0 < 4000 && !aborting) {
-          hud(st + ` · warming up ${Math.ceil(4 - (performance.now() - w0) / 1000)} s`);
-          await sleep(250);
-        }
-        M.frames = [];
-        M.last = 0;
-        M.mem.heap = 0;
-        M.on = true;
-        const t0 = performance.now();
-        const D = run.dur * 1000;
-        H().drive = dt => {
-          k = Math.min(1, (performance.now() - t0) / D);
-          try {
-            drive(k, dt);
-          } catch (e) {
-            err = e.message;
-          }
-        };
-        while (performance.now() - t0 < D && !aborting) {
-          hud(st + ` · ${Math.ceil((D - (performance.now() - t0)) / 1000)} s · Esc stops`);
-          await sleep(250);
-        }
-        M.on = false;
-        H().drive = null;
-        const s = stats(M.frames);
-        res.scenes.push(Object.assign({ id: sc.id, name: sc.name, where: sc.where, mem: memNow(), error: err }, s || { error: 'no frames' }));
+      GPU.on = !!(GPU.ext || (!GPU.gl && gpuInit(G().renderer.getContext())));
+      res.gpuTimer = GPU.on ? 'on' : GPU.why;
+      const list = SCENES.filter(s => (ps.effects ? FX_SCENES : run.scenes).includes(s.id));
+      const jobs = [];
+      for (const sc of list) for (const fx of ps.effects ? FX : [null]) jobs.push([sc, fx]);
+      for (let i = 0; i < jobs.length && !aborting; i++) {
+        const [sc, fx] = jobs[i];
+        const st = `${tag} · ${ps.effects ? 'run' : 'scene'} ${i + 1}/${jobs.length}: <b>${sc.name}</b>${fx ? ' · ' + fx.name : ''}`;
+        setFx(fx ? fx.off : []);
+        const out = await measureScene(sc, st, run.dur);
+        if (fx) Object.assign(out, { id: sc.id + ':' + fx.id, scene: sc.id, fx: fx.id, fxName: fx.name });
+        res.scenes.push(out);
       }
+      setFx([]);
       run.results.push(res);
     } catch (e) {
       run.aborted = 'error: ' + (e.message || e);
@@ -741,27 +942,40 @@
       `GPU: ${env.gpu || '?'}`,
       `${env.browser || ''} · ${env.os || ''} · screen ${env.screen || '?'} · window ${env.win || '?'} · ${env.cores || '?'} cores${env.mem ? ' · ' + env.mem + ' GB+' : ''}${env.webgl2 === false ? ' · NO WEBGL2' : ''}`
     );
+    const normal = r.results.filter(p => !p.effects);
+    const fxp = r.results.filter(p => p.effects);
+    const notFull = r.results.filter(p => p.full === false);
+    if (notFull.length)
+      L.push(
+        `NOT FULL SCREEN: ${notFull.map(p => p.name.split(' ')[0] + ' ran in a ' + p.win + ' window').join(', ')} (screen ${env.screen || '?'}). Only runs at the same window size compare; full screen is the standard since 0.1.2.`
+      );
     // summary: avg FPS / 1% low per scene and pass
-    if (r.results.length) {
+    if (normal.length) {
       L.push('', 'SUMMARY  (average FPS / 1% low FPS)');
       const ids = [];
-      for (const p of r.results) for (const s of p.scenes) if (!ids.find(x => x.id === s.id)) ids.push({ id: s.id, name: s.name });
-      L.push(pad('', 20) + r.results.map(p => lp(p.name.split(' ')[0], 14)).join(''));
+      for (const p of normal) for (const s of p.scenes) if (!ids.find(x => x.id === s.id)) ids.push({ id: s.id, name: s.name });
+      L.push(pad('', 20) + normal.map(p => lp(p.name.split(' ')[0], 14)).join(''));
       for (const sc of ids)
         L.push(
           pad(sc.name, 20) +
-            r.results
+            normal
               .map(p => {
                 const s = p.scenes.find(x => x.id === sc.id);
                 return lp(!s ? '' : s.error && !s.fps ? 'failed' : `${fmt(s.fps)} / ${fmt(s.low1)}`, 14);
               })
               .join('')
         );
-      L.push(pad('Load: ground ready', 20) + r.results.map(p => lp(fmt(p.load.textures, 1) + ' s', 14)).join(''));
+      L.push(pad('Load: ground ready', 20) + normal.map(p => lp(fmt(p.load.textures, 1) + ' s', 14)).join(''));
     }
-    for (const p of r.results) {
-      L.push('', `== ${p.name} · quality ${p.quality} · render ${p.view.px} (${p.view.w} x ${p.view.h} at pixel ratio ${p.view.pr}) ==`);
-      L.push(`Load: world ${fmt(p.load.world, 1)} s · ground textures ${fmt(p.load.textures, 1)} s · journey started ${fmt(p.load.journey, 1)} s`);
+    const head = p =>
+      L.push(
+        '',
+        `== ${p.name} · quality ${p.quality} · render ${p.view.px} (${p.view.w} x ${p.view.h} at pixel ratio ${p.view.pr})${p.win ? ' · window ' + p.win + (p.full ? ' (full screen)' : ' (NOT full screen)') : ''} ==`,
+        `Load: world ${fmt(p.load.world, 1)} s · ground textures ${fmt(p.load.textures, 1)} s · journey started ${fmt(p.load.journey, 1)} s` +
+          (p.gpuTimer ? ' · GPU timer: ' + p.gpuTimer : '')
+      );
+    for (const p of normal) {
+      head(p);
       L.push(
         pad('Scene', 20) +
           lp('avg FPS', 8) +
@@ -771,6 +985,7 @@
           lp('max', 7) +
           lp('>50ms', 7) +
           lp('CPU ms', 8) +
+          lp('GPU ms', 8) +
           lp('calls', 7) +
           lp('max', 7) +
           lp('tris', 9) +
@@ -793,6 +1008,7 @@
             lp(fmt(s.max), 7) +
             lp(s.stutter, 7) +
             lp(fmt(s.cpu, 1), 8) +
+            lp(s.gpu ? fmt(s.gpu.avg, 1) : '-', 8) +
             lp(fmt(s.calls), 7) +
             lp(fmt(s.callsMax), 7) +
             lp((s.tris / 1e6).toFixed(2) + 'M', 9) +
@@ -803,11 +1019,75 @@
             (s.error ? '  (' + s.error + ')' : '')
         );
       }
+      // the stutter log
+      const st = p.scenes.filter(s => s.stutters && s.stutters.n);
+      if (st.length) {
+        L.push('Stutters (frames over 50 ms; "parts" = the game loop\'s own timings in ms):');
+        for (const s of st) {
+          const c = s.stutters.causes;
+          const cs = [
+            c.chunks && `${c.chunks} with chunk builds`,
+            c.sites && `${c.sites} with a city or village build`,
+            c.shaders && `${c.shaders} with shader compiles`,
+            c.gc && `${c.gc} with garbage collection likely`,
+            c.gpu && `${c.gpu} with little game JS (GPU or browser)`,
+            c.other && `${c.other} with work outside the frame`,
+          ].filter(Boolean);
+          L.push(`  ${s.name}: ${s.stutters.n}${cs.length ? ' · ' + cs.join(' · ') : ''}`);
+          for (const w of s.stutters.worst)
+            L.push(
+              `    ${lp(w.t.toFixed(1) + ' s', 7)} ${lp(w.ms + ' ms', 7)}  CPU ${w.cpu} ms${w.parts.length ? ' (' + w.parts.map(([k, v]) => k + ' ' + v).join(', ') + ')' : ''} · ${w.why}`
+            );
+        }
+      } else if (p.scenes.some(s => s.stutters)) L.push('Stutters: none over 50 ms.');
+    }
+    for (const p of fxp) {
+      head(p);
+      L.push(
+        'What each effect costs: the same scene run again with one effect off. "saves" = average frame time saved against All on (the first run). All on again shows the noise.'
+      );
+      L.push(
+        pad('Scene / run', 32) +
+          lp('avg FPS', 8) +
+          lp('1% low', 8) +
+          lp('frame ms', 9) +
+          lp('saves', 8) +
+          lp('GPU ms', 8) +
+          lp('CPU ms', 8) +
+          lp('calls', 7) +
+          lp('tris', 9)
+      );
+      for (const id of FX_SCENES) {
+        const rows = p.scenes.filter(s => s.scene === id);
+        if (!rows.length) continue;
+        const base = rows.find(s => s.fx === 'all' && s.fps);
+        const bms = base ? 1000 / base.fps : null;
+        L.push(rows[0].name);
+        for (const s of rows) {
+          if (!s.fps) {
+            L.push(pad('  ' + (s.fxName || s.name), 32) + '  failed: ' + (s.error || '?'));
+            continue;
+          }
+          const ms = 1000 / s.fps;
+          L.push(
+            pad('  ' + s.fxName, 32) +
+              lp(fmt(s.fps, 1), 8) +
+              lp(fmt(s.low1, 1), 8) +
+              lp(fmt(ms, 1), 9) +
+              lp(bms && s.fx !== 'all' ? fmt(bms - ms, 1) : '', 8) +
+              lp(s.gpu ? fmt(s.gpu.avg, 1) : '-', 8) +
+              lp(fmt(s.cpu, 1), 8) +
+              lp(fmt(s.calls), 7) +
+              lp((s.tris / 1e6).toFixed(2) + 'M', 9)
+          );
+        }
+      }
     }
     L.push(
       '',
       'Notes: FPS is capped by the display (120 on a ProMotion MacBook). "CPU ms" is the game\'s JavaScript per frame; if it is far below the frame time, the GPU is the limit.',
-      '1% low = the average frame rate of the slowest 1% of frames. ">50ms" counts stutters. calls and tris are per frame, all passes (shadows, post, clouds) included.'
+      '1% low = the average frame rate of the slowest 1% of frames. ">50ms" counts stutters. calls and tris are per frame, all passes (shadows, post, clouds) included.',
+      '"GPU ms" is measured by the GPU timer when the browser has one ("-" when not). Garbage collection is a guess from a drop in the JS heap.'
     );
     const scenes = SCENES.map(s => `  ${s.name}: ${s.where}`);
     L.push('Scenes:', ...scenes);
@@ -862,12 +1142,18 @@
   }
 
   // ---------------------------------------------------------------- admin tab (Admin → Benchmark)
-  const UI = { passes: { low: true, medium: true, high: true, deck: true }, dur: 20 };
+  const UI = { passes: { low: false, medium: true, high: true, deck: false, effects: true }, dur: 10 }; // 0.1.2: Low and Deck sit at the Mac's 120 FPS cap, so they're off by default
   function adminHtml() {
     const all = jget(K_RES, []);
     const n = Object.values(UI.passes).filter(Boolean).length;
-    const mins = Math.round(n * (1.2 + (SCENES.length * (UI.dur + 7)) / 60));
-    let h = `<h4>Benchmark</h4><p class="note">Flies through the six heaviest scenes (${SCENES.map(s => s.name.toLowerCase()).join(', ')}), ${UI.dur} s each, and records frame rate, 1% lows, frame times, CPU time, draw calls, triangles, memory and load time. Each pass reloads the page. <b>Your journey save is set aside and put back at the end.</b> Keep the window the same size and in front; don't touch the mouse. Esc stops.</p>`;
+    const mins = Math.round(
+      Object.keys(UI.passes)
+        .filter(k => UI.passes[k])
+        .reduce((a, k) => a + 1.2 + ((PASSES[k].effects ? FX_SCENES.length * FX.length : SCENES.length) * (UI.dur + 7)) / 60, 0)
+    );
+    const full = isFull();
+    let h = `<h4>Benchmark</h4><p class="note">Flies through the six heaviest scenes (${SCENES.map(s => s.name.toLowerCase()).join(', ')}), ${UI.dur} s each, and records frame rate, 1% lows, frame times, CPU time, draw calls, triangles, memory and load time. Each pass reloads the page. <b>Your journey save is set aside and put back at the end.</b> Keep the window the same size and in front; don't touch the mouse. Esc stops.</p><p class="note"><b>Effects (High)</b> runs the forest and the pass ${FX.length} times each: with everything on, then with clouds, shadows, AO, reflections and sun rays switched off one at a time, then all five off, then everything on again (the gap between the two all-on runs is the noise), to show what each costs. Every pass also logs what ran in each frame over 50 ms (the stutter log), and GPU time per frame if the browser allows it.</p>`;
+    h += `<p class="note">${full ? `Full screen (${innerWidth} x ${innerHeight}): good.` : `<b>Not full screen</b> (window ${innerWidth} x ${innerHeight}, screen ${screen.width} x ${screen.height}). Runs are compared full screen: press the green button or Ctrl+Cmd+F first.`}</p>`;
     h += `<div class="row"><label>Passes</label>${Object.keys(PASSES)
       .map(k => `<button class="b ${UI.passes[k] ? 'on' : ''}" data-a="bench" data-k="pass" data-v="${k}">${PASSES[k].name}</button>`)
       .join('')}</div>`;

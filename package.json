@@ -3,6 +3,8 @@
   "private": true,
   "description": "Build tools only (the game itself has no npm dependencies; three.js is vendored).",
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "acorn": "^8.14.0",
     "esbuild": "0.28.2",
     "eslint-scope": "^8.2.0",

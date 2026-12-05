@@ -1,0 +1,6 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/make_amphora.mjs",
+  "notes": "Sample for the glTF pipeline; flat-shaded in the game later"
+}

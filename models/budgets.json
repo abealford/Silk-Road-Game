@@ -1,0 +1,12 @@
+{
+  "note": "Lodestone 0.1.2: provisional budgets, set for the Steam Deck (the floor). Revisit after the first Effects pass and in P4 (instancing, levels of detail). tris = triangles per level of detail (LOD0 nearest); lodAt = the distance in metres where each level takes over; tex = largest texture side in pixels; mats = most materials per model.",
+  "kinds": {
+    "props":     { "what": "small props: jars, sacks, crates, baskets, tools, pots",  "tris": [400, 120],          "lodAt": [0, 25],       "tex": 512,  "mats": 2 },
+    "large":     { "what": "large props: carts, stalls, tents, wells, boats",        "tris": [2000, 600, 150],    "lodAt": [0, 40, 120],  "tex": 1024, "mats": 3 },
+    "buildings": { "what": "building kit pieces: walls, roofs, doors, towers",       "tris": [1500, 400],         "lodAt": [0, 80],       "tex": 1024, "mats": 3 },
+    "trees":     { "what": "trees and big plants (flat impostors far off come in P4)", "tris": [3000, 800, 200],  "lodAt": [0, 40, 140],  "tex": 1024, "mats": 2 },
+    "animals":   { "what": "camels, horses, donkeys, sheep, birds",                  "tris": [4000, 1200, 300],   "lodAt": [0, 30, 90],   "tex": 1024, "mats": 2 },
+    "people":    { "what": "people (rigged later)",                                   "tris": [5000, 1500, 400],   "lodAt": [0, 25, 70],   "tex": 1024, "mats": 3 },
+    "landmarks": { "what": "one-off landmarks: Hagia Sophia, the Kaaba, great stupas", "tris": [20000, 5000, 1000], "lodAt": [0, 200, 700], "tex": 2048, "mats": 6 }
+  }
+}
