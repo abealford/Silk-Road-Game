@@ -345,30 +345,47 @@ import { MARKET_LAYER } from './markets_layer.js';
   });
   const upScene = new THREE.Scene();
   upScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), upMat));
+  // Lodestone 0.1.4: the scene's targets are kept for the last two sizes, so dynamic resolution's step up and its step
+  // back (a failed probe) reuse them instead of allocating new ones each time (allocations cost a long frame)
+  const RT_CACHE = [];
   function makeRT() {
     if (!POST) return;
     const dpr = iPR();
     const w = Math.max(1, Math.floor(vW() * dpr)),
       h = Math.max(1, Math.floor(vH() * dpr));
-    if (rt) {
-      if (rt.depthTexture) rt.depthTexture.dispose();
-      rt.dispose();
-    }
-    if (outRT) {
-      outRT.dispose();
-      outRT = null;
-    }
     const ow = Math.floor(vW() * renderer.getPixelRatio()),
       oh = Math.floor(vH() * renderer.getPixelRatio());
-    if (w < ow - 1 || h < oh - 1) {
-      outRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const key = w + 'x' + h + ':' + Q.msaa + ':' + ow + 'x' + oh;
+    let set = null;
+    for (let i = 0; i < RT_CACHE.length; i++)
+      if (RT_CACHE[i].key === key) {
+        set = RT_CACHE.splice(i, 1)[0];
+        break;
+      }
+    if (!set) {
+      const up = w < ow - 1 || h < oh - 1;
+      set = {
+        key,
+        rt: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa }),
+        outRT: up ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }) : null,
+      };
+      set.rt.depthTexture = new THREE.DepthTexture(w, h);
+      set.rt.depthTexture.type = THREE.UnsignedIntType;
+    }
+    RT_CACHE.unshift(set);
+    while (RT_CACHE.length > 2) {
+      const old = RT_CACHE.pop();
+      old.rt.depthTexture.dispose();
+      old.rt.dispose();
+      if (old.outRT) old.outRT.dispose();
+    }
+    rt = set.rt;
+    outRT = set.outRT;
+    if (outRT) {
       upMat.uniforms.tSrc.value = outRT.texture;
       upMat.uniforms.uPx.value.set(1 / w, 1 / h);
     }
-    rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa });
     postMat.uniforms.tDiffuse.value = rt.texture;
-    rt.depthTexture = new THREE.DepthTexture(w, h);
-    rt.depthTexture.type = THREE.UnsignedIntType;
     postMat.uniforms.tDepth.value = rt.depthTexture;
     postMat.uniforms.uTexel.value.set(1 / w, 1 / h); // gfx-skies: clouds, rain and the final pass read the scene's depth
     if (typeof SK !== 'undefined' && SK) {
@@ -384,8 +401,9 @@ import { MARKET_LAYER } from './markets_layer.js';
   // (median under 80% of the target) it raises it 5%. Behind a cap or vsync the headroom can't be seen, so after a few
   // steady seconds it tries one step up and keeps it if frames stay on time; if not, it goes back and waits twice as long
   // before trying again (4 s, then 8, 16, up to 60 s).
-  const DYN = { win: [], prevAt: 0, stable: 0, probe: null, backoff: 4, hold: 0, changes: 0, fpsN: 0, fpsT: 0, fps: 0 };
+  const DYN = { win: [], prevAt: 0, stable: 0, probe: null, backoff: 6, hold: 0, changes: 0, probes: 0, fails: 0, fpsN: 0, fpsT: 0, fps: 0 };
   const STEP = 0.05;
+  const DYN_AIM = 1000 / 66;
   function setScale(s, why) {
     s = Math.round(clamp(s, 0.5, 1) * 20) / 20;
     if (Math.abs(s - RS.scale) < 0.001) return false;
@@ -419,13 +437,16 @@ import { MARKET_LAYER } from './markets_layer.js';
       q75 = a[22];
     const span = a.reduce((s, v) => s + v, 0) / 1000;
     DYN.win = [];
-    const T = 1000 / (RS.cap || 60);
-    if (q75 > T * 1.12) {
+    // Lodestone 0.1.4: without a cap, aim at about 66 FPS (10% above 60), so the slow frames still land near 60 and the
+    // 1% lows have room; "slow" is the slower quarter running over the aim by 5% (0.1.3: over 60 FPS by 12%, ~53 FPS)
+    const T = RS.cap ? 1000 / RS.cap : DYN_AIM;
+    if (q75 > T * (RS.cap ? 1.12 : 1.05)) {
       if (DYN.probe !== null) {
         // the last step up didn't hold: go back, and wait longer before the next try
         setScale(DYN.probe, 'probe failed');
         DYN.probe = null;
         DYN.backoff = Math.min(60, DYN.backoff * 2);
+        DYN.fails++;
       } else if (RS.scale > Q.rsMin + 0.001) {
         const want = RS.scale * Math.sqrt((T * 0.95) / q75);
         setScale(Math.max(Q.rsMin, Math.min(RS.scale - STEP, Math.max(want, RS.scale - 0.2))), 'slow');
@@ -435,7 +456,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     }
     if (DYN.probe !== null) {
       DYN.probe = null; // the step up held
-      DYN.backoff = Math.max(4, DYN.backoff * 0.75);
+      DYN.backoff = Math.max(6, DYN.backoff * 0.75);
     }
     if (RS.scale >= 1 - 0.001) {
       DYN.stable = 0;
@@ -447,8 +468,10 @@ import { MARKET_LAYER } from './markets_layer.js';
       return;
     }
     DYN.stable += span;
-    if (DYN.stable >= DYN.backoff) {
+    // without a cap, a slower quarter already within 3% of the aim means a step up would fail: don't spend frames on it
+    if (DYN.stable >= DYN.backoff && (RS.cap || q75 < T * 0.97)) {
       DYN.probe = RS.scale;
+      DYN.probes++;
       setScale(RS.scale + STEP, 'probe');
       DYN.stable = 0;
     }
@@ -463,7 +486,7 @@ import { MARKET_LAYER } from './markets_layer.js';
         if (o.scale === 'auto') {
           RS.mode = 'auto';
           DYN.probe = null;
-          DYN.backoff = 4;
+          DYN.backoff = 6;
           DYN.stable = 0;
           setScale(Q.rs0, 'setting') || makeRT();
         } else {
@@ -494,6 +517,8 @@ import { MARKET_LAYER } from './markets_layer.js';
         px: rt ? rt.width + ' x ' + rt.height : Math.round(vW() * pr * RS.scale) + ' x ' + Math.round(vH() * pr * RS.scale),
         fps: DYN.fps,
         changes: DYN.changes,
+        probes: DYN.probes,
+        fails: DYN.fails,
         backoff: DYN.backoff,
       };
     },
@@ -528,15 +553,40 @@ import { MARKET_LAYER } from './markets_layer.js';
   const sun = new THREE.DirectionalLight(0xffe2b0, 3.0);
   scene.add(sun);
   scene.add(sun.target);
+  // Lodestone 0.1.4: the sun's shadow box is 128 m wide instead of 160 and sits 24 m ahead of the player along the view, so
+  // shadows reach 88 m ahead (was 80), 64 m to the sides and 40 m behind (were 80): far fewer casters behind the camera. The map
+  // shrinks with the box (High 2048 -> 1640, Medium 1024 -> 820), so a shadow texel stays 7.8 cm and the shadows look the same.
+  // The box moves in whole texels (in the light's own axes), so shadow edges don't crawl as you walk or turn.
+  const SUN_BOX = { half: 64, ahead: 24 };
+  const shSize = q => Math.round(((q || 1024) * (2 * SUN_BOX.half)) / 160 / 8) * 8;
   sun.castShadow = Q.shadow > 0;
-  sun.shadow.mapSize.set(Q.shadow || 1024, Q.shadow || 1024);
+  sun.shadow.mapSize.set(shSize(Q.shadow), shSize(Q.shadow));
   const sc = sun.shadow.camera;
-  sc.left = -80;
-  sc.right = 80;
-  sc.top = 80;
-  sc.bottom = -80;
+  sc.left = -SUN_BOX.half;
+  sc.right = SUN_BOX.half;
+  sc.top = SUN_BOX.half;
+  sc.bottom = -SUN_BOX.half;
   sc.near = 1;
   sc.far = 1800;
+  const _sbT = new THREE.Vector3(),
+    _sbX = new THREE.Vector3(),
+    _sbY = new THREE.Vector3(),
+    _sbUp = new THREE.Vector3(0, 1, 0);
+  function placeSunBox() {
+    const L = GFX.lightDir;
+    _sbT.set(player.x - Math.sin(player.yaw) * SUN_BOX.ahead, player.y, player.z - Math.cos(player.yaw) * SUN_BOX.ahead);
+    // snap the box centre to whole shadow texels across the light's view (its depth axis needs no snapping)
+    _sbX.crossVectors(_sbUp, L);
+    if (_sbX.lengthSq() < 1e-6) _sbX.set(1, 0, 0);
+    _sbX.normalize();
+    _sbY.crossVectors(L, _sbX).normalize();
+    const tx = (2 * SUN_BOX.half) / sun.shadow.mapSize.x;
+    const a = _sbT.dot(_sbX),
+      b = _sbT.dot(_sbY);
+    _sbT.addScaledVector(_sbX, Math.round(a / tx) * tx - a).addScaledVector(_sbY, Math.round(b / tx) * tx - b);
+    sun.target.position.copy(_sbT);
+    sun.position.set(_sbT.x + L.x * 800, _sbT.y + L.y * 800, _sbT.z + L.z * 800);
+  }
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.5;
   const SUN_DIR = new THREE.Vector3(-0.62, 0.52, 0.58).normalize();
@@ -1215,7 +1265,7 @@ import { MARKET_LAYER } from './markets_layer.js';
   // one geometry from the old vertex-coloured pieces (pos, col, sway) plus the new textured trees T (or null)
   function vegGeo(pos, col, sway, T) {
     const n0 = pos.length / 3,
-      n1 = T ? T.pos.length / 3 : 0,
+      n1 = T ? T.n : 0,
       N = n0 + n1;
     const P = new Float32Array(N * 3),
       C = new Float32Array(N * 3),
@@ -1225,12 +1275,53 @@ import { MARKET_LAYER } from './markets_layer.js';
     P.set(pos);
     C.set(col);
     S.set(sway);
+    let NR = null;
     if (n1) {
-      P.set(T.pos, n0 * 3);
-      C.set(T.col, n0 * 3);
-      S.set(T.sw, n0);
-      UV.set(T.uv, n0 * 2);
-      CE.set(T.cell, n0 * 4);
+      // the textured trees: each placement is (variant, x, base y, z, scale, cos, sin, red tint, tint)
+      NR = new Float32Array(n1 * 3);
+      const L = T.list;
+      let o = n0;
+      for (let q = 0; q < L.length; q += 9) {
+        const v = L[q],
+          x = L[q + 1],
+          yb = L[q + 2],
+          z = L[q + 3],
+          s = L[q + 4],
+          c = L[q + 5],
+          sn = L[q + 6],
+          tr = L[q + 7],
+          tint = L[q + 8];
+        const vp = v.pos,
+          vn = v.nrm,
+          vc = v.col,
+          vs = v.sw,
+          vu = v.uv,
+          ve = v.cell,
+          n = vp.length / 3;
+        for (let i = 0, j = 0; i < n; i++, j += 3, o++) {
+          const lx = vp[j],
+            ly = vp[j + 1],
+            lz = vp[j + 2],
+            o3 = o * 3,
+            r3 = (o - n0) * 3;
+          P[o3] = x + (lx * c + lz * sn) * s;
+          P[o3 + 1] = yb + ly * s;
+          P[o3 + 2] = z + (-lx * sn + lz * c) * s;
+          NR[r3] = vn[j] * c + vn[j + 2] * sn;
+          NR[r3 + 1] = vn[j + 1];
+          NR[r3 + 2] = -vn[j] * sn + vn[j + 2] * c;
+          C[o3] = vc[j] * tr;
+          C[o3 + 1] = vc[j + 1] * tint;
+          C[o3 + 2] = vc[j + 2] * tint;
+          S[o] = vs[i] * s;
+          UV[o * 2] = vu[i * 2];
+          UV[o * 2 + 1] = vu[i * 2 + 1];
+          CE[o * 4] = ve[i * 4];
+          CE[o * 4 + 1] = ve[i * 4 + 1];
+          CE[o * 4 + 2] = ve[i * 4 + 2];
+          CE[o * 4 + 3] = ve[i * 4 + 3];
+        }
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -1238,8 +1329,28 @@ import { MARKET_LAYER } from './markets_layer.js';
     g.setAttribute('aSway', new THREE.BufferAttribute(S, 1));
     g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
     g.setAttribute('aCell', new THREE.BufferAttribute(CE, 4));
-    g.computeVertexNormals();
-    if (n1) g.attributes.normal.array.set(T.nrm, n0 * 3);
+    // flat normals for the old vertex-coloured pieces (as computeVertexNormals gives them); the trees bring their own
+    const NA = new Float32Array(N * 3);
+    for (let a = 0; a + 8 < n0 * 3; a += 9) {
+      const abx = P[a] - P[a + 3],
+        aby = P[a + 1] - P[a + 4],
+        abz = P[a + 2] - P[a + 5],
+        cbx = P[a + 6] - P[a + 3],
+        cby = P[a + 7] - P[a + 4],
+        cbz = P[a + 8] - P[a + 5];
+      let nx = cby * abz - cbz * aby,
+        ny = cbz * abx - cbx * abz,
+        nz = cbx * aby - cby * abx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l;
+      ny /= l;
+      nz /= l;
+      NA[a] = NA[a + 3] = NA[a + 6] = nx;
+      NA[a + 1] = NA[a + 4] = NA[a + 7] = ny;
+      NA[a + 2] = NA[a + 5] = NA[a + 8] = nz;
+    }
+    if (n1) NA.set(NR, n0 * 3);
+    g.setAttribute('normal', new THREE.BufferAttribute(NA, 3));
     g.computeBoundingSphere();
     return g;
   }
@@ -1773,11 +1884,45 @@ import { MARKET_LAYER } from './markets_layer.js';
       }
     }
     if (b.empty) return;
-    const m = new THREE.Mesh(b.geometry(), objMat);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    m.frustumCulled = false;
-    scene.add(m);
+    // Lodestone 0.1.4: every bridge in the world was one mesh drawn every frame (67,000 triangles, in the view, the sun's
+    // shadow and all six of the fire's): now one mesh per 512 m square, so only the bridges in view (or in a shadow) draw
+    for (const g of splitGeo(b.geometry(), 512)) {
+      const m = new THREE.Mesh(g, objMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      scene.add(m);
+    }
+  }
+  // a non-indexed geometry cut into squares of `cell` metres (each triangle goes where its first corner is)
+  function splitGeo(geo, cell) {
+    const P = geo.attributes.position.array,
+      names = Object.keys(geo.attributes),
+      buckets = new Map();
+    for (let t = 0; t < P.length / 9; t++) {
+      const k = Math.floor(P[t * 9] / cell) + ',' + Math.floor(P[t * 9 + 2] / cell);
+      let a = buckets.get(k);
+      if (!a) buckets.set(k, (a = []));
+      a.push(t);
+    }
+    const out = [];
+    for (const tris of buckets.values()) {
+      const g = new THREE.BufferGeometry();
+      for (const nm of names) {
+        const src = geo.attributes[nm],
+          sz = src.itemSize,
+          A = new Float32Array(tris.length * 3 * sz);
+        let o = 0;
+        for (const t of tris) {
+          A.set(src.array.subarray(t * 3 * sz, (t + 1) * 3 * sz), o);
+          o += 3 * sz;
+        }
+        g.setAttribute(nm, new THREE.BufferAttribute(A, sz));
+      }
+      g.computeBoundingSphere();
+      out.push(g);
+    }
+    geo.dispose();
+    return out;
   }
 
   // ---------- colliders ----------
@@ -2585,27 +2730,24 @@ import { MARKET_LAYER } from './markets_layer.js';
       return [im, null];
     }
     // v22.1 textured trees (trunks, branches, alpha-cut leaf cards) go in their own arrays and join the chunk mesh at the end
-    const T = { pos: [], nrm: [], col: [], uv: [], cell: [], sw: [] };
-    function placeTK(type, x, h, z, s, ry, tint, tr, vi) {
+    const T = { list: [], n: 0 };
+    const TT = T;
+    // Lodestone 0.1.4: on LOD 0 the low growth (undergrowth, grass tufts, flowers, pebbles) goes in its own mesh that
+    // casts no shadow; only the trees (and orchards) throw shadows. Farther chunks keep one mesh (no shadows there anyway).
+    const lowSplit = lod === 0;
+    const LT = lowSplit ? { list: [], n: 0 } : T;
+    const lpos = lowSplit ? [] : pos,
+      lcol = lowSplit ? [] : col,
+      lsway = lowSplit ? [] : sway;
+    function placeTK(type, x, h, z, s, ry, tint, tr, vi, T = TT) {
       if (!TK.state.ready) return false;
       const vs = TK.variants(type, lod === 0 ? 0 : 1);
       if (!vs) return false;
       const v = vs[vi === undefined ? (rng() * vs.length) | 0 : vi % vs.length];
-      const c = Math.cos(ry),
-        sn = Math.sin(ry),
-        n = v.pos.length / 3,
-        yb = h - 0.15;
-      for (let i = 0, j = 0; i < n; i++, j += 3) {
-        const lx = v.pos[j],
-          ly = v.pos[j + 1],
-          lz = v.pos[j + 2];
-        T.pos.push(x + (lx * c + lz * sn) * s, yb + ly * s, z + (-lx * sn + lz * c) * s);
-        T.nrm.push(v.nrm[j] * c + v.nrm[j + 2] * sn, v.nrm[j + 1], -v.nrm[j] * sn + v.nrm[j + 2] * c);
-        T.col.push(v.col[j] * tr, v.col[j + 1] * tint, v.col[j + 2] * tint);
-        T.sw.push(v.sw[i] * s);
-        T.uv.push(v.uv[i * 2], v.uv[i * 2 + 1]);
-        T.cell.push(v.cell[i * 4], v.cell[i * 4 + 1], v.cell[i * 4 + 2], v.cell[i * 4 + 3]);
-      }
+      // Lodestone 0.1.4: only the placement is recorded here; vegGeo writes the vertices straight into the typed arrays
+      // (same numbers as before, without growing six JS arrays vertex by vertex: forest chunks build much faster)
+      T.list.push(v, x, h - 0.15, z, s, Math.cos(ry), Math.sin(ry), tr, tint);
+      T.n += v.pos.length / 3;
       return true;
     }
     // forests are denser: where the biome is thickly wooded the chunk gets more tries
@@ -2715,7 +2857,8 @@ import { MARKET_LAYER } from './markets_layer.js';
             ur = rng() * 6.28;
           const useFern = lushDom && rng() < 0.65;
           if (lod !== 0 && useFern) continue;
-          if (placeTK(useFern ? 'fern' : 'shrub', ux, uh + 0.1, uz, useFern ? 0.8 + rng() * 0.7 : 0.5 + rng() * 0.45, ur, ut, ut)) continue;
+          if (placeTK(useFern ? 'fern' : 'shrub', ux, uh + 0.1, uz, useFern ? 0.8 + rng() * 0.7 : 0.5 + rng() * 0.45, ur, ut, ut, undefined, LT))
+            continue;
           const ug = lod === 0 ? B.treeGeo('shrub') : B.treeGeoLow('shrub');
           if (!ug) continue;
           const us = 0.5 + rng() * 0.45,
@@ -2727,9 +2870,9 @@ import { MARKET_LAYER } from './markets_layer.js';
             const lx = UP[v],
               ly = UP[v + 1],
               lz = UP[v + 2];
-            pos.push(ux + lx * uc + lz * un, uh - 0.1 + ly * us, uz - lx * un + lz * uc);
-            col.push(UC[v] * ut, UC[v + 1] * ut, UC[v + 2] * ut);
-            sway.push(ly * us);
+            lpos.push(ux + lx * uc + lz * un, uh - 0.1 + ly * us, uz - lx * un + lz * uc);
+            lcol.push(UC[v] * ut, UC[v + 1] * ut, UC[v + 2] * ut);
+            lsway.push(ly * us);
           }
         }
       }
@@ -2825,12 +2968,12 @@ import { MARKET_LAYER } from './markets_layer.js';
           const lx = P[v],
             ly = P[v + 1],
             lz = P[v + 2];
-          pos.push(x + lx * cs + lz * sn, h - 0.04 + ly * s, z - lx * sn + lz * cs);
+          lpos.push(x + lx * cs + lz * sn, h - 0.04 + ly * s, z - lx * sn + lz * cs);
           if (base && type === 'grass') {
             const t = ly > 0.1 ? 1.35 : 0.8;
-            col.push(base[0] * t, base[1] * t, base[2] * t);
-          } else col.push(Cc[v], Cc[v + 1], Cc[v + 2]);
-          sway.push(type === 'pebbles' ? 0 : ly * 3);
+            lcol.push(base[0] * t, base[1] * t, base[2] * t);
+          } else lcol.push(Cc[v], Cc[v + 1], Cc[v + 2]);
+          lsway.push(type === 'pebbles' ? 0 : ly * 3);
         }
       }
     }
@@ -2853,19 +2996,25 @@ import { MARKET_LAYER } from './markets_layer.js';
       }
       if (!b.empty) {
         pm = new THREE.Mesh(b.geometry(), objMat);
-        pm.castShadow = true;
+        pm.castShadow = lod === 0; // Lodestone 0.1.4: beyond LOD 0 they're outside the sun's shadow box anyway
         pm.receiveShadow = true;
       }
     }
     W.cityCand = null;
     let vm = null;
-    if (pos.length || T.pos.length) {
-      vm = new THREE.Mesh(vegGeo(pos, col, sway, T.pos.length ? T : null), vegMat);
+    if (pos.length || T.n) {
+      vm = new THREE.Mesh(vegGeo(pos, col, sway, T.n ? T : null), vegMat);
       vm.castShadow = lod === 0;
       vm.receiveShadow = true;
       vm.customDepthMaterial = vegDepth;
     }
-    return [vm, pm];
+    let lm = null;
+    if (lowSplit && (lpos.length || LT.n)) {
+      lm = new THREE.Mesh(vegGeo(lpos, lcol, lsway, LT.n ? LT : null), vegMat);
+      lm.castShadow = false;
+      lm.receiveShadow = true;
+    }
+    return [vm, pm, lm];
   }
   function desiredLod(d) {
     return d < 140 ? 0 : d < 540 ? 1 : 2;
@@ -2875,23 +3024,110 @@ import { MARKET_LAYER } from './markets_layer.js';
       dz = clamp(pz, cz * CH, cz * CH + CH) - pz;
     return Math.hypot(dx, dz);
   }
+  // Lodestone 0.1.4: far chunks (LOD 2, past 540 m) aren't drawn one by one: their ground and their far trees are joined
+  // into blocks of 4 x 4 chunks (512 m), two draws per block instead of two per chunk (the pass drew ~600 far chunks)
+  const FB = 4;
+  const fblocks = new Map();
+  function mergeGeos(geos) {
+    const g0 = geos[0];
+    const names = Object.keys(g0.attributes);
+    const out = new THREE.BufferGeometry();
+    let nv = 0;
+    for (const g of geos) nv += g.attributes.position.count;
+    for (const nm of names) {
+      const sz = g0.attributes[nm].itemSize;
+      const A = new Float32Array(nv * sz);
+      let o = 0;
+      for (const g of geos) {
+        A.set(g.attributes[nm].array, o);
+        o += g.attributes[nm].count * sz;
+      }
+      out.setAttribute(nm, new THREE.BufferAttribute(A, sz));
+    }
+    if (g0.index) {
+      let ni = 0;
+      for (const g of geos) ni += g.index.count;
+      const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let o = 0,
+        base = 0;
+      for (const g of geos) {
+        const src = g.index.array;
+        for (let i = 0; i < src.length; i++) I[o + i] = src[i] + base;
+        o += src.length;
+        base += g.attributes.position.count;
+      }
+      out.setIndex(new THREE.BufferAttribute(I, 1));
+    }
+    out.computeBoundingSphere();
+    return out;
+  }
+  function fbFlush() {
+    for (const [k, b] of fblocks) {
+      if (!b.dirty) continue;
+      b.dirty = false;
+      for (const m of [b.terrain, b.imp])
+        if (m) {
+          scene.remove(m);
+          m.geometry.dispose();
+        }
+      b.terrain = b.imp = null;
+      if (!b.chunks.size) {
+        fblocks.delete(k);
+        continue;
+      }
+      const tg = [],
+        ig = [];
+      for (const c of b.chunks) {
+        if (c.terrain) tg.push(c.terrain.geometry);
+        if (c.veg) ig.push(c.veg.geometry);
+      }
+      if (tg.length) {
+        b.terrain = new THREE.Mesh(mergeGeos(tg), terrainMat);
+        b.terrain.receiveShadow = true;
+        b.terrain.castShadow = false;
+        scene.add(b.terrain);
+      }
+      if (ig.length) {
+        b.imp = new THREE.Mesh(mergeGeos(ig), vegMat);
+        b.imp.receiveShadow = false;
+        scene.add(b.imp);
+      }
+    }
+  }
   function buildChunk(cx, cz, lod) {
     const key = chKey(cx, cz);
     let c = chunks.get(key);
     const terrain = buildTerrain(cx, cz, lod);
     let veg = null,
-      props = null;
-    if (lod <= 1 || Q.imp) [veg, props] = buildVeg(cx, cz, lod);
+      props = null,
+      low = null;
+    if (lod <= 1 || Q.imp) [veg, props, low] = buildVeg(cx, cz, lod);
     if (c) disposeChunk(c);
     PROF.n('chunk');
-    c = { cx, cz, lod, terrain, veg, props };
+    c = { cx, cz, lod, terrain, veg, props, low, block: null };
+    if (lod === 2) {
+      const bk = chKey(Math.floor(cx / FB), Math.floor(cz / FB));
+      let b = fblocks.get(bk);
+      if (!b) fblocks.set(bk, (b = { chunks: new Set(), dirty: true, terrain: null, imp: null }));
+      b.chunks.add(c);
+      b.dirty = true;
+      c.block = b;
+      chunks.set(key, c);
+      return;
+    }
     scene.add(terrain);
     if (veg) scene.add(veg);
     if (props) scene.add(props);
+    if (low) scene.add(low);
     chunks.set(key, c);
   }
   function disposeChunk(c) {
-    for (const m of [c.terrain, c.veg, c.props])
+    if (c.block) {
+      c.block.chunks.delete(c);
+      c.block.dirty = true;
+      c.block = null;
+    }
+    for (const m of [c.terrain, c.veg, c.props, c.low])
       if (m) {
         scene.remove(m);
         m.geometry.dispose();
@@ -2928,6 +3164,7 @@ import { MARKET_LAYER } from './markets_layer.js';
         chunks.delete(k);
       }
     }
+    fbFlush();
     return need.length;
   }
 
@@ -4907,7 +5144,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     applyView();
     sun.castShadow = Q.shadow > 0;
     if (Q.shadow) {
-      sun.shadow.mapSize.set(Q.shadow, Q.shadow);
+      sun.shadow.mapSize.set(shSize(Q.shadow), shSize(Q.shadow));
       if (sun.shadow.map) {
         sun.shadow.map.dispose();
         sun.shadow.map = null;
@@ -7034,10 +7271,17 @@ import { MARKET_LAYER } from './markets_layer.js';
       sh = Q.bloom < 1 ? 3 : 2,
       ao = Q.ao ? 1 : 0;
     if (bl && bl.w === w && bl.h === h && bl.sh === sh && bl.ao === ao) return;
-    if (bl) for (const t of bl.t) t.dispose();
-    const mk = d => new THREE.WebGLRenderTarget(Math.max(1, w >> d), Math.max(1, h >> d), { type: THREE.HalfFloatType, depthBuffer: false });
-    bl = { w, h, sh, ao, t: [mk(sh), mk(sh), mk(sh + 1), mk(sh + 1), mk(sh), mk(sh), mk(sh)].concat(ao ? [mk(1), mk(1)] : []) };
+    // Lodestone 0.1.4: the last two sizes are kept (dynamic resolution steps back and forth between them)
+    const old = BL_CACHE.findIndex(b => b.w === w && b.h === h && b.sh === sh && b.ao === ao);
+    if (old >= 0) bl = BL_CACHE.splice(old, 1)[0];
+    else {
+      const mk = d => new THREE.WebGLRenderTarget(Math.max(1, w >> d), Math.max(1, h >> d), { type: THREE.HalfFloatType, depthBuffer: false });
+      bl = { w, h, sh, ao, t: [mk(sh), mk(sh), mk(sh + 1), mk(sh + 1), mk(sh), mk(sh), mk(sh)].concat(ao ? [mk(1), mk(1)] : []) };
+    }
+    BL_CACHE.unshift(bl);
+    while (BL_CACHE.length > 2) for (const t of BL_CACHE.pop().t) t.dispose();
   }
+  const BL_CACHE = [];
   function pass(mat, target) {
     blQuad.material = mat;
     renderer.setRenderTarget(target);
@@ -7124,6 +7368,34 @@ import { MARKET_LAYER } from './markets_layer.js';
   const sunScr = new THREE.Vector3();
   const SK_BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   SK_BLANK.needsUpdate = true;
+  // Lodestone 0.1.4: the fire's cube shadow (6 views) is drawn here, at most 20 times a second, with only what can throw a
+  // shadow in firelight 26 m across: the ground chunks, the trees of far chunks and the scattered boulders are left out
+  // (in 0.1.3 every one of them was drawn six times a frame: 1.25 M triangles on Medium became 4.1 M on High)
+  const _fsOff = [];
+  // it runs inside the renderer's own shadow step (three.js can only draw shadows while a frame is being rendered)
+  const shadowRender = renderer.shadowMap.render.bind(renderer.shadowMap);
+  renderer.shadowMap.render = (lights, scn, cam) => {
+    if (fireL && fireL.userData.redraw && scn === scene) {
+      fireL.userData.redraw = false;
+      if (fireL.visible && fireL.intensity > 0 && fireL.castShadow && lights.includes(fireL)) {
+        for (const c of chunks.values()) {
+          if (c.terrain && c.terrain.castShadow) _fsOff.push(c.terrain);
+          if (c.veg && c.veg.castShadow && chunkDist(c.cx, c.cz, fireL.position.x, fireL.position.z) > 30) _fsOff.push(c.veg);
+        }
+        for (const k in rmesh) if (rmesh[k].castShadow) _fsOff.push(rmesh[k]);
+        for (const m of _fsOff) m.castShadow = false;
+        fireL.shadow.needsUpdate = true;
+        GFX.fireShadowN = (GFX.fireShadowN || 0) + 1; // test hook: how often the fire's shadow was drawn
+        try {
+          shadowRender([fireL], scn, cam);
+        } finally {
+          for (const m of _fsOff) m.castShadow = true;
+          _fsOff.length = 0;
+        }
+      }
+    }
+    shadowRender(lights, scn, cam); // the sun (the fire's map is only redrawn above)
+  };
   GFX.render = () => {
     {
       // Lodestone 0.1.2: the sun's shadows can be switched off for the benchmark's effects pass (a change recompiles the shaders once)
@@ -7430,7 +7702,7 @@ import { MARKET_LAYER } from './markets_layer.js';
       pu.uLift.value.set(0.004, 0.008, 0.02).multiplyScalar(gk * (0.6 + night * 0.8));
       pu.uSat.value = 1 + (palCur.sat * (1 + 0.06 * gold - 0.03 * noon - 0.08 * over) - 1) * gk;
       ATMOS.soft[0] = ATM.soft ? 0.07 : 0;
-      ATMOS.soft[2] = 160;
+      ATMOS.soft[2] = SUN_BOX.half * 2;
       ATMOS.soft[3] = 1799;
     } // soft shadows: the main shadow box (sc)
     if (SK) {
@@ -8722,6 +8994,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     if (fireL) fireL.visible = !!(Q.fsh && Q.shadow);
   }
   setupPointLights();
+  GFX.fireLight = () => fireL; // test hook
 
   // ---- per-site decor: flags, lanterns, market stalls with awnings, stork nests, water wheels, windmills ----
   const RED_LANTERN = { chinese: 1, song: 1, sea: 1, tibet: 1, mongol: 1 };
@@ -9588,11 +9861,19 @@ import { MARKET_LAYER } from './markets_layer.js';
       const on = fireL.userData.on && fireL.visible;
       fireL.intensity = on ? 12 * DN.night * flick(fireL.userData.base.x, 1.4) : 0;
       if (on) {
-        fireL.position.copy(fireL.userData.base);
-        fireL.position.x += Math.sin(t * 7.3) * 0.05;
-        fireL.position.z += Math.cos(t * 6.1) * 0.05;
-        fireL.position.y += Math.sin(t * 11) * 0.04;
-        fireL.shadow.needsUpdate = true;
+        // Lodestone 0.1.4: the flame's sway (and so the shadows' dance) moves 20 times a second instead of every frame,
+        // and the fire's shadow is drawn only then (in the shadow step, below GFX.render), without the ground and far trees
+        const u = fireL.userData;
+        u.acc = (u.acc || 0) + dt;
+        if (u.acc >= 0.05 || u.drawnAt === undefined || u.drawnAt.distanceToSquared(u.base) > 0.01) {
+          u.acc = 0;
+          fireL.position.copy(u.base);
+          fireL.position.x += Math.sin(t * 7.3) * 0.05;
+          fireL.position.z += Math.cos(t * 6.1) * 0.05;
+          fireL.position.y += Math.sin(t * 11) * 0.04;
+          u.redraw = true;
+          u.drawnAt = (u.drawnAt || new THREE.Vector3()).copy(u.base);
+        }
       }
     }
     for (const s of builtFx)
@@ -10098,17 +10379,29 @@ import { MARKET_LAYER } from './markets_layer.js';
   }
   const RKINDS = ['b0', 'b1', 'b2', 'slab'];
   const RCAP = { b0: 2500, b1: 2500, b2: 1500, slab: 900 };
-  const rmesh = {};
+  // Lodestone 0.1.4: two sets per kind: boulders (1.1 m and up, and slabs) near the player cast shadows; small rocks and
+  // far boulders don't (rmeshN). Small rocks stop at 180 m (a few pixels there, in the haze).
+  const rmesh = {},
+    rmeshN = {};
+  const ROCK_SH = 110,
+    ROCK_SMALL = 180;
+  let rockAt = null;
   for (const [i, k] of RKINDS.entries()) {
-    const m = new THREE.InstancedMesh(rockGeo(i + 1, k === 'slab' ? 'slab' : 'b'), rockMat, RCAP[k]);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.frustumCulled = false;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    m.count = 0;
-    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(RCAP[k] * 3).fill(1), 3);
-    scene.add(m);
-    rmesh[k] = m;
+    const g = rockGeo(i + 1, k === 'slab' ? 'slab' : 'b');
+    for (const [set, sh] of [
+      [rmesh, true],
+      [rmeshN, false],
+    ]) {
+      const m = new THREE.InstancedMesh(g, rockMat, RCAP[k]);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.castShadow = sh;
+      m.receiveShadow = true;
+      m.count = 0;
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(RCAP[k] * 3).fill(1), 3);
+      scene.add(m);
+      set[k] = m;
+    }
   }
   const ROCKC = {
     sand: 0xb08858,
@@ -10218,22 +10511,30 @@ import { MARKET_LAYER } from './markets_layer.js';
         }
       }
   }
-  function rebuildRocks() {
+  function rebuildRocks(px, pz) {
+    rockAt = [px, pz];
     for (const k of RKINDS) {
-      const m = rmesh[k];
-      const e = m.instanceMatrix.array,
-        ca = m.instanceColor.array;
-      let n = 0;
       const cap = RCAP[k];
+      const ms = [rmesh[k], rmeshN[k]],
+        n = [0, 0];
       for (const c of rcells.values()) {
         const L = c[k];
-        for (let i = 0; i < L.length && n < cap; i += 9) {
+        for (let i = 0; i < L.length; i += 9) {
+          const s = L[i + 4],
+            d = Math.hypot(L[i] - px, L[i + 2] - pz);
+          const big = s >= 1.1 || k === 'slab';
+          if (!big && d > ROCK_SMALL) continue;
+          const j = big && d < ROCK_SH ? 0 : 1;
+          if (n[j] >= cap) continue;
+          const m = ms[j];
+          const e = m.instanceMatrix.array,
+            ca = m.instanceColor.array;
           const ry = L[i + 3],
-            s = L[i + 4],
             sy = L[i + 5] * s,
             co = Math.cos(ry) * s,
             si = Math.sin(ry) * s,
-            o = n * 16;
+            q = n[j],
+            o = q * 16;
           e[o] = co;
           e[o + 1] = 0;
           e[o + 2] = -si;
@@ -10250,16 +10551,19 @@ import { MARKET_LAYER } from './markets_layer.js';
           e[o + 13] = L[i + 1];
           e[o + 14] = L[i + 2];
           e[o + 15] = 1;
-          ca[n * 3] = L[i + 6];
-          ca[n * 3 + 1] = L[i + 7];
-          ca[n * 3 + 2] = L[i + 8];
-          n++;
+          ca[q * 3] = L[i + 6];
+          ca[q * 3 + 1] = L[i + 7];
+          ca[q * 3 + 2] = L[i + 8];
+          n[j]++;
         }
       }
-      m.count = n;
-      m.visible = n > 0;
-      m.instanceMatrix.needsUpdate = true;
-      m.instanceColor.needsUpdate = true;
+      for (let j = 0; j < 2; j++) {
+        const m = ms[j];
+        m.count = n[j];
+        m.visible = n[j] > 0;
+        m.instanceMatrix.needsUpdate = true;
+        m.instanceColor.needsUpdate = true;
+      }
     }
   }
   let rT = 0;
@@ -10293,11 +10597,12 @@ import { MARKET_LAYER } from './markets_layer.js';
         rDirty = true;
       }
     }
+    if (rockAt && Math.hypot(px - rockAt[0], pz - rockAt[1]) > 24) rDirty = true; // the shadow set follows the player
     rT -= dt;
     if (rDirty && rT < 0) {
       rT = 0.3;
       rDirty = false;
-      rebuildRocks();
+      rebuildRocks(px, pz);
     }
   }
   GFX.groundUpdate = dt => {
@@ -10326,7 +10631,7 @@ import { MARKET_LAYER } from './markets_layer.js';
   GFX._dbg = () => {
     const o = { gcells: gcells.size, rcells: rcells.size };
     for (const k of GKINDS) o[k] = gmesh[k].count;
-    for (const k of RKINDS) o[k] = rmesh[k].count;
+    for (const k of RKINDS) o[k] = rmesh[k].count + rmeshN[k].count;
     o.pools = Object.keys(pools)
       .map(k => k + ':' + pools[k].n)
       .join(' ');
@@ -10453,8 +10758,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     }
     sea.position.set(Math.round(player.x / 20) * 20, 0, Math.round(player.z / 20) * 20);
     sky.position.copy(camera.position);
-    sun.position.set(player.x + GFX.lightDir.x * 800, player.y + GFX.lightDir.y * 800, player.z + GFX.lightDir.z * 800);
-    sun.target.position.set(player.x, player.y, player.z);
+    placeSunBox();
     lap('misc');
     GFX.render();
     lap('render');

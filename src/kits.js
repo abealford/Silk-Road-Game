@@ -2120,12 +2120,22 @@ const KITS = (() => {
   function register(city, group, cells, cul, look, objMat) {
     objMatRef = objMat;
     for (let i = regs.length - 1; i >= 0; i--) if (regs[i].city === city) regs.splice(i, 1);
+    const blocks = new Map();
     for (const c of cells) {
       c.kit = null;
       c.gen = null;
       c.show = false;
+      const k = Math.floor(c.cx / BLOCK) + ',' + Math.floor(c.cz / BLOCK);
+      let b = blocks.get(k);
+      if (!b) blocks.set(k, (b = { cells: [], merged: null, gen: null, group, cx: 0, cz: 0 }));
+      b.cells.push(c);
+      c.block = b;
     }
-    regs.push({ city, group, cells, cul, look });
+    for (const b of blocks.values()) {
+      b.cx = b.cells.reduce((a, c) => a + c.cx, 0) / b.cells.length;
+      b.cz = b.cells.reduce((a, c) => a + c.cz, 0) / b.cells.length;
+    }
+    regs.push({ city, group, cells, cul, look, blocks: [...blocks.values()].filter(b => b.cells.length > 1) });
   }
   function* cellGen(R, cell) {
     const k = new Kit(),
@@ -2149,10 +2159,100 @@ const KITS = (() => {
     return g;
   }
   function freeCell(c) {
+    if (c.block) dropBlock(c.block);
     if (!c.kit) return;
     c.kit.parent && c.kit.parent.remove(c.kit);
     c.kit.traverse(o => o.geometry && o.geometry.dispose());
     c.kit = null;
+  }
+  // Lodestone 0.1.4: when every cell of a 64 m block shows its kit and is past the shadow range (60-120 m), the block's
+  // kits are drawn as one mesh per material (joined a material per frame, after the cells are built): about 4 cells'
+  // 2-4 draws become 2-4. Any other block (one cell close by, or at the edge of NEAR) draws its cells as before.
+  const BLOCK = 64;
+  function dropBlock(b) {
+    b.gen = null;
+    if (!b.merged) return;
+    b.merged.parent && b.merged.parent.remove(b.merged);
+    b.merged.traverse(o => o.geometry && o.geometry.dispose());
+    b.merged = null;
+    for (const c of b.cells) if (c.kit) c.kit.visible = c.show;
+  }
+  function joinGeos(geos) {
+    const names = Object.keys(geos[0].attributes);
+    for (const g of geos) if (g.index || Object.keys(g.attributes).length !== names.length) return null;
+    const out = new THREE.BufferGeometry();
+    let nv = 0;
+    for (const g of geos) nv += g.attributes.position.count;
+    for (const nm of names) {
+      const sz = geos[0].attributes[nm].itemSize,
+        A = new Float32Array(nv * sz);
+      let o = 0;
+      for (const g of geos) {
+        if (!g.attributes[nm]) return null;
+        A.set(g.attributes[nm].array, o);
+        o += g.attributes[nm].count * sz;
+      }
+      out.setAttribute(nm, new THREE.BufferAttribute(A, sz));
+    }
+    out.computeBoundingSphere();
+    return out;
+  }
+  function* blockGen(b) {
+    const byMat = new Map();
+    for (const c of b.cells)
+      for (const m of c.kit.children) {
+        let a = byMat.get(m.material);
+        if (!a) byMat.set(m.material, (a = []));
+        a.push(m);
+      }
+    const g = new THREE.Group();
+    g.userData.tris = 0;
+    for (const [mat, ms] of byMat) {
+      const geo = joinGeos(ms.map(m => m.geometry));
+      if (!geo) {
+        g.traverse(o => o.geometry && o.geometry.dispose());
+        return null;
+      }
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = false; // past SHADOW: no shadows, as the cells there
+      m.receiveShadow = ms[0].receiveShadow;
+      m.renderOrder = ms[0].renderOrder;
+      g.add(m);
+      yield;
+    }
+    return g;
+  }
+  function blocksTick(R, player, dc) {
+    const far = c => dc > R.city.R + NEAR + 60 || Math.hypot(player.x - R.city.x - c.cx, player.z - R.city.z - c.cz) > SHADOW + 8;
+    for (const b of R.blocks) {
+      // only blocks past the shadow range: near cells keep their own shadows exactly as before
+      const ready = b.cells.every(c => c.kit && c.show && far(c));
+      if (!ready) {
+        if (b.merged || b.gen) dropBlock(b);
+        continue;
+      }
+      if (!b.merged && !b.gen) b.gen = blockGen(b);
+      if (b.merged) {
+        b.merged.visible = true;
+        for (const c of b.cells) c.kit.visible = false;
+      }
+    }
+  }
+  function blocksWork(t0) {
+    for (const R of regs)
+      for (const b of R.blocks)
+        while (b.gen && performance.now() - t0 < BUDGET) {
+          const r = b.gen.next();
+          if (r.done) {
+            b.gen = null;
+            if (r.value) {
+              b.merged = r.value;
+              b.merged.visible = false;
+              R.group.add(b.merged);
+              tick = 0;
+            } else b.merged = null;
+          }
+        }
   }
   // point lights for kit lanterns: a fixed pool (a fixed count keeps shader compiles stable)
   const pool = [];
@@ -2214,6 +2314,7 @@ const KITS = (() => {
           if (c.today) c.today.visible = !c.show;
           if (c.kit && d > FREE) freeCell(c);
         }
+        blocksTick(R, player, dc);
       }
       if (cand && !regs.some(R => R.cells.some(c => c.gen))) {
         const [R, c] = cand;
@@ -2246,6 +2347,7 @@ const KITS = (() => {
             }
           }
         }
+    if (!regs.some(R => R.cells.some(c => c.gen))) blocksWork(t0);
     stats.ms = performance.now() - t0;
   }
   // build every waiting cell now (tests and screenshots)
@@ -2253,9 +2355,9 @@ const KITS = (() => {
     for (let n = 0; n < 400; n++) {
       frame(player, 1, 0);
       tick = 0;
-      if (!regs.some(R => R.cells.some(c => c.gen))) {
+      if (!regs.some(R => R.cells.some(c => c.gen) || R.blocks.some(b => b.gen))) {
         frame(player, 1, 0);
-        if (!regs.some(R => R.cells.some(c => c.gen))) break;
+        if (!regs.some(R => R.cells.some(c => c.gen) || R.blocks.some(b => b.gen))) break;
       }
     }
   }

@@ -399,7 +399,8 @@
         weather('clear');
         setClock(112);
         const cv = CV();
-        if (cv && !cv.camp) {
+        // Lodestone 0.1.4: a second try if the first was turned away (a fade still running on a slow machine)
+        for (let i = 0; i < 2 && cv && !cv.camp; i++) {
           await cv.startCamp({ forced: true });
           await until(() => cv.camp, 8000);
         }
@@ -411,6 +412,13 @@
         } catch (e) {}
         try {
           cv.act('fire');
+        } catch (e) {}
+        // Lodestone 0.1.4: if there was no wood to light it (it depends on the journey's start), light it anyway
+        try {
+          if (cv.camp && cv.camp.fire && !cv.camp.fire.userData.flame.visible) {
+            cv.camp.st.fire = 'big';
+            cv.camp.fire.userData.flame.visible = true;
+          }
         } catch (e) {}
         const p = H().player;
         const cx = p.x,

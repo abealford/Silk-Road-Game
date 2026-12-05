@@ -1,4 +1,5 @@
 import { ARMS, CURRENCY, GOOD, HIRES, PACK, REALMS, SHIELD_HP } from './econ.js';
+import { bakeFigure } from './batch.js'; // Lodestone 0.1.4: a figure in one draw
 // ============================================================
 //  Caravan 0.4: TROUBLE ON THE ROAD (Phase 2, part 1)
 //  The old event cards are met in the world. People appear on the road ahead; you may see them first,
@@ -405,7 +406,7 @@ import { ARMS, CURRENCY, GOOD, HIRES, PACK, REALMS, SHIELD_HP } from './econ.js'
     f.traverse(o => {
       if (o.isMesh) o.castShadow = true;
     });
-    return f;
+    return bakeFigure(f);
   }
   const AN = () => (H.lifeKit && H.lifeKit.AN) || { horse: { leg: 1, bh: 0.72 }, pony: { leg: 0.78, bh: 0.65 } };
   function riderFigure(type, cul) {
@@ -1684,7 +1685,7 @@ import { ARMS, CURRENCY, GOOD, HIRES, PACK, REALMS, SHIELD_HP } from './econ.js'
     f.traverse(o => {
       if (o.isMesh) o.castShadow = true;
     });
-    return f;
+    return bakeFigure(f);
   }
 
   // ---- view models

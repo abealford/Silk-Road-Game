@@ -1161,10 +1161,14 @@ float skCloudShadow( vec3 viewPos ) {
         histOK = false;
       }
     }
+    const pCache = [];
     function resizeParts(w, h) {
       if (!pRT || pRT.width !== w || pRT.height !== h) {
-        if (pRT) pRT.dispose();
-        pRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+        // Lodestone 0.1.4: keep the last two sizes (dynamic resolution steps back and forth between them)
+        const i = pCache.findIndex(t => t.width === w && t.height === h);
+        pRT = i >= 0 ? pCache.splice(i, 1)[0] : new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+        pCache.unshift(pRT);
+        while (pCache.length > 2) pCache.pop().dispose();
       }
     }
     const clr = new THREE.Color(0, 0, 0);
