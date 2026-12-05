@@ -3,11 +3,14 @@
 
     python3 build.py && python3 tools/devmap/run_check.py && python3 tools/devmap/build_devmap.py
 
-Inputs:  data/geo/geo.json (land and lakes), tools/devmap/out/map.json and placement.json (written by run_check.py from the
+Inputs:  data/geo/geo.json (land and lakes), data/world/regions.json (W0 art regions, via regions.py), tools/devmap/out/map.json and placement.json (written by run_check.py from the
          running game), tools/devmap/out/placement-baseline.json if present (the bugs before Foundations' fixes).
 Output:  tools/devmap/out/devmap.html, published to the dev map artifact at every wrap-up."""
 import base64, io, json, os, re, sys, time
+import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import regions as REG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -34,6 +37,39 @@ def land_png(geo):
     return base64.b64encode(buf.getvalue()).decode(), g
 
 
+def rle(a):  # row-major from the south row, as the land grid: [value, count, value, count, …]
+    f = a.ravel(); out = []; i = 0; n = len(f)
+    idx = np.flatnonzero(np.diff(f)) + 1; starts = np.r_[0, idx]; ends = np.r_[idx, n]
+    for s0, e0 in zip(starts, ends): out += [int(f[s0]), int(e0 - s0)]
+    return out
+
+
+def shade(hexc, f):
+    c = [int(hexc[i:i + 2], 16) for i in (1, 3, 5)]
+    if f >= 1: c = [round(v + (255 - v) * (f - 1)) for v in c]
+    else: c = [round(v * f) for v in c]
+    return '#%02x%02x%02x' % tuple(c)
+
+
+def art_regions():
+    B = REG.bake(); S, _ = REG.summary(B); R = B['R']; g = B['grid']
+    zc = {z['id']: z['color'] for z in R['zones']}
+    regs = []
+    for r in R['regions']:
+        same = [x['id'] for x in R['regions'] if x['zone'] == r['zone']]; k = same.index(r['id'])
+        f = 0.72 + 0.56 * k / max(1, len(same) - 1)  # darker → lighter shades of the zone colour
+        s = S[r['id']]
+        regs.append({**{k2: v for k2, v in r.items() if k2 not in ('anchors', 'variants')}, 'color': shade(zc[r['zone']], f),
+                     'label': r.get('label', s.get('label')), 'cells': s['cells'], 'biomes': s['biomes'], 'cities': s['cities'],
+                     'variants': [v['name'] for v in r.get('variants', [])]})
+    zones = []
+    for z in R['zones']:
+        lab = max(((S[r['id']]['cells'], S[r['id']]['label']) for r in R['regions'] if r['zone'] == z['id'] and 'label' in S[r['id']]))[1]
+        zones.append({**z, 'label': lab, 'regions': [r['id'] for r in R['regions'] if r['zone'] == z['id']]})
+    return {'zones': zones, 'regions': regs, 'variants': B['variants'], 'grid': rle(B['region']), 'vgrid': rle(B['variant']),
+            'bgrid': rle(B['biome']), 'biomes': B['biome_keys'], 'about': R['about']}
+
+
 def main():
     geo = load_geo()
     png, grid = land_png(geo)
@@ -52,11 +88,12 @@ def main():
     for L in geo.get('lakes', []):
         pts = L['poly']; lakes.append({'name': L['name'], 'pts': [[pts[i] / 100, pts[i + 1] / 100] for i in range(0, len(pts), 2)]})
     data = {
-        'built': time.strftime('%Y-%m-%d %H:%M'), 'grid': grid, 'land': png,
+        'built': time.strftime('%Y-%m-%d %H:%M'), 'grid': grid, 'K': K, 'land': png,
         'cities': m['cities'], 'roads': m['roads'], 'passes': m['passes'], 'sites': m['sites'], 'villages': m['villages'],
         'props': m['props'], 'rivers': m['rivers'], 'lakes': lakes, 'bridges': m['bridges'],
         'bugs': bugs(pl), 'stats': pl['stats'],
         'baseline': bugs(baseline) if baseline else [], 'baseStats': baseline['stats'] if baseline else None,
+        'art': art_regions(),
         'version': sys.argv[1] if len(sys.argv) > 1 else '',
     }
     html = open(os.path.join(HERE, 'devmap_template.html'), encoding='utf-8').read()

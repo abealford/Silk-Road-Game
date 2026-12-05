@@ -19,6 +19,7 @@ Each file holds one table, one row (array item or object key) per line, so a cha
 | `biomes.json` | `BIOMES` | Biome → ground colours (`g`, `a`), `rough`, `dunes`, `snow` line, tree `density` and the tree mix (`trees`) |
 | `biome_anchors.json` | `BIOME_ANCHORS` | `[lon, lat, biome, sigma (degrees)]`: the biome map is blended from these anchors |
 | `village_density.json` | `VILLAGE_DENSITY` | Where people lived densely in 1272: `[lon, lat, sigma (degrees), density, nomad?]` |
+| `regions.json` | — (not in the game yet; dev map only) | W0 art regions (agreed 4 Dec 2026): 13 zones, 50 regions with tier, pilot flag, places, layers, look, plants, and their variants. Each region is drawn from `[lon, lat, r]` anchors, by the same rule as the biome anchors; `tools/devmap/regions.py` bakes and checks them (every game city against the research doc's key places) |
 | `landmarks.json` | `LANDMARKS` | A landmark: either `city: 'id'` (built in the city) or `lon`/`lat` (placed beside the nearest road), with `type`, `name`, `blurb` |
 | `named_bridges.json` | `NAMED_BRIDGES` | A bridge at a named river crossing: `river`, `edge` (the two cities), `name`, `style`, `blurb` |
 

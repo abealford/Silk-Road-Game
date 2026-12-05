@@ -23,6 +23,13 @@
   #stats .bad { color: var(--red); }
   #coord { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
   #info { position: fixed; top: 10px; right: 10px; width: 290px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: none; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  #info { max-height: calc(100% - 20px); overflow: auto; }
+  #info .f { margin-top: 5px; }
+  #info .f b { font-weight: 600; }
+  #info .tag { display: inline-block; padding: 0 5px; border-radius: 4px; color: #fff; font-size: 11px; font-weight: 600; margin-right: 3px; }
+  select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; margin: 3px 0 4px; }
+  #legend { font-size: 11.5px; margin: 2px 0 4px; display: grid; grid-template-columns: 1fr; gap: 1px 8px; }
+  #legend div { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #info h2 { font-size: 14px; margin: 0 0 4px; }
   #info .row { color: var(--muted); }
   #info code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font-size: 11.5px; }
@@ -38,11 +45,11 @@
 <div id="panel">
   <h1>Silk Road — dev map</h1>
   <div class="sub" id="sub"></div>
-  <input type="search" id="q" placeholder="Find a city, landmark, caravanserai…" list="names">
+  <input type="search" id="q" placeholder="Find a city, landmark, art region…" list="names">
   <datalist id="names"></datalist>
   <div id="layers"></div>
   <div id="stats"></div>
-  <div class="hint">Drag to pan, wheel or ± to zoom. Click anywhere to copy its coordinates for a bug report; click a mark for details.</div>
+  <div class="hint">Drag to pan, wheel or ± to zoom. Click anywhere to copy its coordinates for a bug report and see its art region; click a mark for details.</div>
 </div>
 <div id="info"></div>
 <div id="coord">Move the pointer over the map</div>
@@ -63,7 +70,20 @@ const BUGC = { float: '#d62828', buried: '#7b2cbf', road: '#f77f00', river: '#1d
 const BUGN = { float: 'floating', buried: 'buried', road: 'in a road', river: 'in a river', overlap: 'overlapping', cityFloor: 'city floor not flat', padNotFlat: 'pad not flat' };
 
 const serais = D.sites.filter(s => s.type === 'caravanserai'), lms = D.sites.filter(s => s.type !== 'caravanserai');
+// W0 art regions (data/world/regions.json via tools/devmap/regions.py): 13 zones, 50 regions, variants
+const A = D.art, G = D.grid;
+function unrle(r) { const a = new Int16Array(G.nx * G.ny); let k = 0; for (let i = 0; i < r.length; i += 2) { a.fill(r[i], k, k + r[i + 1]); k += r[i + 1]; } return a; }
+const RG = unrle(A.grid), VG = unrle(A.vgrid), BG = unrle(A.bgrid);
+const REG = {}, ZONE = {}, VAR = {}; for (const r of A.regions) REG[r.id] = r; for (const z of A.zones) ZONE[z.id] = z; for (const v of A.variants) VAR[v.n] = v;
+const TIERC = { A: '#c0392b', B: '#e39b2d', C: '#9aa9b0' };
+const CARDC = { started: ['#2e8b57', 'Card started'], pilot: ['#e39b2d', 'Pilot corridor, card next'], A: ['#d8b98a', 'Tier A, not started'], B: ['#cfc8bb', 'Tier B, not started'], C: ['#e6e2da', 'Tier C, not started'] };
+const cardOf = r => r.card ? 'started' : r.pilot ? 'pilot' : r.tier;
+const BIOC = ['#4f7a3a', '#c9a45c', '#2f6b4f', '#3d7a6a', '#1f5a3a', '#c98a4a', '#d9c27a', '#b07a5a', '#ecd28a', '#7ab04a', '#a8a24a', '#9a8f7a', '#9ab0c8', '#7a6aa0', '#d0a040', '#c0503a', '#3a8a3a', '#e0b070', '#8a7a4a', '#a0704a', '#5aa08a', '#b0b0b0'];
+const cellAt = (lon, lat) => { const x = Math.floor((lon - G.lon0) / G.d), y = Math.floor((lat - G.lat0) / G.d); return x < 0 || y < 0 || x >= G.nx || y >= G.ny ? -1 : y * G.nx + x; };
+const regionAt = (lon, lat) => { const i = cellAt(lon, lat); return i < 0 ? null : { r: REG[RG[i]] || null, v: VAR[VG[i]] || null, b: BG[i] ? D.art.biomes[BG[i] - 1] : null }; };
 const LAYERS = [
+  ['Art regions (W0)', [['afill', 'Fill', '#b0553f', A.regions.length, true], ['zborder', 'Zone borders', '#111', A.zones.length, true], ['rborder', 'Region borders', '#555', '', true],
+    ['avar', 'Variants and edges (hatched)', '#777', A.variants.length, true], ['pilot', 'Pilot corridor (Acre → Constantinople)', '#7a1d12', A.regions.filter(r => r.pilot).length, true], ['alabel', 'Zone and region names', '#2b2520', '', true]]],
   ['World', [['land', 'Land', '#d6c9a8', 1, true], ['rivers', 'Rivers', '#4a86a8', D.rivers.length, true], ['lakes', 'Lakes', '#6fa0b8', D.lakes.length, true]]],
   ['Roads', [['roads', 'Roads', '#8a5a2a', D.roads.length, true], ['main', 'Main route (Constantinople–Khanbaliq)', '#c0392b', D.roads.filter(r => r.main).length, true], ['passes', 'Passes', '#5a4a8a', D.passes.length, true]]],
   ['Places', [['cities', 'Cities (by culture)', '#2c5fa8', D.cities.length, true], ['labels', 'City names', '#2b2520', '', true], ['serais', 'Caravanserais', '#7a4a1a', serais.length, true], ['lms', 'Landmarks', '#1a6a5a', lms.length, true],
@@ -74,13 +94,61 @@ const LAYERS = [
 const on = {}; for (const [, ls] of LAYERS) for (const l of ls) on[l[0]] = l[4];
 {
   const el = document.getElementById('layers'); let h = '';
-  for (const [g, ls] of LAYERS) { h += `<div class="grp">${g}</div>`; for (const [k, name, col, n, def] of ls) h += `<label class="l"><input type="checkbox" data-k="${k}" ${def ? 'checked' : ''}><span class="sw" style="background:${col}"></span>${name}<span class="n">${n}</span></label>`; }
-  el.innerHTML = h; el.addEventListener('change', e => { on[e.target.dataset.k] = e.target.checked; draw(); });
+  for (const [g, ls] of LAYERS) { h += `<div class="grp">${g}</div>`;
+    if (g.startsWith('Art')) h += `<select id="amode"><option value="zone">Colour by zone and region</option><option value="tier">Colour by priority tier (A / B / C)</option><option value="card">Colour by art card status</option><option value="biome">Colour by the game's biome today</option></select><div id="legend"></div>`; for (const [k, name, col, n, def] of ls) h += `<label class="l"><input type="checkbox" data-k="${k}" ${def ? 'checked' : ''}><span class="sw" style="background:${col}"></span>${name}<span class="n">${n}</span></label>`; }
+  el.innerHTML = h; el.addEventListener('change', e => { if (e.target.id === 'amode') { amode = e.target.value; buildFill(); legend(); } else { on[e.target.dataset.k] = e.target.checked; if (e.target.dataset.k === 'avar') buildFill(); } draw(); });
   document.getElementById('sub').textContent = `Built ${D.built}${D.version ? ' · ' + D.version : ''} · generated from the game's data`;
   const st = D.stats, bs = D.baseStats; const row = (k, lbl) => `<div>${lbl}: <b class="${st[k] ? 'bad' : ''}">${st[k] || 0}</b>${bs ? ` <span style="color:var(--muted)">(was ${bs[k] || 0})</span>` : ''}</div>`;
   document.getElementById('stats').innerHTML = `<div><b>${st.objects.toLocaleString()}</b> objects checked</div>` + row('float', 'Floating > 0.3 m') + row('bury', 'Buried > 1.2 m') + row('overlap', 'Overlapping') + row('road', 'In a road') + row('river', 'In a river') + row('padNotFlat', 'Pad not flat') + row('cityFloor', 'City floor not flat');
   const dl = document.getElementById('names'); const nm = new Set(); for (const c of D.cities) nm.add(c.name); for (const s of D.sites) if (s.name) nm.add(s.name); for (const p of D.passes) if (p.name) nm.add(p.name);
+  for (const r of A.regions) nm.add(`${r.id} · ${r.name}`); for (const z of A.zones) nm.add(`Zone ${z.id} · ${z.name}`);
   dl.innerHTML = [...nm].sort().map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+}
+let amode = 'zone';
+const fillCv = document.createElement('canvas'); fillCv.width = G.nx; fillCv.height = G.ny;
+const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+function colourOf(i) {
+  const r = REG[RG[i]]; if (!r) return null;
+  if (amode === 'tier') return TIERC[r.tier]; if (amode === 'card') return CARDC[cardOf(r)][0];
+  if (amode === 'biome') return BG[i] ? BIOC[(BG[i] - 1) % BIOC.length] : null; return r.color;
+}
+function buildFill() {
+  const c = fillCv.getContext('2d'), im = c.createImageData(G.nx, G.ny), d = im.data, cache = {};
+  for (let y = 0; y < G.ny; y++) for (let x = 0; x < G.nx; x++) {
+    const i = y * G.nx + x, col = colourOf(i); if (!col) continue;
+    let rgb = cache[col] || (cache[col] = hex(col)); const o = ((G.ny - 1 - y) * G.nx + x) * 4;
+    const hatch = on.avar && VG[i] && ((x + y) % 4 === 0);
+    d[o] = hatch ? rgb[0] * .55 : rgb[0]; d[o + 1] = hatch ? rgb[1] * .55 : rgb[1]; d[o + 2] = hatch ? rgb[2] * .55 : rgb[2]; d[o + 3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+}
+// border segments in grid units, merged along runs: zone, region, variant, pilot corridor
+const SEG = { zone: [], region: [], variant: [], pilot: [] };
+{
+  const kind = (a, b) => { const ra = REG[RG[a]], rb = REG[RG[b]], out = []; if (!ra || !rb) return out;
+    if (ra.zone !== rb.zone) out.push('zone'); else if (ra.id !== rb.id) out.push('region');
+    if (VG[a] !== VG[b] && ra.id === rb.id) out.push('variant'); if (!!ra.pilot !== !!rb.pilot) out.push('pilot'); return out; };
+  for (const t in SEG) { // vertical edges (between x and x+1), merged along y
+    for (let x = 0; x < G.nx - 1; x++) { let y0 = -1; for (let y = 0; y <= G.ny; y++) { const k = y < G.ny && kind(y * G.nx + x, y * G.nx + x + 1).includes(t); if (k && y0 < 0) y0 = y; if (!k && y0 >= 0) { SEG[t].push(x + 1, y0, x + 1, y); y0 = -1; } } }
+    for (let y = 0; y < G.ny - 1; y++) { let x0 = -1; for (let x = 0; x <= G.nx; x++) { const k = x < G.nx && kind(y * G.nx + x, (y + 1) * G.nx + x).includes(t); if (k && x0 < 0) x0 = x; if (!k && x0 >= 0) { SEG[t].push(x0, y + 1, x, y + 1); x0 = -1; } } }
+  }
+}
+function segs(a) { ctx.beginPath(); for (let i = 0; i < a.length; i += 4) { const [x0, y0] = P(G.lon0 + a[i] * G.d, G.lat0 + a[i + 1] * G.d), [x1, y1] = P(G.lon0 + a[i + 2] * G.d, G.lat0 + a[i + 3] * G.d); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); } ctx.stroke(); }
+function legend() {
+  let items = [];
+  if (amode === 'zone') items = A.zones.map(z => [z.color, `${z.id} ${z.name}`]);
+  else if (amode === 'tier') items = Object.entries(TIERC).map(([k, c]) => [c, `Tier ${k} (${A.regions.filter(r => r.tier === k).length})`]);
+  else if (amode === 'card') items = Object.entries(CARDC).map(([k, v]) => [v[0], `${v[1]} (${A.regions.filter(r => cardOf(r) === k).length})`]);
+  else items = A.biomes.map((b, i) => [BIOC[i % BIOC.length], b]);
+  document.getElementById('legend').innerHTML = items.map(([c, t]) => `<div title="${t}"><span class="sw" style="background:${c}"></span>${t}</div>`).join('');
+}
+function badge(x, y, t, col) { ctx.font = '700 10.5px system-ui, sans-serif'; const w = Math.max(16, ctx.measureText(t).width + 8); ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 8, w, 16, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + .5); ctx.textAlign = 'left'; }
+function txt(x, y, t, font, col) { ctx.font = font; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(243,236,221,.92)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
+function drawArtLabels() {
+  const z = view.s; ctx.textBaseline = 'middle';
+  if (z < 16) { for (const zn of A.zones) { const [x, y] = P(zn.label[0], zn.label[1]); txt(x, y - 14, zn.id + ' · ' + zn.name.toUpperCase(), '700 11px system-ui, sans-serif', '#2b2520'); } }
+  for (const r of A.regions) { if (!r.label) continue; const [x, y] = P(r.label[0], r.label[1]); if (x < -50 || y < -20 || x > W + 50 || y > H + 20) continue;
+    badge(x, y, String(r.id), r.pilot ? '#7a1d12' : '#2b2520'); if (z >= 24) txt(x, y + 16, r.name, '600 11px system-ui, sans-serif', '#2b2520'); }
 }
 const landImg = new Image(); landImg.onload = () => draw(); landImg.src = 'data:image/png;base64,' + D.land;
 
@@ -100,6 +168,12 @@ function draw() {
   const g = D.grid; const z = view.s;
   if (on.land && landImg.complete) { const [x0, y0] = P(g.lon0, g.lat0 + g.ny * g.d), [x1, y1] = P(g.lon0 + g.nx * g.d, g.lat0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(landImg, x0, y0, x1 - x0, y1 - y0); }
   if (on.lakes) { ctx.fillStyle = '#9fb7bf'; for (const L of D.lakes) { line(L.pts, true); ctx.fill(); } }
+  if (on.afill) { const [x0, y0] = P(G.lon0, G.lat0 + G.ny * G.d), [x1, y1] = P(G.lon0 + G.nx * G.d, G.lat0); ctx.globalAlpha = .55; ctx.imageSmoothingEnabled = z < 60; ctx.drawImage(fillCv, x0, y0, x1 - x0, y1 - y0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; }
+  ctx.lineCap = 'round';
+  if (on.avar) { ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(40,30,20,.7)'; ctx.lineWidth = 1; segs(SEG.variant); ctx.setLineDash([]); }
+  if (on.rborder) { ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 1; segs(SEG.region); }
+  if (on.zborder) { ctx.strokeStyle = 'rgba(20,15,10,.85)'; ctx.lineWidth = 2; segs(SEG.zone); }
+  if (on.pilot) { ctx.strokeStyle = 'rgba(122,29,18,.9)'; ctx.lineWidth = 3.5; ctx.setLineDash([9, 5]); segs(SEG.pilot); ctx.setLineDash([]); }
   if (on.rivers) { ctx.strokeStyle = '#4a86a8'; ctx.lineWidth = Math.max(1, z / 20); for (const r of D.rivers) { line(r.pts); ctx.stroke(); } }
   if (on.roads) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const r of D.roads) { ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = Math.max(1.2, z / 14); line(r.pts); ctx.stroke(); } }
   if (on.main) { ctx.strokeStyle = 'rgba(192,57,43,.75)'; ctx.lineWidth = Math.max(2.2, z / 8); for (const r of D.roads) if (r.main) { line(r.pts); ctx.stroke(); } }
@@ -114,6 +188,7 @@ function draw() {
   if (on.passes) for (const p of D.passes) shape(p.ll, 'tri', Math.max(3.5, Math.min(7, z / 9)), '#5a4a8a');
   if (on.cities) for (const c of D.cities) dot(c.ll, Math.max(2.5 + (c.tier || 1) * 0.8, c.R / D.K * z * 1.4), CULT[c.culture] || '#2c5fa8', '#fff');
   if (on.labels) { ctx.font = '600 11px system-ui, sans-serif'; ctx.textBaseline = 'middle'; for (const c of D.cities) { const t = c.tier || 1; if (t < 4 && z < 22) continue; if (t < 3 && z < 45) continue; const [x, y] = P(c.ll[0], c.ll[1]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(243,236,221,.9)'; ctx.strokeText(c.name, x + 7, y); ctx.fillStyle = '#2b2520'; ctx.fillText(c.name, x + 7, y); } }
+  if (on.alabel) drawArtLabels();
   if (on.baseline) for (const b of D.baseline) cross(b.ll, 3.5, '#888', 1.5);
   if (on.bugs) for (const b of D.bugs) cross(b.ll, 6, BUGC[b.type] || '#d62828', 2.5);
   if (sel) { const [x, y] = P(sel.ll[0], sel.ll[1]); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.2832); ctx.stroke(); }
@@ -123,7 +198,8 @@ let drag = null, moved = false;
 cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; moved = false; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
   const [lon, lat] = U(e.clientX, e.clientY); const x = (lon - 75) * COS * D.K, zz = -(lat - 38) * D.K;
-  document.getElementById('coord').textContent = `${lon.toFixed(3)}°E, ${lat.toFixed(3)}°N · world x ${x.toFixed(0)}, z ${zz.toFixed(0)}`;
+  const ra = regionAt(lon, lat), rn = ra && ra.r ? ` · ${ra.r.id} ${ra.r.name}${ra.v ? ' (' + ra.v.name + ')' : ''}` : '';
+  document.getElementById('coord').textContent = `${lon.toFixed(3)}°E, ${lat.toFixed(3)}°N · world x ${x.toFixed(0)}, z ${zz.toFixed(0)}${rn}`;
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
   view.cx = drag.cx - dx / (COS * view.s); view.cy = drag.cy + dy / view.s; draw();
 });
@@ -143,22 +219,44 @@ function click(x, y) {
   let hit = null, kind = ''; for (const [k, l] of groups) { const o = near(l, x, y, 9); if (o) { hit = o; kind = k; break; } }
   const [lon, lat] = U(x, y); const wx = (lon - 75) * COS * D.K, wz = -(lat - 38) * D.K;
   const info = document.getElementById('info');
-  if (!hit) { sel = null; info.style.display = 'none'; draw(); copy(`${lon.toFixed(3)}, ${lat.toFixed(3)} (world ${wx.toFixed(0)}, ${wz.toFixed(0)})`); return; }
+  if (!hit) { sel = null; const ra = regionAt(lon, lat); const ct = `${lon.toFixed(3)}, ${lat.toFixed(3)} (world ${wx.toFixed(0)}, ${wz.toFixed(0)})`;
+    if (ra && ra.r) { info.innerHTML = regionCard(ra.r, ra.v, ra.b) + `<div class="f"><code>${ct}</code></div>`; info.style.display = 'block'; } else info.style.display = 'none';
+    draw(); copy(ct); return; }
   sel = hit; draw(); const w = hit.x !== undefined ? `world ${hit.x}, ${hit.z}` : `world ${wx.toFixed(0)}, ${wz.toFixed(0)}`;
   let h = '';
   if (kind === 'bug' || kind === 'was') h = `<h2>${kind === 'was' ? 'Before Foundations: ' : ''}${BUGN[hit.type] || hit.type}</h2><div>${hit.kind}${hit.name ? ' — ' + hit.name : ''} <span class="row">(${hit.src})</span></div><div class="row">${hit.gap !== undefined ? 'gap ' + hit.gap + ' m' : hit.depth !== undefined ? 'buried ' + hit.depth + ' m' : hit.dev !== undefined ? 'off by ' + hit.dev + ' m' : ''}</div>`;
-  else if (kind === 'city') h = `<h2>${hit.name}</h2><div class="row">${hit.polity || ''} · ${hit.culture} · tier ${hit.tier} · radius ${hit.R} · level ${hit.h}</div><div class="row">id <code>${hit.id}</code></div>`;
+  else if (kind === 'city') { const ra = regionAt(hit.ll[0], hit.ll[1]); h = `<h2>${hit.name}</h2><div class="row">${hit.polity || ''} · ${hit.culture} · tier ${hit.tier} · radius ${hit.R} · level ${hit.h}</div><div class="row">id <code>${hit.id}</code></div>` + (ra && ra.r ? `<div class="row">Art region ${ra.r.id}: ${ra.r.name}${ra.v ? ' (' + ra.v.name + ')' : ''}</div>` : ''); }
   else if (kind === 'pass') h = `<h2>${hit.name || 'Pass'}</h2><div class="row">height ${hit.h}${hit.grade ? ' · grade ' + hit.grade + '%' : ''}</div>`;
   else if (kind === 'village') h = `<h2>${hit.walk ? 'Roadside ' : ''}${hit.type}</h2><div class="row">${hit.culture} · ${hit.n} houses${hit.walk ? ' · walkable, you can stay the night' : ''}</div>`;
   else h = `<h2>${hit.name || hit.type}</h2><div class="row">${hit.type}</div>`;
   const ct = `${hit.ll[0].toFixed(3)}, ${hit.ll[1].toFixed(3)} (${w})`;
   info.innerHTML = h + `<div style="margin-top:6px"><code>${ct}</code></div>`; info.style.display = 'block'; copy(ct);
 }
+function regionCard(r, v, b) {
+  const z = ZONE[r.zone], st = cardOf(r);
+  let h = `<h2>${r.id} · ${r.name}</h2><div><span class="tag" style="background:${z.color}">Zone ${z.id}</span><span class="tag" style="background:${TIERC[r.tier]}">Tier ${r.tier}</span>${r.pilot ? '<span class="tag" style="background:#7a1d12">Pilot</span>' : ''}</div>`;
+  h += `<div class="row f">${z.name}</div><div class="f"><b>Art card:</b> ${r.card || (st === 'pilot' ? 'not started (pilot corridor, next)' : 'not started')}</div>`;
+  if (v) h += `<div class="f"><b>${v.edge ? 'Edge' : 'Variant'} here:</b> ${v.name}${v.note ? ' — ' + v.note : ''}</div>`;
+  h += `<div class="f"><b>Key places:</b> ${r.places}</div><div class="f"><b>Layers</b> (land · ecology · culture 1272): ${r.layers}</div><div class="f"><b>The look:</b> ${r.look}</div><div class="f"><b>Plants:</b> ${r.plants}</div>`;
+  if (r.variants.length) h += `<div class="f"><b>Variants:</b> ${r.variants.join('; ')}</div>`;
+  const sh = A.variants.filter(x => x.regions.length > 1 && x.regions.includes(r.id)); if (sh.length) h += `<div class="f"><b>Shared variant:</b> ${sh.map(x => x.name).join('; ')}</div>`;
+  if (r.note) h += `<div class="f row">${r.note}</div>`;
+  h += `<div class="f"><b>Game biomes today:</b> ${r.biomes.map(([k, p]) => `${k} ${p}%`).join(', ') || '—'}${b ? ` <span class="row">(here: ${b})</span>` : ''}</div>`;
+  const ck = {}; for (const [, c] of r.cities) ck[c] = (ck[c] || 0) + 1;
+  h += `<div class="f"><b>Game cities (${r.cities.length}):</b> ${r.cities.map(c => c[0]).join(', ') || '—'}</div>`;
+  if (r.cities.length) h += `<div class="f"><b>Culture kits used:</b> ${Object.entries(ck).map(([k, n]) => `${k} ×${n}`).join(', ')}</div>`;
+  return h;
+}
 document.getElementById('q').addEventListener('change', e => {
   const v = e.target.value.trim().toLowerCase(); if (!v) return;
+  const rm = v.match(/^(\d+) · /), zm = v.match(/^zone ([ivx]+) · /);
+  if (rm || zm) { const r = rm ? REG[+rm[1]] : null, zn = zm ? A.zones.find(z => z.id.toLowerCase() === zm[1]) : null; const ll = r ? r.label : zn.label;
+    view.cx = ll[0]; view.cy = ll[1]; view.s = Math.max(view.s, r ? 40 : 18); sel = null;
+    const info = document.getElementById('info'); if (r) { info.innerHTML = regionCard(r, null, null); info.style.display = 'block'; } draw(); return; }
   const o = D.cities.find(c => c.name.toLowerCase() === v) || D.sites.find(s => (s.name || '').toLowerCase() === v) || D.passes.find(p => (p.name || '').toLowerCase() === v) || D.cities.find(c => c.name.toLowerCase().includes(v)) || D.sites.find(s => (s.name || '').toLowerCase().includes(v));
   if (!o) { toast('Not found'); return; } view.cx = o.ll[0]; view.cy = o.ll[1]; view.s = Math.max(view.s, 90); sel = o; draw();
 });
+buildFill(); legend();
 addEventListener('resize', resize); resize();
 </script>
 </body>
