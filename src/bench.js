@@ -22,7 +22,7 @@
 //   2. time every requestAnimationFrame callback (the game's main-thread work per frame).
 // Everything else waits for the game to load.
 (() => {
-  const VERSION = 'Lodestone 0.1.4 (P4 draw less)';
+  const VERSION = 'Lodestone 0.1.4 + regions 7-8 terrain test 1';
   const K_BACKUP = 'silkroad_bench_backup',
     K_RUN = 'silkroad_bench_run',
     K_RES = 'silkroad_bench_results';

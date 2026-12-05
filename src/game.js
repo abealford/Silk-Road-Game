@@ -5,6 +5,7 @@ import { SURF } from './surfaces.js';
 import { BLD } from './builders.js';
 import { KITS } from './kits.js';
 import { TK } from './trees.js';
+import { R7 } from './region7.js';
 import { GOOD } from './econ.js';
 import { MARKETS_DATA } from './markets_data.js';
 import { MARKET, MARKETS } from './markets.js';
@@ -2531,6 +2532,44 @@ import { MARKET_LAYER } from './markets_layer.js';
       g = lerp(bio.gg[bi], bio.ag[bi], t) + n2 * 0.035,
       b = lerp(bio.gb[bi], bio.ab[bi], t) + n2 * 0.025;
     const dom = W.BIOME_KEYS[bio.dom[bi]];
+    // regions 7 and 8 (art/region7-terrain): the Crusader coast card's ground palette, by height, rain and the real data
+    const q7 = W.r7At(ll[0], ll[1]);
+    const m7 = q7.m;
+    let wet7 = 0;
+    if (m7 > 0) {
+      const e = q7.e;
+      // rain falls on the seaward slopes; the Beqaa and everything east of the Anti-Lebanon lie in its shadow; the south dries out
+      wet7 = (1 - smooth(35.75, 36.55, ll[0] - (ll[1] - 33.6) * 0.28)) * smooth(31.0, 31.9, ll[1]);
+      const hi = smooth(1500, 2300, e);
+      const pn = W.noise(x * 0.011 + 40, z * 0.011) * 0.5 + 0.5; // patches
+      // wet: spring grass and fields on the plain, dark maquis and red terra rossa on the hills
+      let wr = lerp(0.5, 0.36, smooth(80, 500, e)),
+        wg = lerp(0.58, 0.42, smooth(80, 500, e)),
+        wb = lerp(0.28, 0.22, smooth(80, 500, e));
+      const terra = smooth(0.55, 0.8, pn) * smooth(60, 300, e) * 0.7;
+      wr = lerp(wr, 0.6, terra);
+      wg = lerp(wg, 0.36, terra);
+      wb = lerp(wb, 0.24, terra);
+      // dry: summer straw and ochre steppe, paler desert to the east and south
+      const des = smooth(36.9, 38.2, ll[0]) + smooth(31.6, 30.9, ll[1]);
+      let dr = lerp(0.76, 0.84, Math.min(1, des)),
+        dg = lerp(0.66, 0.74, Math.min(1, des)),
+        db = lerp(0.42, 0.55, Math.min(1, des));
+      dr += (pn - 0.5) * 0.08;
+      dg += (pn - 0.5) * 0.06;
+      // high: pale limestone, thin grey-green cushions
+      const k = m7;
+      let r7 = lerp(dr, wr, wet7),
+        g7 = lerp(dg, wg, wet7),
+        b7 = lerp(db, wb, wet7);
+      r7 = lerp(r7, 0.74, hi * 0.8);
+      g7 = lerp(g7, 0.71, hi * 0.8);
+      b7 = lerp(b7, 0.62, hi * 0.8);
+      r = lerp(r, r7 + n2 * 0.03, k);
+      g = lerp(g, g7 + n2 * 0.03, k);
+      b = lerp(b, b7 + n2 * 0.025, k);
+    }
+    W.wet7 = wet7;
     // slope -> rock
     const rock = smooth(0.88, 0.66, ny);
     rockKinds(x, z, ll);
@@ -2544,6 +2583,14 @@ import { MARKET_LAYER } from './markets_layer.js';
         rc[2] += c0[2] * RK[k];
       }
       if (dom === 'southchina' || dom === 'pontic') rc = [0.45, 0.48, 0.4];
+      if (m7 > 0) {
+        // pale limestone cliffs; black basalt in the Hauran and the Golan
+        const bas = smooth(0.25, 0.05, Math.hypot((ll[0] - 36.35) * 1.4, ll[1] - 32.85) - 0.45);
+        const lr = lerp(0.8, 0.3, bas),
+          lg = lerp(0.74, 0.3, bas),
+          lb = lerp(0.63, 0.31, bas);
+        rc = [lerp(rc[0], lr, m7), lerp(rc[1], lg, m7), lerp(rc[2], lb, m7)];
+      }
       r = lerp(r, rc[0], rock * 0.85);
       g = lerp(g, rc[1], rock * 0.85);
       b = lerp(b, rc[2], rock * 0.85);
@@ -2754,6 +2801,7 @@ import { MARKET_LAYER } from './markets_layer.js';
       const x = x0 + rng() * CH,
         z = z0 + rng() * CH;
       const ll = W.toLL(x, z);
+      if (R7.covers(ll[0], ll[1]) > 0.5) continue;
       const bi = W.bioIndex(ll[0], ll[1]);
       const dens = W.bio.dens[bi];
       if (rng() > dens * 0.85) continue;
@@ -2911,6 +2959,8 @@ import { MARKET_LAYER } from './markets_layer.js';
       const x = x0 + rng() * CH,
         z = z0 + rng() * CH;
       const ll = W.toLL(x, z);
+      const m7 = R7.covers(ll[0], ll[1]); // region 7 test: the kit's plants grow here instead
+      if (m7 > 0 && rng() < m7 * 1.1) continue;
       const bi = W.bioIndex(ll[0], ll[1]);
       let dens = W.bio.dens[bi];
       const dom = W.BIOME_KEYS[W.bio.dom[bi]];
@@ -4663,6 +4713,11 @@ import { MARKET_LAYER } from './markets_layer.js';
   }
   // ================= VILLAGES =================
   function buildVillage(v) {
+    if (v.r7) {
+      // region 7 test: the village is rebuilt from the Crusader coast kit (region7.js)
+      v.houses = [];
+      return new THREE.Group();
+    }
     const rng = W.rng(v.seed);
     const b = new B.Builder();
     b.rng = rng;
@@ -6740,6 +6795,8 @@ import { MARKET_LAYER } from './markets_layer.js';
   // ---------- post init ----------
   function postInit() {
     try {
+      R7.plan(W, addCollider); // region 7 terrain test: town pads, castles, kit villages (before any ground is built)
+      R7.start(scene);
       buildRoads();
       buildRivers();
       buildLakes();
@@ -10892,6 +10949,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     if (started && HK.frame) HK.frame(dt, now);
     lap('journey');
     updateChunks(player.x, player.z, 7, 0);
+    R7.update(player.x, player.z, dt);
     lap('chunks');
     updateSites(player.x, player.z);
     lap('sites');

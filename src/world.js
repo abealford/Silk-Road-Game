@@ -1,4 +1,5 @@
 import { GEO } from './geo.js';
+import R7 from '../data/gen/region7.json';
 import { BIOMES, BIOME_ANCHORS, CITIES, CITY_TIER, EDGES, NAMED_BRIDGES, PASSES, PLATEAUS, RANGES, VILLAGE_DENSITY } from './data.js';
 
 // ============================================================
@@ -1029,7 +1030,57 @@ const WORLD = (() => {
   const LK = { m: 0, level: 0 };
 
   // ---------- raw terrain ----------
-  const RAW = { sea: 0, lake: 0, lakeLevel: 0, pd: 0 };
+  const RAW = { sea: 0, lake: 0, lakeLevel: 0, pd: 0, r7: 0 };
+
+  // ---------- regions 7 and 8: real heights (art/region7-terrain test) ----------
+  // ETOPO 2022 15" (NOAA NCEI) baked by tools/terrain/bake_region7.py: smoothed elevation, a mask (how much the new terrain
+  // applies) and the real ground's roughness. Heights are squeezed (G7): lowlands kept low, mountains compressed, order kept.
+  const R7G = (() => {
+    const dec = b => {
+      const T = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+        L = new Uint8Array(128);
+      for (let i = 0; i < 64; i++) L[T.charCodeAt(i)] = i;
+      let n = b.length;
+      while (b[n - 1] === '=') n--;
+      const out = new Uint8Array((n * 3) >> 2);
+      for (let i = 0, j = 0; i < n; i += 4) {
+        const a = L[b.charCodeAt(i)],
+          c = L[b.charCodeAt(i + 1)],
+          d = L[b.charCodeAt(i + 2)] || 0,
+          e = L[b.charCodeAt(i + 3)] || 0;
+        out[j++] = (a << 2) | (c >> 4);
+        if (j < out.length) out[j++] = ((c & 15) << 4) | (d >> 2);
+        if (j < out.length) out[j++] = ((d & 3) << 6) | e;
+      }
+      return out;
+    };
+    const eb = dec(R7.elev);
+    return { ...R7, elev: new Int16Array(eb.buffer, 0, R7.nx * R7.ny), mask: dec(R7.mask), relief: dec(R7.relief) };
+  })();
+  const R7S = { e: 0, m: 0, r: 0 };
+  function r7At(lon, lat) {
+    const g = R7G;
+    let fx = (lon - g.lon0) / g.d,
+      fy = (lat - g.lat0) / g.d;
+    R7S.m = 0;
+    if (fx < 0 || fy < 0 || fx >= g.nx - 1 || fy >= g.ny - 1) return R7S;
+    const ix = fx | 0,
+      iy = fy | 0;
+    fx -= ix;
+    fy -= iy;
+    const i = iy * g.nx + ix;
+    const b = (a, k) => (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fy) + (a[i + g.nx] * (1 - fx) + a[i + g.nx + 1] * fx) * fy;
+    R7S.m = b(g.mask) / 255;
+    if (R7S.m > 0) {
+      R7S.e = b(g.elev);
+      R7S.r = b(g.relief) / 255;
+    }
+    return R7S;
+  }
+  W.r7At = r7At;
+  // metres above the sea -> game units: 100 m -> 9, 500 m -> 28, 1000 m -> 48, 2000 m -> 82, 2800 m -> 108
+  const G7 = e => (e > 0 ? 1.6 + 46 * Math.pow(e / 1000, 0.8) : 1.6 + e * 0.05);
+  W.G7 = G7;
   function rawHeight(x, z, noLake) {
     const lon = x / W.K / COS + LON0,
       lat = -z / W.K + LAT0;
@@ -1070,10 +1121,32 @@ const WORLD = (() => {
     h +=
       rough *
       (N1(x * 0.0048 + 50, z * 0.0048) * 0.6 + N3(x * 0.017, z * 0.017) * 0.27 + N2(x * 0.06, z * 0.06) * 0.06 + N1(x * 0.16, z * 0.16) * 0.012); // Caravan 0.6: finest two octaves halved
+    dunes *= 1 - r7At(lon, lat).m;
     if (dunes > 0.01) {
       const crest = 1 - Math.abs(N3(x * 0.012 + 9, z * 0.02));
       h += dunes * (8 * crest * crest + 1.4 * N2(x * 0.055, z * 0.055) + 0.35 * Math.sin(x * 0.9 + N1(x * 0.05, z * 0.05) * 6)) * smooth(3, 22, pd);
     }
+    // regions 7 and 8: the real ground, with detail noise as strong as the real ground is rugged
+    const q7 = r7At(lon, lat);
+    if (q7.m > 0) {
+      const e = q7.e,
+        hm = G7(e),
+        rug = q7.r;
+      const hi = smooth(150, 1600, e); // 0 on the plains, 1 in the high mountains
+      const near = 0.35 + 0.65 * smooth(4, 60, rd); // quieter by the roads
+      const crag = rid(N2(wx * 0.021 + 13, wz * 0.021 - 5)) / 0.83; // ridges ~48 units apart: spurs and gullies
+      const crag2 = rid(N1(wx * 0.055 - 7, wz * 0.055 + 3)) / 0.83; // rock steps and ledges
+      let h7 = hm;
+      h7 += Math.min(hm, 110) * (0.05 + 0.16 * rug + 0.06 * hi) * (crag - 0.62) * near;
+      h7 += Math.min(hm, 110) * (0.015 + 0.04 * rug) * (crag2 - 0.6) * near;
+      h7 += (0.35 + 1.4 * hi) * N3(x * 0.031, z * 0.031) + 0.25 * N2(x * 0.09, z * 0.09); // swells on the plains, lumps up high
+      // the desert steppe east of the mountains: long low swells and a few dune-like ripples where it is driest
+      const east = smooth(36.3, 37.4, lon) * (1 - hi);
+      if (east > 0) h7 += east * (1.6 * N1(x * 0.006 + 3, z * 0.009) + 0.5 * N3(x * 0.04, z * 0.025));
+      h = lerp(h, h7, q7.m);
+      rough *= 1 - q7.m;
+    }
+    RAW.r7 = q7.m;
     if (RD.cut && rd < 250) {
       const cu = roadCut(x, z);
       if (cu > 0.5) {
@@ -1097,6 +1170,7 @@ const WORLD = (() => {
     if (h < 1.5) h = 1.5 - 1.3 * (1 - Math.exp(-(1.5 - h) / 1.3));
     // sea
     let sea = bil(seaG, G, lon, lat);
+    if (RAW.r7 > 0) sea = lerp(sea, smooth(3, -30, r7At(lon, lat).e), RAW.r7); // regions 7, 8: the coast from the real data
     RAW.pd = pd;
     if (sea > 0.001) {
       const nc = nearestCity(x, z);
