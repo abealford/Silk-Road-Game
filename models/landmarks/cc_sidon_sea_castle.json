@@ -1,0 +1,16 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Sidon sea castle on its arched causeway",
+  "refs": "4, 7, 12, 13, 14",
+  "group": "Landmarks",
+  "sheets": [
+    "frankish_rubble",
+    "frankish_limestone",
+    "frankish_dressed",
+    "coast_plaster"
+  ],
+  "notes": "Templar in 1272. About 1.6x: the keep 20 x 17 x 22 m, nine arches, 140 m end to end. Roman columns laid through the keep walls, as at the real castle. The water line is 1.6 m above the base."
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Ruined wall end, basalt",
+  "refs": "28, 29, 23, 22",
+  "group": "Frankish wall kit (basalt)",
+  "sheets": [
+    "frankish_basalt",
+    "frankish_rubble",
+    "frankish_dressed"
+  ],
+  "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+}

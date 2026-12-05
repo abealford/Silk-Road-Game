@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Square tower, basalt",
+  "refs": "19, 20, 26, 22",
+  "group": "Frankish wall kit (basalt)",
+  "sheets": [
+    "frankish_basalt",
+    "frankish_dressed"
+  ],
+  "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+}

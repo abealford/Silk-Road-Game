@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Gate tower, pointed arch and portcullis",
+  "refs": "10, 19, 31",
+  "group": "Frankish wall kit",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed",
+    "coast_wood"
+  ],
+  "notes": ""
+}

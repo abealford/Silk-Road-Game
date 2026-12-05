@@ -1,3 +1,26 @@
 {
-  "amphora": {"kind":"props","lods":[360,100],"lodAt":[0,25],"mats":1,"tex":[],"size":[0.417,0.75,0.4],"bytes":12068,"author":"Claude (scripted)","license":"CC0"}
+  "amphora": {"kind":"props","lods":[360,100],"lodAt":[0,25],"mats":1,"tex":[],"size":[0.417,0.75,0.4],"bytes":12068,"author":"Claude (scripted)","license":"CC0"},
+  "cc_baybars_bridge": {"kind":"landmarks","lods":[2172,1002,158],"lodAt":[0,200,700],"mats":2,"tex":[],"size":[53.813,9.69,10.822],"bytes":373040,"author":"Claude (scripted)","license":"CC0"},
+  "cc_church_front": {"kind":"landmarks","lods":[4579,1168,596],"lodAt":[0,200,700],"mats":4,"tex":[],"size":[35.626,32.9,13.22],"bytes":729952,"author":"Claude (scripted)","license":"CC0"},
+  "cc_gate": {"kind":"buildings","lods":[1289,328],"lodAt":[0,80],"mats":3,"tex":[],"size":[13.2,24.606,11.881],"bytes":161752,"author":"Claude (scripted)","license":"CC0"},
+  "cc_gate_basalt": {"kind":"buildings","lods":[1289,328],"lodAt":[0,80],"mats":3,"tex":[],"size":[13.2,24.606,11.881],"bytes":161780,"author":"Claude (scripted)","license":"CC0"},
+  "cc_hall_bay": {"kind":"buildings","lods":[1144,264],"lodAt":[0,80],"mats":3,"tex":[],"size":[9.3,9.5,9.3],"bytes":140856,"author":"Claude (scripted)","license":"CC0"},
+  "cc_harbour_mole": {"kind":"landmarks","lods":[2154,810,140],"lodAt":[0,200,700],"mats":3,"tex":[],"size":[55.8,13.878,17.29],"bytes":283324,"author":"Claude (scripted)","license":"CC0"},
+  "cc_house_large": {"kind":"buildings","lods":[1485,314],"lodAt":[0,80],"mats":3,"tex":[],"size":[10.766,13.36,9.643],"bytes":206624,"author":"Claude (scripted)","license":"CC0"},
+  "cc_house_medium": {"kind":"buildings","lods":[1433,277],"lodAt":[0,80],"mats":3,"tex":[],"size":[7.449,13.6,8.938],"bytes":206404,"author":"Claude (scripted)","license":"CC0"},
+  "cc_house_small": {"kind":"buildings","lods":[1144,164],"lodAt":[0,80],"mats":3,"tex":[],"size":[6.516,8.24,7.109],"bytes":160476,"author":"Claude (scripted)","license":"CC0"},
+  "cc_khan_bay": {"kind":"buildings","lods":[750,146],"lodAt":[0,80],"mats":3,"tex":[],"size":[4.6,10.29,4.67],"bytes":84400,"author":"Claude (scripted)","license":"CC0"},
+  "cc_nave_bay": {"kind":"buildings","lods":[1192,324],"lodAt":[0,80],"mats":3,"tex":[],"size":[15.9,19,6.281],"bytes":162236,"author":"Claude (scripted)","license":"CC0"},
+  "cc_sidon_sea_castle": {"kind":"landmarks","lods":[8150,2249,430],"lodAt":[0,200,700],"mats":4,"tex":[],"size":[168.588,27,42.901],"bytes":1191188,"author":"Claude (scripted)","license":"CC0"},
+  "cc_terrace_wall": {"kind":"buildings","lods":[602,190],"lodAt":[0,80],"mats":2,"tex":[],"size":[8.002,2.103,3.725],"bytes":82028,"author":"Claude (scripted)","license":"CC0"},
+  "cc_tower_round": {"kind":"buildings","lods":[656,374],"lodAt":[0,80],"mats":2,"tex":[],"size":[12.4,21.543,12.4],"bytes":77760,"author":"Claude (scripted)","license":"CC0"},
+  "cc_tower_round_basalt": {"kind":"buildings","lods":[656,374],"lodAt":[0,80],"mats":2,"tex":[],"size":[12.4,21.543,12.4],"bytes":77788,"author":"Claude (scripted)","license":"CC0"},
+  "cc_tower_square": {"kind":"buildings","lods":[719,260],"lodAt":[0,80],"mats":2,"tex":[],"size":[11.2,22.595,10.25],"bytes":99948,"author":"Claude (scripted)","license":"CC0"},
+  "cc_tower_square_basalt": {"kind":"buildings","lods":[719,260],"lodAt":[0,80],"mats":2,"tex":[],"size":[11.2,22.595,10.25],"bytes":99976,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_corner": {"kind":"buildings","lods":[508,198],"lodAt":[0,80],"mats":2,"tex":[],"size":[7.9,14.92,7.9],"bytes":75612,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_corner_basalt": {"kind":"buildings","lods":[508,198],"lodAt":[0,80],"mats":2,"tex":[],"size":[7.9,14.92,7.9],"bytes":75640,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_ruin": {"kind":"buildings","lods":[732,235],"lodAt":[0,80],"mats":3,"tex":[],"size":[10.165,14.915,7.353],"bytes":92696,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_ruin_basalt": {"kind":"buildings","lods":[732,235],"lodAt":[0,80],"mats":3,"tex":[],"size":[10.165,14.915,7.353],"bytes":92724,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_straight": {"kind":"buildings","lods":[268,84],"lodAt":[0,80],"mats":2,"tex":[],"size":[8,14.758,3.912],"bytes":38548,"author":"Claude (scripted)","license":"CC0"},
+  "cc_wall_straight_basalt": {"kind":"buildings","lods":[268,84],"lodAt":[0,80],"mats":2,"tex":[],"size":[8,14.758,3.912],"bytes":38576,"author":"Claude (scripted)","license":"CC0"}
 }

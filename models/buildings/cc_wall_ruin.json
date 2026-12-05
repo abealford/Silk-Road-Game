@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Ruined wall end",
+  "refs": "28, 29, 23",
+  "group": "Frankish wall kit",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_rubble",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}

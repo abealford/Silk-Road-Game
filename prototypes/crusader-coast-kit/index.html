@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crusader coast kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@600&display=swap">
+<style>
+/* VOICE: a workshop proof for the art director, warm and direct
+   IDEA: the mason's yard: every finished piece on a turntable, tagged with its references, waiting for a verdict
+   PICTURE: the live 3D stage, full width, with the pieces, the lineup and a street corner
+   COLOUR and TYPE: Mediterranean dusk teal, limestone text, saffron accent (as style test 2); Alegreya + Alegreya Sans
+   LAYOUT: stage first, then the pieces as cards with verdict buttons, then the picks to paste back */
+:root{color-scheme:dark;--bg:#13232a;--bg2:#1b2f37;--ink:#efe4cf;--mute:#b9ab93;--acc:#e5a53c;--line:#2f4650;--ok:#8fbf6a;--tw:#e5a53c;--no:#e0735a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button{font:500 15px "Alegreya Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(19,35,42,.85);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(26px,3.4vw,40px)}
+.top p{margin:0;color:var(--mute);max-width:70ch}
+.stage{position:relative;height:min(76vh,840px);min-height:420px;background:#d9c7a6;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#3a2a1c;font-size:18px;text-align:center;padding:20px}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .grp{display:flex;gap:4px;background:rgba(19,35,42,.6);border-radius:24px;padding:2px}
+.bar button[aria-pressed=true]{background:var(--acc);color:#1b1206}
+.time{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:22px;background:rgba(19,35,42,.85);margin-left:auto}
+.time input{width:140px;accent-color:var(--acc)}
+.tag{position:absolute;top:12px;left:12px;max-width:min(520px,70%);background:rgba(19,35,42,.86);border-radius:14px;padding:10px 14px;font-size:15px}
+.tag h2{font-size:22px;margin-bottom:2px}.tag p{margin:0;color:var(--mute)}
+.tag .nums{color:var(--ink)}
+.nav{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+#labels{position:absolute;inset:0;pointer-events:none}
+#labels span{position:absolute;transform:translate(-50%,-100%);font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;background:rgba(19,35,42,.78);color:var(--ink);padding:2px 8px;border-radius:10px;white-space:nowrap}
+@media(max-width:600px){.time{margin-left:0}.tag{max-width:calc(100% - 24px);font-size:14px}.nav{top:auto;bottom:118px}}
+</style>
+<header class="top">
+  <h1>Crusader coast kit: model test build 1</h1>
+  <p>Batch 1, buildings and landmarks. Every piece is a real game file (.glb, metres, with levels of detail) on the shared Frankish texture sheets. Approve, tweak or reject each one below, then copy your picks back to me.</p>
+</header>
+<section class="stage" id="stage">
+  <div id="msg">Loading the kit…</div>
+  <div id="labels"></div>
+  <div class="tag" id="tag" hidden></div>
+  <div class="nav" id="nav"><button id="prev" aria-label="Previous model">‹ Prev</button><button id="next" aria-label="Next model">Next ›</button></div>
+  <div class="bar">
+    <div class="grp" id="views"><button data-v="turn" aria-pressed="true">Turntable</button><button data-v="line" aria-pressed="false">Lineup</button><button data-v="street" aria-pressed="false">Street corner</button></div>
+    <div class="grp" id="lods"><button data-l="0" aria-pressed="true">Near</button><button data-l="1" aria-pressed="false">Middle</button><button data-l="2" aria-pressed="false">Far</button><button data-l="a" aria-pressed="false">Auto</button></div>
+    <div class="grp" id="stone"><button data-s="lime" aria-pressed="true">Limestone</button><button data-s="basalt" aria-pressed="false">Basalt</button></div>
+    <label class="time">Golden hour <input id="t" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time of day"> Midday</label>
+  </div>
+</section>
+
+<style>
+.band{padding:28px max(4vw,16px) 8px;max-width:1320px}
+.band h2{font-size:28px;margin:18px 0 6px;color:var(--acc)}
+.band>p{color:var(--mute);margin:0 0 12px;max-width:78ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card.sel{border-color:var(--acc)}
+.card h3{font-size:19px}
+.card .meta{color:var(--mute);font-size:14px}
+.card .meta b{color:var(--ink);font-weight:500}
+.card .row{display:flex;flex-wrap:wrap;gap:6px}
+.card button{background:#22404a;min-height:40px;font-size:14px;padding:0 12px}
+.card button.v-approve[aria-pressed=true]{background:var(--ok);color:#10200a}
+.card button.v-tweak[aria-pressed=true]{background:var(--tw);color:#1b1206}
+.card button.v-reject[aria-pressed=true]{background:var(--no);color:#2a0c05}
+.card input{width:100%;font:16px "Alegreya Sans",sans-serif;background:#10202a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.over{color:var(--no)}
+</style>
+<section class="band" id="list"></section>
+
+<style>
+.picks{padding:20px max(4vw,16px) 56px;max-width:1320px}
+.picks h2{font-size:28px;color:var(--acc);margin-bottom:6px}
+.picks p{color:var(--mute);margin:0 0 10px}
+.picks textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Menlo,monospace;background:#10202a;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px}
+.picks .row{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.picks button{background:var(--acc);color:#1b1206}
+.small{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-top:12px;margin-top:24px}
+</style>
+<section class="picks">
+  <h2>Your picks</h2>
+  <p>Fills in as you choose. Copy it and paste it into the chat.</p>
+  <textarea id="out" readonly aria-label="Your picks as text"></textarea>
+  <div class="row"><button id="copy">Copy picks</button><span id="copied" role="status"></span><button id="clear" style="background:#22404a;color:var(--ink)">Clear all</button></div>
+  <p class="small">Stand-ins: the people are 1.7 m scale figures, and the ground, sea and sky are only for the preview. The textures are painted by script and shared by every piece (one set for the Frankish coast). Reference numbers are from the Crusader coast reference list.</p>
+</section>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),msg=$('msg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){msg.textContent='This page needs WebGL, which this browser has turned off.';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.1,4000);
+const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+
+/* ---------- shared sheets and materials ---------- */
+const texL=new THREE.TextureLoader();
+let SHEETS={};
+const MATS={};
+function grime(m){m.onBeforeCompile=s=>{
+s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;\nuniform float uBase;').replace('#include <map_fragment>',`#include <map_fragment>
+float vert=1.-abs(vWN.y);float gb=1.-smoothstep(0.,1.7,vWP.y-uBase);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.57,.49),gb*vert*.8);
+float bn=sin(vWP.x*.37+vWP.z*.21)*sin(vWP.y*.29-vWP.z*.33)+.5*sin(vWP.x*1.3-vWP.y*.9)*sin(vWP.z*1.1+vWP.y*.7);diffuseColor.rgb*=1.+.05*bn;
+diffuseColor.rgb*=1.+.06*smoothstep(.7,1.,vWN.y);`);s.uniforms.uBase=m.userData.uBase};m.userData.uBase={value:0};m.customProgramCacheKey=()=>'grime'}
+function sheetMat(name){if(MATS[name])return MATS[name];const sh=SHEETS[name.replace('crusader_coast/','')];
+ const m=new THREE.MeshStandardMaterial({roughness:.92,metalness:0,vertexColors:true});m.name=name;
+ if(sh){const a=texL.load('tex/'+sh.col,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});const b=texL.load('tex/'+sh.nrm,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.needsUpdate=true});m.map=a;m.normalMap=b;m.normalScale.set(1.1,1.1)}
+ grime(m);return MATS[name]=m}
+
+/* ---------- the stage: ground, sea, sky, light ---------- */
+let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const R=(a,b)=>a+(b-a)*rnd();
+function earthTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#c4a479';g.fillRect(0,0,512,512);const cols=[['#cfb088','#b8976a','#d6bb93','#a98a60',1600,6,30,.25],['#8f8a55','#9c9a5e','#7d7a48',null,260,3,12,.35],['#efe0c2','#8a7356',null,null,900,1,3,.5]];
+ for(const [a,b,c2,d,n,r0,r1,al] of cols){const cs=[a,b,c2,d].filter(Boolean);for(let i=0;i<n;i++){g.globalAlpha=al*R(.4,1);g.fillStyle=cs[Math.floor(rnd()*cs.length)];const x=R(0,512),y=R(0,512),r=R(r0,r1);for(const ox of[-512,0,512])for(const oy of[-512,0,512]){g.beginPath();g.ellipse(x+ox,y+oy,r,r*R(.4,.9),R(0,3),0,7);g.fill()}}}g.globalAlpha=1;
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;t.repeat.set(120,120);return t}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({map:earthTex(),roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshStandardMaterial({color:'#4f9bb5',roughness:.3,metalness:.05,transparent:true,opacity:.86}));sea.rotation.x=-Math.PI/2;sea.visible=false;sea.receiveShadow=true;scene.add(sea);
+const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3()},sunCol:{value:new THREE.Color()}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1900,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 top,hor,sunCol,sunDir;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(hor,top,pow(h,.5));float s=max(dot(d,sunDir),0.);c+=sunCol*(pow(s,12.)*.22+pow(s,900.)*5.);if(d.y<0.)c=hor;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
+sky.renderOrder=-1;scene.add(sky);
+scene.fog=new THREE.FogExp2('#e8c9a0',.0016);
+const sun=new THREE.DirectionalLight('#ffffff',3);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight('#9fbfe6','#d2ae80',1);scene.add(hemi);
+const L=(a,b,t)=>a+(b-a)*t,LC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t);
+let sunDir=new THREE.Vector3(),focus={c:new THREE.Vector3(),r:30};
+function placeSun(){sun.target.position.copy(focus.c);sun.position.copy(focus.c).addScaledVector(sunDir,focus.r*3+60);const s=sun.shadow.camera,r=focus.r*1.15+4;Object.assign(s,{left:-r,right:r,top:r,bottom:-r,near:1,far:focus.r*6+200});s.updateProjectionMatrix()}
+function setTime(t){const e=THREE.MathUtils.degToRad(L(14,60,t)),az=THREE.MathUtils.degToRad(L(52,22,t));sunDir.set(Math.cos(e)*Math.sin(az),Math.sin(e),Math.cos(e)*Math.cos(az)).normalize();
+ sun.color.copy(LC('#ffb066','#fff1dc',t));sun.intensity=L(3.2,3.6,t);
+ hemi.color.copy(LC('#9fb4da','#b4cdee',t));hemi.groundColor.copy(LC('#c99a6c','#d2b48a',t));hemi.intensity=L(1.2,1.35,t);
+ skyU.top.value.copy(LC('#3c69a8','#3f82d1',t));skyU.hor.value.copy(LC('#f0c391','#d3e2ee',t));skyU.sunDir.value.copy(sunDir);skyU.sunCol.value.copy(LC('#ffb36e','#fff6e4',t));
+ scene.fog.color.copy(LC('#e9c79d','#d6e0e4',t));placeSun()}
+
+/* ---------- a 1.7 m person for scale ---------- */
+const robeG=new THREE.LatheGeometry([[0,0],[.27,0],[.25,.4],[.22,.9],[.2,1.2],[.18,1.36],[.08,1.47],[0,1.47]].map(a=>new THREE.Vector2(...a)),12);
+const PC=['#2f4f86','#8e2f24','#b8862c','#e8e0cf','#5c6b3a','#6b3b5a'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+const skin=new THREE.MeshStandardMaterial({color:'#b07e58',roughness:.8}),tur=new THREE.MeshStandardMaterial({color:'#efe8d8',roughness:.9});
+let pi=0;function person(){const g=new THREE.Group();const r=new THREE.Mesh(robeG,PC[pi++%PC.length]);const h=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),skin);h.position.y=1.58;const t=new THREE.Mesh(new THREE.SphereGeometry(.13,14,8),tur);t.position.y=1.66;t.scale.set(1,.72,1);
+ for(const m of[r,h,t]){m.castShadow=true;g.add(m)}for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.6,6),r.material);a.position.set(s*.22,1.06,.04);a.rotation.z=s*.12;a.castShadow=true;g.add(a)}return g}
+
+/* ---------- the kit ---------- */
+const loader=new GLTFLoader();
+let KIT=[],BY={},PROTO={},LODSEL='0',STONE='lime';
+const DIST={buildings:[0,80],landmarks:[0,200,700]};
+function prep(gltf,m){const root=gltf.scene;root.traverse(o=>{if(o.isMesh){o.material=sheetMat(o.material.name);o.castShadow=o.receiveShadow=true}});return root}
+function instance(name){const p=PROTO[name];if(!p)return null;const m=BY[name];const g=new THREE.Group();g.userData.name=name;
+ const lods=p.children.slice().sort((a,b)=>a.name.localeCompare(b.name));const L0=new THREE.LOD();g.userData.lods=lods.map(c=>{const k=c.clone();g.add(k);return k});
+ const d=DIST[m.kind]||[0,80,300];g.userData.dist=d;applyLod(g);return g}
+function applyLod(g){const ls=g.userData.lods;if(!ls)return;if(LODSEL==='a'){g.userData.auto=true;return}g.userData.auto=false;const i=Math.min(+LODSEL,ls.length-1);ls.forEach((c,k)=>c.visible=k===i)}
+function autoLods(){const v=new THREE.Vector3();for(const g of liveGroups())if(g.userData.auto){g.getWorldPosition(v);const d=v.distanceTo(camera.position);const ls=g.userData.lods,ds=g.userData.dist;let i=0;for(let k=0;k<ls.length;k++)if(d>=ds[k])i=k;ls.forEach((c,k)=>c.visible=k===i)}}
+const variant=n=>STONE==='basalt'&&BY[n+'_basalt']?n+'_basalt':n;
+
+/* ---------- views ---------- */
+const world=new THREE.Group();scene.add(world);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1;controls.maxDistance=900;
+let VIEW='turn',CUR=0,REV=[];
+function liveGroups(){const a=[];world.traverse(o=>{if(o.userData.lods)a.push(o)});return a}
+function clear(){while(world.children.length)world.remove(world.children[0]);$('labels').innerHTML='';LABELS=[]}
+let LABELS=[];
+function bboxOf(o){return new THREE.Box3().setFromObject(o)}
+function frame(box,dirX=.9,dirY=.42,dirZ=1.1,k=1.35){const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());const r=Math.max(s.x,s.y,s.z)*.5+2;focus={c:c.clone().setY(Math.min(c.y,s.y*.3)),r:Math.max(s.x,s.z)*.55+4};placeSun();
+ const d=new THREE.Vector3(dirX,dirY,dirZ).normalize().multiplyScalar(r/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*k*.78+r*.1);camera.position.copy(c).add(d);controls.target.copy(c);controls.update()}
+function setWater(m){const w=m&&m.water;sea.visible=w!=null;if(w!=null)sea.position.y=w;ground.position.y=w!=null?w-3:0}
+function showTurn(i){VIEW='turn';CUR=(i+REV.length)%REV.length;clear();const m=REV[CUR];const g=instance(variant(m.name));if(!g){return}world.add(g);
+ const b=bboxOf(g);const p=person();if(m.person)p.position.set(...m.person);else p.position.set(b.max.x+1.6,0,b.max.z*.5);p.rotation.y=-.4;world.add(p);
+ setWater(m);if(m.frame){const [x,y,z,r]=m.frame;frame(new THREE.Box3(new THREE.Vector3(x-r,y-r/2,z-r),new THREE.Vector3(x+r,y+r/2,z+r)))}else frame(b);controls.autoRotate=true;controls.autoRotateSpeed=.6;showTag(m);markCards();$('nav').hidden=false}
+function showTag(m){const t=$('tag');t.hidden=false;const tr=m.tris.map((n,i)=>`${['Near','Middle','Far'][i]} ${n.toLocaleString()}${n>m.budget[i]?' (over)':''}`).join(' · ');
+ t.innerHTML=`<h2>${esc(m.title)}</h2><p>Refs ${esc(m.refs)} · <span class="nums">${esc(tr)}</span> triangles (budget ${esc(m.budget.join(' / '))})</p>${m.notes?`<p>${esc(m.notes)}</p>`:''}`}
+function showLine(){VIEW='line';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
+ const rows=[REV.filter(m=>m.kind!=='landmarks'),REV.filter(m=>m.kind==='landmarks'&&m.water==null)];let W=0;const all=new THREE.Group();world.add(all);
+ rows.forEach((list,ri)=>{let x=0;const row=new THREE.Group();all.add(row);
+  list.forEach((m,i)=>{const g=instance(variant(m.name));if(!g)return;const b=bboxOf(g);g.position.x=x-b.min.x;row.add(g);const p=person();p.position.set(x-b.min.x+b.max.x+1.2,0,b.max.z+1);row.add(p);
+   LABELS.push({o:g,y:b.max.y+(i%2?6:2),text:m.title});x+=b.max.x-b.min.x+(ri?10:5)});
+  row.position.set(-x/2,0,ri?-70:0);W=Math.max(W,x)});
+ focus={c:new THREE.Vector3(0,0,-30),r:W*.55};placeSun();camera.position.set(-W*.18,26,W*.32);controls.target.set(-W*.12,8,-10);controls.update();buildLabels()}
+function buildLabels(){$('labels').innerHTML=LABELS.map(l=>`<span>${esc(l.text)}</span>`).join('')}
+function drawLabels(){const sp=$('labels').children,v=new THREE.Vector3(),W=stage.clientWidth,H=stage.clientHeight;LABELS.forEach((l,i)=>{l.o.getWorldPosition(v);v.y+=l.y;v.project(camera);const s=sp[i];if(!s)return;if(v.z>1||Math.abs(v.x)>1.1){s.style.display='none';return}s.style.display='';s.style.left=((v.x+1)/2*W)+'px';s.style.top=((1-v.y)/2*H)+'px'})}
+// the street corner: the land wall with its gate and towers, a street of houses inside, a khan bay court
+const STREET=[
+ ['cc_gate',0,-40,Math.PI],['cc_wall_straight',-9.5,-40,Math.PI],['cc_wall_straight',-17.5,-40,Math.PI],['cc_tower_square',-26,-40,Math.PI],['cc_wall_straight',-34.5,-40,Math.PI],['cc_wall_corner',-44,-40,Math.PI],
+ ['cc_wall_straight',9.5,-40,Math.PI],['cc_tower_round',17.5,-40,Math.PI],['cc_wall_straight',25.5,-40,Math.PI],['cc_wall_ruin',33.5,-40,Math.PI,-1],
+ ['cc_house_small',-7.3,-30.5,Math.PI/2],['cc_house_medium',-8,-24,Math.PI/2],['cc_house_large',-8.5,-15.4,Math.PI/2],['cc_house_medium',-8,-6.6,Math.PI/2],
+ ['cc_house_medium',8,-31.2,-Math.PI/2],['cc_house_small',7.3,-23.8,-Math.PI/2],
+ ['cc_khan_bay',4.2,-13.4,-Math.PI/2],['cc_khan_bay',4.2,-8.8,-Math.PI/2],['cc_khan_bay',4.2,-4.2,-Math.PI/2],['cc_khan_bay',4.2,0.4,-Math.PI/2],
+ ['cc_terrace_wall',-20,-2,Math.PI/2]];
+function showStreet(){VIEW='street';clear();controls.autoRotate=false;$('nav').hidden=true;$('tag').hidden=true;setWater(null);
+ for(const [n,x,z,ry,mx] of STREET){const g=instance(variant(n));if(!g)continue;g.position.set(x,0,z);g.rotation.y=ry;if(mx)g.scale.x=mx;world.add(g)}
+ seed=11;for(let i=0;i<16;i++){const p=person();p.position.set(R(-3,3),0,R(-33,2));p.rotation.y=R(0,6.3);world.add(p)}
+ focus={c:new THREE.Vector3(0,0,-22),r:48};placeSun();camera.position.set(2.5,1.7,8);controls.target.set(0,7,-40);controls.update()}
+function setView(v){for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='turn')showTurn(CUR);else if(v==='line')showLine();else showStreet()}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('lods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LODSEL=b.dataset.l;for(const x of $('lods').children)x.setAttribute('aria-pressed',x===b);liveGroups().forEach(applyLod)});
+$('stone').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;STONE=b.dataset.s;for(const x of $('stone').children)x.setAttribute('aria-pressed',x===b);setView(VIEW)});
+$('prev').onclick=()=>showTurn(CUR-1);$('next').onclick=()=>showTurn(CUR+1);
+$('t').addEventListener('input',e=>setTime(+e.target.value));
+renderer.domElement.addEventListener('pointerdown',()=>{controls.autoRotate=false});
+
+/* ---------- cards and picks ---------- */
+let PICKS={};try{PICKS=JSON.parse(localStorage.getItem('cc_kit_picks')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('cc_kit_picks',JSON.stringify(PICKS))}catch(e){}};
+function cards(){const groups=[...new Set(REV.map(m=>m.group))];
+ $('list').innerHTML=groups.map(g=>`<h2>${esc(g)}</h2><div class="cards">${REV.map((m,i)=>m.group!==g?'':`<article class="card" data-i="${i}" id="c-${esc(m.name)}"><h3>${esc(m.title)}</h3>
+ <div class="meta">Refs <b>${esc(m.refs)}</b> · ${m.tris.map((n,k)=>`<span class="${n>m.budget[k]?'over':''}">${n.toLocaleString()}</span>`).join(' / ')} triangles of ${m.budget.join(' / ')}<br>${esc(m.name)}.glb${m.extra?' · '+esc(m.extra):''}</div>
+ <div class="row"><button data-a="view">View</button><button class="v-approve" data-a="approve" aria-pressed="${PICKS[m.name]?.v==='approve'}">Approve</button><button class="v-tweak" data-a="tweak" aria-pressed="${PICKS[m.name]?.v==='tweak'}">Tweak</button><button class="v-reject" data-a="reject" aria-pressed="${PICKS[m.name]?.v==='reject'}">Reject</button></div>
+ <input data-a="note" placeholder="Note (what to change)" aria-label="Note for ${esc(m.title)}" value="${esc(PICKS[m.name]?.note||'')}"></article>`).join('')}</div>`).join('');markCards();out()}
+function markCards(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',VIEW==='turn'&&+c.dataset.i===CUR))}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.card'),i=+c.dataset.i,m=REV[i],a=b.dataset.a;
+ if(a==='view'){for(const x of $('views').children)x.setAttribute('aria-pressed',x.dataset.v==='turn');showTurn(i);stage.scrollIntoView({behavior:'smooth',block:'start'});return}
+ const p=PICKS[m.name]||{};p.v=p.v===a?null:a;PICKS[m.name]=p;c.querySelectorAll('.row button[data-a]:not([data-a=view])').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===p.v));save();out()});
+$('list').addEventListener('input',e=>{if(e.target.dataset.a!=='note')return;const m=REV[+e.target.closest('.card').dataset.i];(PICKS[m.name]=PICKS[m.name]||{}).note=e.target.value;save();out()});
+function out(){const L=[];for(const [v,w] of[['approve','Approve'],['tweak','Tweak'],['reject','Reject']]){const ms=REV.filter(m=>PICKS[m.name]?.v===v);if(ms.length)L.push(w+':\n'+ms.map(m=>`- ${m.title} (${m.name})${PICKS[m.name].note?': '+PICKS[m.name].note:''}`).join('\n'))}
+ const notes=REV.filter(m=>!PICKS[m.name]?.v&&PICKS[m.name]?.note);if(notes.length)L.push('Notes:\n'+notes.map(m=>`- ${m.title}: ${PICKS[m.name].note}`).join('\n'));
+ $('out').value=L.length?'Crusader coast kit, test build 1\n\n'+L.join('\n\n'):'Nothing picked yet.'}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copied').textContent='Copied.'}catch(e){$('out').select();$('copied').textContent='Selected: press Ctrl+C / Cmd+C.'}};
+$('clear').onclick=()=>{PICKS={};save();cards()};
+
+/* ---------- post and loop ---------- */
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.2,.55,.9));composer.addPass(new OutputPass());
+composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,1.05);vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.35;gl_FragColor=c;}'}));
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+function loop(){controls.update();sky.position.copy(camera.position);autoLods();if(LABELS.length)drawLabels();composer.render();requestAnimationFrame(loop)}
+
+/* ---------- load ---------- */
+(async()=>{try{
+ const [kit,sheets]=await Promise.all([fetch('kit.json').then(r=>r.json()),fetch('tex/sheets.json').then(r=>r.json())]);SHEETS=sheets;
+ KIT=kit.models;for(const m of KIT)BY[m.name]=m;REV=KIT.filter(m=>!m.name.endsWith('_basalt'));
+ let n=0;msg.textContent=`Loading the kit… 0 of ${KIT.length}`;
+ await Promise.all(KIT.map(m=>fetch('glb/'+m.name+'.json').then(r=>r.json()).then(j=>{const b=atob(j.glb),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return loader.parseAsync(u.buffer,'')}).then(g=>{PROTO[m.name]=prep(g,m);msg.textContent=`Loading the kit… ${++n} of ${KIT.length}`}).catch(()=>{msg.textContent=`Couldn't load ${m.name}`})));
+ msg.remove();setTime(0);cards();const h=location.hash.slice(1);const j=REV.findIndex(m=>m.name===h);showTurn(j>=0?j:0);loop();
+ window.__kit={showTurn,showLine,showStreet,setTime,setView,REV,camera,controls,scene,ready:true,lod:l=>{LODSEL=String(l);liveGroups().forEach(applyLod)},stone:s=>{STONE=s;setView(VIEW)}};
+}catch(e){msg.textContent='The kit could not load: '+e.message}})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Small house, two storeys, side stair",
+  "refs": "49, 50, 51, 54",
+  "group": "Coastal house kit",
+  "sheets": [
+    "coast_plaster",
+    "coast_wood",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}

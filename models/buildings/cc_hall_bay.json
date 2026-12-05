@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Hospitaller hall bay, round piers and rib vault",
+  "refs": "35, 36, 37, 39",
+  "group": "Frankish Gothic",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed",
+    "coast_plaster"
+  ],
+  "notes": ""
+}

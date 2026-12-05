@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Terrace wall with flying steps (8 m)",
+  "refs": "62, 63, 64",
+  "group": "Extras",
+  "sheets": [
+    "frankish_rubble",
+    "frankish_limestone"
+  ],
+  "notes": ""
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Khan courtyard bay (repeats along the court)",
+  "refs": "52, 53, 56",
+  "group": "Coastal house kit",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed",
+    "coast_wood"
+  ],
+  "notes": ""
+}

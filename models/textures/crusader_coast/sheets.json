@@ -1,0 +1,44 @@
+{
+ "frankish_limestone": {
+  "tile": 3,
+  "what": "coursed Frankish ashlar, courses 30-44 cm",
+  "col": "frankish_limestone_col.jpg",
+  "nrm": "frankish_limestone_nrm.jpg"
+ },
+ "frankish_dressed": {
+  "tile": 2,
+  "what": "finer dressed stone for arches, cornices and carving",
+  "col": "frankish_dressed_col.jpg",
+  "nrm": "frankish_dressed_nrm.jpg"
+ },
+ "frankish_basalt": {
+  "tile": 3,
+  "what": "black basalt ashlar with pale lime mortar (Marqab, ref 22)",
+  "col": "frankish_basalt_col.jpg",
+  "nrm": "frankish_basalt_nrm.jpg"
+ },
+ "frankish_rubble": {
+  "tile": 3,
+  "what": "rough rubble masonry: cores, ruins, terraces, plinths",
+  "col": "frankish_rubble_col.jpg",
+  "nrm": "frankish_rubble_nrm.jpg"
+ },
+ "coast_plaster": {
+  "tile": 6,
+  "what": "lime plaster over rubble; tinted per house by vertex colour",
+  "col": "coast_plaster_col.jpg",
+  "nrm": "coast_plaster_nrm.jpg"
+ },
+ "coast_wood": {
+  "tile": 1.5,
+  "what": "planks and beams, sun-silvered; planks run along U",
+  "col": "coast_wood_col.jpg",
+  "nrm": "coast_wood_nrm.jpg"
+ },
+ "coast_tiles": {
+  "tile": 2,
+  "what": "terracotta roof tiles",
+  "col": "coast_tiles_col.jpg",
+  "nrm": "coast_tiles_nrm.jpg"
+ }
+}

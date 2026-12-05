@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Corner",
+  "refs": "19, 25, 30",
+  "group": "Frankish wall kit",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}

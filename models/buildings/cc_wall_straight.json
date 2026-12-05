@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Straight wall, wall walk and merlons (8 m)",
+  "refs": "18, 25, 27",
+  "group": "Frankish wall kit",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Large house, rooftop loggia and dome",
+  "refs": "50, 53, 54",
+  "group": "Coastal house kit",
+  "sheets": [
+    "coast_plaster",
+    "coast_wood",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}

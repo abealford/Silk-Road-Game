@@ -1,0 +1,400 @@
+{
+ "region": "crusader_coast",
+ "build": "model test build 1",
+ "models": [
+  {
+   "name": "cc_wall_straight",
+   "kind": "buildings",
+   "title": "Straight wall, wall walk and merlons (8 m)",
+   "group": "Frankish wall kit",
+   "refs": "18, 25, 27",
+   "tris": [
+    268,
+    84
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_wall_straight_basalt",
+   "kind": "buildings",
+   "title": "Straight wall, wall walk and merlons (8 m), basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "18, 25, 27, 22",
+   "tris": [
+    268,
+    84
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_tower_square",
+   "kind": "buildings",
+   "title": "Square tower",
+   "group": "Frankish wall kit",
+   "refs": "19, 20, 26",
+   "tris": [
+    719,
+    260
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_tower_square_basalt",
+   "kind": "buildings",
+   "title": "Square tower, basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "19, 20, 26, 22",
+   "tris": [
+    719,
+    260
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_tower_round",
+   "kind": "buildings",
+   "title": "Round tower",
+   "group": "Frankish wall kit",
+   "refs": "21, 24, 25",
+   "tris": [
+    656,
+    374
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_tower_round_basalt",
+   "kind": "buildings",
+   "title": "Round tower, basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "21, 24, 25, 22",
+   "tris": [
+    656,
+    374
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_wall_corner",
+   "kind": "buildings",
+   "title": "Corner",
+   "group": "Frankish wall kit",
+   "refs": "19, 25, 30",
+   "tris": [
+    508,
+    198
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_wall_corner_basalt",
+   "kind": "buildings",
+   "title": "Corner, basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "19, 25, 30, 22",
+   "tris": [
+    508,
+    198
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_gate",
+   "kind": "buildings",
+   "title": "Gate tower, pointed arch and portcullis",
+   "group": "Frankish wall kit",
+   "refs": "10, 19, 31",
+   "tris": [
+    1289,
+    328
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_gate_basalt",
+   "kind": "buildings",
+   "title": "Gate tower, pointed arch and portcullis, basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "10, 19, 31, 22",
+   "tris": [
+    1289,
+    328
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_wall_ruin",
+   "kind": "buildings",
+   "title": "Ruined wall end",
+   "group": "Frankish wall kit",
+   "refs": "28, 29, 23",
+   "tris": [
+    732,
+    235
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_wall_ruin_basalt",
+   "kind": "buildings",
+   "title": "Ruined wall end, basalt",
+   "group": "Frankish wall kit (basalt)",
+   "refs": "28, 29, 23, 22",
+   "tris": [
+    732,
+    235
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+  },
+  {
+   "name": "cc_house_small",
+   "kind": "buildings",
+   "title": "Small house, two storeys, side stair",
+   "group": "Coastal house kit",
+   "refs": "49, 50, 51, 54",
+   "tris": [
+    1144,
+    164
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_house_medium",
+   "kind": "buildings",
+   "title": "Medium house, three storeys, shop and rooftop room",
+   "group": "Coastal house kit",
+   "refs": "49, 51, 54, 55",
+   "tris": [
+    1433,
+    277
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_house_large",
+   "kind": "buildings",
+   "title": "Large house, rooftop loggia and dome",
+   "group": "Coastal house kit",
+   "refs": "50, 53, 54",
+   "tris": [
+    1485,
+    314
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_khan_bay",
+   "kind": "buildings",
+   "title": "Khan courtyard bay (repeats along the court)",
+   "group": "Coastal house kit",
+   "refs": "52, 53, 56",
+   "tris": [
+    750,
+    146
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_church_front",
+   "kind": "landmarks",
+   "title": "Cathedral west front (Tortosa style)",
+   "group": "Frankish Gothic",
+   "refs": "32, 33, 34, 38",
+   "tris": [
+    4579,
+    1168,
+    596
+   ],
+   "budget": [
+    20000,
+    5000,
+    1000
+   ],
+   "notes": "About 1.6x: 24 m wide, 26 m to the parapet, corner towers 31 m."
+  },
+  {
+   "name": "cc_nave_bay",
+   "kind": "buildings",
+   "title": "Nave bay, rib vault and terrace roof (repeats along the nave)",
+   "group": "Frankish Gothic",
+   "refs": "32, 33, 41",
+   "tris": [
+    1192,
+    324
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_hall_bay",
+   "kind": "buildings",
+   "title": "Hospitaller hall bay, round piers and rib vault",
+   "group": "Frankish Gothic",
+   "refs": "35, 36, 37, 39",
+   "tris": [
+    1144,
+    264
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_sidon_sea_castle",
+   "kind": "landmarks",
+   "title": "Sidon sea castle on its arched causeway",
+   "group": "Landmarks",
+   "refs": "4, 7, 12, 13, 14",
+   "tris": [
+    8150,
+    2249,
+    430
+   ],
+   "budget": [
+    20000,
+    5000,
+    1000
+   ],
+   "notes": "Templar in 1272. About 1.6x: the keep 20 x 17 x 22 m, nine arches, 140 m end to end. Roman columns laid through the keep walls, as at the real castle. The water line is 1.6 m above the base.",
+   "water": 1.6,
+   "person": [
+    70,
+    6.6,
+    0
+   ],
+   "frame": [
+    0,
+    6,
+    0,
+    42
+   ]
+  },
+  {
+   "name": "cc_baybars_bridge",
+   "kind": "landmarks",
+   "title": "Baybars' bridge at Lod, with the lions",
+   "group": "Landmarks",
+   "refs": "42, 43, 44, 45, 46",
+   "tris": [
+    2172,
+    1002,
+    158
+   ],
+   "budget": [
+    20000,
+    5000,
+    1000
+   ],
+   "notes": "Built 1273 (a year after our date, kept for its style). About 1.2x: three pointed arches, 39 m, short approach ramps. Inscription panel flanked by two lions over rats, on both faces."
+  },
+  {
+   "name": "cc_terrace_wall",
+   "kind": "buildings",
+   "title": "Terrace wall with flying steps (8 m)",
+   "group": "Extras",
+   "refs": "62, 63, 64",
+   "tris": [
+    602,
+    190
+   ],
+   "budget": [
+    1500,
+    400
+   ],
+   "notes": ""
+  },
+  {
+   "name": "cc_harbour_mole",
+   "kind": "landmarks",
+   "title": "Harbour mole with a tower stump",
+   "group": "Extras",
+   "refs": "15, 17, 18",
+   "tris": [
+    2154,
+    810,
+    140
+   ],
+   "budget": [
+    20000,
+    5000,
+    1000
+   ],
+   "notes": "The water line is 1.4 m above the base. The tower is a ruin by the 1270s in our reading of ref 15 (the Tower of Flies is shown as a stump).",
+   "water": 1.4,
+   "person": [
+    -12,
+    2.8,
+    0
+   ]
+  }
+ ]
+}

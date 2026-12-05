@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Gate tower, pointed arch and portcullis, basalt",
+  "refs": "10, 19, 31, 22",
+  "group": "Frankish wall kit (basalt)",
+  "sheets": [
+    "frankish_basalt",
+    "frankish_dressed",
+    "coast_wood"
+  ],
+  "notes": "Basalt variant (Marqab, ref 22) with limestone trims."
+}

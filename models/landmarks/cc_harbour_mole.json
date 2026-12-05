@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Harbour mole with a tower stump",
+  "refs": "15, 17, 18",
+  "group": "Extras",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed",
+    "frankish_rubble"
+  ],
+  "notes": "The water line is 1.4 m above the base. The tower is a ruin by the 1270s in our reading of ref 15 (the Tower of Flies is shown as a stump)."
+}

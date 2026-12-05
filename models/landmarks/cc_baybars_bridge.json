@@ -1,0 +1,14 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Baybars' bridge at Lod, with the lions",
+  "refs": "42, 43, 44, 45, 46",
+  "group": "Landmarks",
+  "sheets": [
+    "frankish_limestone",
+    "frankish_dressed"
+  ],
+  "notes": "Built 1273 (a year after our date, kept for its style). About 1.2x: three pointed arches, 39 m, short approach ramps. Inscription panel flanked by two lions over rats, on both faces."
+}

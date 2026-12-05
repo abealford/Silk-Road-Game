@@ -1,0 +1,15 @@
+{
+  "author": "Claude (scripted)",
+  "license": "CC0",
+  "source": "tools/models/crusader_coast/make.mjs",
+  "region": "crusader_coast",
+  "title": "Medium house, three storeys, shop and rooftop room",
+  "refs": "49, 51, 54, 55",
+  "group": "Coastal house kit",
+  "sheets": [
+    "frankish_limestone",
+    "coast_wood",
+    "frankish_dressed"
+  ],
+  "notes": ""
+}
