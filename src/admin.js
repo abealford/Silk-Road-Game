@@ -834,7 +834,13 @@ import { MARKET, MARKETS, RARITY, RAR_ORDER } from './markets.js';
       const s = S();
       const realm = typeof ECON !== 'undefined' && ECON.realmOf ? ECON.realmOf(cid) : '';
       dbg.textContent = [
-        `FPS ${fps.toFixed(0)}`,
+        (() => {
+          // 0.1.3: frames actually drawn (a frame cap skips refreshes) and the render scale
+          const r = window.__game && __game.render && __game.render.get();
+          return r
+            ? `FPS ${r.fps.toFixed(0)}   render ${Math.round(r.scale * 100)}%${r.mode === 'auto' ? ' auto' : ''} ${r.px} → ${r.out}${r.cap ? '   cap ' + r.cap : ''}`
+            : `FPS ${fps.toFixed(0)}`;
+        })(),
         `draw calls ${ri.calls || 0}   tris ${fmt(ri.triangles || 0)}`,
         ...(window.KITS ? [`kit cells ${KITS.stats.shown} near / ${KITS.stats.built} built   kit tris ${fmt(KITS.stats.tris)}`] : []),
         `pos ${p.x.toFixed(0)}, ${p.z.toFixed(0)}   ${lat.toFixed(2)}°N ${lon.toFixed(2)}°E`,

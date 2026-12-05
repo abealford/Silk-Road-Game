@@ -49,6 +49,8 @@ import { MARKET_LAYER } from './markets_layer.js';
   const QUALITY = {
     low: {
       pr: 0.75,
+      rs0: 1,
+      rsMin: 0.8,
       shadow: 0,
       view: 900,
       veg: 0.55,
@@ -73,6 +75,8 @@ import { MARKET_LAYER } from './markets_layer.js';
     },
     medium: {
       pr: 1,
+      rs0: 1,
+      rsMin: 0.75,
       shadow: 1024,
       view: 1100,
       veg: 0.8,
@@ -97,6 +101,8 @@ import { MARKET_LAYER } from './markets_layer.js';
     },
     high: {
       pr: 1.5,
+      rs0: 0.75,
+      rsMin: 0.6,
       shadow: 2048,
       view: 1300,
       veg: 1,
@@ -134,6 +140,28 @@ import { MARKET_LAYER } from './markets_layer.js';
   const vW = () => (VIEWO.deck ? 1280 : window.innerWidth),
     vH = () => (VIEWO.deck ? 800 : window.innerHeight),
     vPR = () => (VIEWO.deck ? Math.min(1, Q.pr) : Math.min(window.devicePixelRatio || 1, Q.pr));
+  // Lodestone 0.1.3 (P3): render scale. The canvas keeps the preset's pixel ratio (vPR, the output); the 3D scene and every
+  // post pass draw at vPR x RS.scale (the internal size), then one cheap pass upscales to the canvas and sharpens (AMD's
+  // contrast-adaptive sharpening, simplified). RS.mode 'auto' = dynamic resolution: the scale follows the frame time,
+  // between the preset's floor (rsMin) and 100%, in 5% steps. RS.cap = a frame cap (0 = none). Saved as silkroad_render.
+  const RS = { mode: 'auto', fixed: 1, scale: 1, cap: 0, sharp: 0.5 };
+  {
+    let o = null;
+    try {
+      o = JSON.parse(localStorage.getItem('silkroad_render') || 'null');
+    } catch (e) {}
+    if (o) {
+      if (o.scale === 'auto') RS.mode = 'auto';
+      else if (typeof o.scale === 'number' && o.scale >= 0.5 && o.scale <= 1) {
+        RS.mode = 'fixed';
+        RS.fixed = o.scale;
+      }
+      if ([0, 30, 40, 60].includes(o.cap)) RS.cap = o.cap;
+      if (typeof o.sharp === 'number') RS.sharp = Math.max(0, Math.min(1, o.sharp));
+    }
+    RS.scale = RS.mode === 'auto' ? Q.rs0 : RS.fixed;
+  }
+  const iPR = () => vPR() * RS.scale;
   function fitCanvas() {
     renderer.setSize(vW(), vH(), !VIEWO.deck);
     const st = canvas.style;
@@ -296,14 +324,46 @@ import { MARKET_LAYER } from './markets_layer.js';
     SK = SKIES.create({ W, renderer, scene, seasonWeights });
     Object.assign(postMat.uniforms, SK.POST_U);
   }
+  // Lodestone 0.1.3: the final pass draws into outRT at the internal size when it's smaller than the canvas; upMat upscales and sharpens it
+  let outRT = null;
+  const upMat = new THREE.ShaderMaterial({
+    uniforms: { tSrc: { value: null }, uPx: { value: new THREE.Vector2() }, uSharp: { value: 0.5 } },
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp; varying vec2 vUv;
+      void main(){
+        vec3 c = texture2D(tSrc, vUv).rgb;
+        if (uSharp <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }
+        vec3 n = texture2D(tSrc, vUv + vec2(0.0, uPx.y)).rgb; vec3 s = texture2D(tSrc, vUv - vec2(0.0, uPx.y)).rgb;
+        vec3 e = texture2D(tSrc, vUv + vec2(uPx.x, 0.0)).rgb; vec3 w = texture2D(tSrc, vUv - vec2(uPx.x, 0.0)).rgb;
+        vec3 mn = min(c, min(min(n, s), min(e, w))); vec3 mx = max(c, max(max(n, s), max(e, w)));
+        vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(1e-4)), 0.0, 1.0));
+        vec3 k = -amp * mix(0.125, 0.2, uSharp);
+        gl_FragColor = vec4(clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0), 1.0);
+      }`,
+  });
+  const upScene = new THREE.Scene();
+  upScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), upMat));
   function makeRT() {
     if (!POST) return;
-    const dpr = renderer.getPixelRatio();
-    const w = Math.floor(vW() * dpr),
-      h = Math.floor(vH() * dpr);
+    const dpr = iPR();
+    const w = Math.max(1, Math.floor(vW() * dpr)),
+      h = Math.max(1, Math.floor(vH() * dpr));
     if (rt) {
       if (rt.depthTexture) rt.depthTexture.dispose();
       rt.dispose();
+    }
+    if (outRT) {
+      outRT.dispose();
+      outRT = null;
+    }
+    const ow = Math.floor(vW() * renderer.getPixelRatio()),
+      oh = Math.floor(vH() * renderer.getPixelRatio());
+    if (w < ow - 1 || h < oh - 1) {
+      outRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      upMat.uniforms.tSrc.value = outRT.texture;
+      upMat.uniforms.uPx.value.set(1 / w, 1 / h);
     }
     rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.msaa });
     postMat.uniforms.tDiffuse.value = rt.texture;
@@ -317,6 +377,138 @@ import { MARKET_LAYER } from './markets_layer.js';
     }
   }
   makeRT();
+  // ---------- Lodestone 0.1.3: dynamic resolution, frame cap, render settings ----------
+  // Every 30 rendered frames, the controller looks at the frame times: if the slower quarter runs over the target
+  // (the frame cap, or 60 FPS without one) by more than 12%, it lowers the scale by about what the extra time needs
+  // (frame time ~ pixels ~ scale squared), 5-20% at a time, never below the preset's floor. With clear headroom
+  // (median under 80% of the target) it raises it 5%. Behind a cap or vsync the headroom can't be seen, so after a few
+  // steady seconds it tries one step up and keeps it if frames stay on time; if not, it goes back and waits twice as long
+  // before trying again (4 s, then 8, 16, up to 60 s).
+  const DYN = { win: [], prevAt: 0, stable: 0, probe: null, backoff: 4, hold: 0, changes: 0, fpsN: 0, fpsT: 0, fps: 0 };
+  const STEP = 0.05;
+  function setScale(s, why) {
+    s = Math.round(clamp(s, 0.5, 1) * 20) / 20;
+    if (Math.abs(s - RS.scale) < 0.001) return false;
+    RS.scale = s;
+    makeRT();
+    DYN.win.length = 0;
+    DYN.hold = 0.35; // the new targets cost a frame or two: don't count them
+    DYN.changes++;
+    if (window.SOUND) SOUND.emit('gfx.renderScale', { scale: s, why: why || '' });
+    return true;
+  }
+  function saveRS() {
+    try {
+      localStorage.setItem('silkroad_render', JSON.stringify({ scale: RS.mode === 'auto' ? 'auto' : RS.fixed, cap: RS.cap, sharp: RS.sharp }));
+    } catch (e) {}
+  }
+  function dynStep(fi) {
+    if (RS.mode !== 'auto' || !POST || !rt) return;
+    if (!started || mapOpen || document.hidden || fi > 250) {
+      DYN.win.length = 0; // a pause, the map, a hidden tab or a hitch says nothing about the GPU
+      return;
+    }
+    if (DYN.hold > 0) {
+      DYN.hold -= fi / 1000;
+      return;
+    }
+    DYN.win.push(fi);
+    if (DYN.win.length < 30) return;
+    const a = DYN.win.sort((x, y) => x - y);
+    const med = a[15],
+      q75 = a[22];
+    const span = a.reduce((s, v) => s + v, 0) / 1000;
+    DYN.win = [];
+    const T = 1000 / (RS.cap || 60);
+    if (q75 > T * 1.12) {
+      if (DYN.probe !== null) {
+        // the last step up didn't hold: go back, and wait longer before the next try
+        setScale(DYN.probe, 'probe failed');
+        DYN.probe = null;
+        DYN.backoff = Math.min(60, DYN.backoff * 2);
+      } else if (RS.scale > Q.rsMin + 0.001) {
+        const want = RS.scale * Math.sqrt((T * 0.95) / q75);
+        setScale(Math.max(Q.rsMin, Math.min(RS.scale - STEP, Math.max(want, RS.scale - 0.2))), 'slow');
+      }
+      DYN.stable = 0;
+      return;
+    }
+    if (DYN.probe !== null) {
+      DYN.probe = null; // the step up held
+      DYN.backoff = Math.max(4, DYN.backoff * 0.75);
+    }
+    if (RS.scale >= 1 - 0.001) {
+      DYN.stable = 0;
+      return;
+    }
+    if (med < T * 0.8 && q75 < T * 0.9) {
+      setScale(RS.scale + STEP, 'headroom');
+      DYN.stable = 0;
+      return;
+    }
+    DYN.stable += span;
+    if (DYN.stable >= DYN.backoff) {
+      DYN.probe = RS.scale;
+      setScale(RS.scale + STEP, 'probe');
+      DYN.stable = 0;
+    }
+  }
+  const RENDER = {
+    scaleNow: () => RS.scale,
+    _step: fi => dynStep(fi), // test hook: feed the controller a frame time (ms)
+    _dyn: DYN,
+    // scale: 'auto' or 0.5-1 (fixed); cap: 0, 30, 40 or 60; sharp: 0-1
+    set(o, save = true) {
+      if (o.scale !== undefined) {
+        if (o.scale === 'auto') {
+          RS.mode = 'auto';
+          DYN.probe = null;
+          DYN.backoff = 4;
+          DYN.stable = 0;
+          setScale(Q.rs0, 'setting') || makeRT();
+        } else {
+          RS.mode = 'fixed';
+          RS.fixed = clamp(+o.scale || 1, 0.5, 1);
+          RS.scale = -1; // force the rebuild
+          setScale(RS.fixed, 'setting');
+        }
+      }
+      if (o.cap !== undefined) RS.cap = [30, 40, 60].includes(+o.cap) ? +o.cap : 0;
+      if (o.sharp !== undefined) RS.sharp = clamp(+o.sharp || 0, 0, 1);
+      if (save) saveRS();
+      syncRenderUI();
+      return RENDER.get();
+    },
+    get() {
+      const pr = vPR();
+      return {
+        mode: RS.mode,
+        scale: RS.scale,
+        fixed: RS.fixed,
+        cap: RS.cap,
+        sharp: RS.sharp,
+        floor: Q.rsMin,
+        outPR: pr,
+        pr: +(pr * RS.scale).toFixed(3),
+        out: Math.round(vW() * pr) + ' x ' + Math.round(vH() * pr),
+        px: rt ? rt.width + ' x ' + rt.height : Math.round(vW() * pr * RS.scale) + ' x ' + Math.round(vH() * pr * RS.scale),
+        fps: DYN.fps,
+        changes: DYN.changes,
+        backoff: DYN.backoff,
+      };
+    },
+  };
+  function syncRenderUI() {
+    const sc = RS.mode === 'auto' ? 'auto' : String(RS.fixed);
+    document.querySelectorAll('#pm-rs button').forEach(b => b.classList.toggle('on', b.dataset.rs === sc));
+    document.querySelectorAll('#pm-cap button').forEach(b => b.classList.toggle('on', +b.dataset.cap === RS.cap));
+  }
+  document
+    .querySelectorAll('#pm-rs button')
+    .forEach(b => (b.onclick = () => RENDER.set({ scale: b.dataset.rs === 'auto' ? 'auto' : +b.dataset.rs })));
+  document.querySelectorAll('#pm-cap button').forEach(b => (b.onclick = () => RENDER.set({ cap: +b.dataset.cap })));
+  syncRenderUI();
+  let capAt = 0;
   const camera = new THREE.PerspectiveCamera(68, vW() / vH(), 0.12, 3400);
   scene.fog = new THREE.Fog(0xe8d3b0, 70, 760);
   function applyView() {
@@ -4711,6 +4903,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     try {
       localStorage.setItem('silkroad_quality', name);
     } catch (e) {}
+    if (RS.mode === 'auto') RS.scale = Q.rs0; // 0.1.3: dynamic resolution starts again from the preset's own scale
     applyView();
     sun.castShadow = Q.shadow > 0;
     if (Q.shadow) {
@@ -6995,8 +7188,17 @@ import { MARKET_LAYER } from './markets_layer.js';
         const back = 0.35 + 0.65 * smoothJ(-0.2, 0.8, tV.dot(DN.sun));
         pu.uRim.value.set(sun.color.r, sun.color.g, sun.color.b, ATM.rim ? sun.intensity * 0.16 * back * (0.4 + 0.6 * DN.day) * ov : 0);
       }
-      renderer.setRenderTarget(null);
-      renderer.render(postScene, postCam);
+      if (outRT) {
+        // Lodestone 0.1.3: below 100% render scale, finish at the internal size, then upscale and sharpen to the canvas
+        renderer.setRenderTarget(outRT);
+        renderer.render(postScene, postCam);
+        upMat.uniforms.uSharp.value = RS.sharp;
+        renderer.setRenderTarget(null);
+        renderer.render(upScene, postCam);
+      } else {
+        renderer.setRenderTarget(null);
+        renderer.render(postScene, postCam);
+      }
     } else renderer.render(scene, camera);
   };
 
@@ -7185,7 +7387,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     starGeo.setDrawRange(0, Q.stars);
     starMat.uniforms.uNight.value = night * (1 - over);
     starMat.uniforms.uTime.value = performance.now() / 1000;
-    starMat.uniforms.uPx.value = renderer.getPixelRatio();
+    starMat.uniforms.uPx.value = iPR(); // 0.1.3: stars are drawn at the internal size
     stars.position.copy(camera.position);
     stars.rotation.set(0.66, 0, 0);
     stars.rotateY(th * 0.5);
@@ -7328,6 +7530,7 @@ import { MARKET_LAYER } from './markets_layer.js';
     document.querySelectorAll('#pm-look button').forEach(b => b.classList.toggle('on', b.dataset.look === LOOK));
   };
   window.__gfx = GFX;
+  GFX.renderSettings = RENDER; // 0.1.3
 
   // ================= v13 LIFE: birds, herds, people at work, smoke, flags, lanterns, wheels, windmills, boats =================
   // One animated material drives everything that moves on the GPU: legs (1), wings (2), flags (3), awnings (4), glowing (5), swinging glowing lanterns (6), swinging (7)
@@ -10148,13 +10351,14 @@ import { MARKET_LAYER } from './markets_layer.js';
       applyView();
       return VIEWO.deck;
     },
-    viewSize: () => ({
-      w: vW(),
-      h: vH(),
-      pr: renderer.getPixelRatio(),
-      px: Math.round(vW() * renderer.getPixelRatio()) + ' x ' + Math.round(vH() * renderer.getPixelRatio()),
-      deck: VIEWO.deck,
-    }),
+    // 0.1.3: pr and px are the internal render size (what the scene is drawn at); out is the canvas, scale the render scale
+    viewSize: () => {
+      const r = RENDER.get();
+      return { w: vW(), h: vH(), pr: r.pr, px: r.px, out: r.out, outPR: r.outPR, scale: r.scale, mode: r.mode, cap: r.cap, deck: VIEWO.deck };
+    },
+    get render() {
+      return RENDER;
+    },
   });
   // ---------- loop ----------
   let detT = 0;
@@ -10170,6 +10374,23 @@ import { MARKET_LAYER } from './markets_layer.js';
   };
   function loop() {
     requestAnimationFrame(loop);
+    {
+      // Lodestone 0.1.3: the frame cap skips display refreshes until the next frame is due (2.5 ms early is close enough: refreshes come in whole steps)
+      const t0 = performance.now();
+      if (RS.cap) {
+        const iv = 1000 / RS.cap;
+        if (t0 - capAt < iv - 2.5) return;
+        capAt = t0 - capAt > iv * 2 ? t0 : capAt + iv;
+      }
+      if (DYN.prevAt) dynStep(t0 - DYN.prevAt);
+      DYN.prevAt = t0;
+      DYN.fpsN++;
+      if (t0 - DYN.fpsT >= 1000) {
+        DYN.fps = (DYN.fpsN * 1000) / (t0 - DYN.fpsT);
+        DYN.fpsN = 0;
+        DYN.fpsT = t0;
+      }
+    }
     if (window.__combatOn) {
       if (SK) SK.SH_U.uSkSh.value.z = 0;
       last = performance.now();

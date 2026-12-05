@@ -13,13 +13,16 @@
 //     new shaders compiled, a drop in the JS heap = garbage collection likely, or none of the game's JS = GPU or browser);
 //   - GPU time per frame, when the browser exposes EXT_disjoint_timer_query_webgl2;
 //   - a note when the window isn't full screen (runs are only comparable at the same size).
+// Since Lodestone 0.1.3: each pass sets the render scale (silkroad_render): High runs at 100%, 75% and auto (dynamic
+// resolution), the others at 100%, never with a frame cap; the report shows the internal render size, the canvas size
+// and the average render scale per scene.
 //
 // This file is included FIRST in the page (before three.js), because it has to:
 //   1. put the saves back if a run was cut short (before the game reads them), and
 //   2. time every requestAnimationFrame callback (the game's main-thread work per frame).
 // Everything else waits for the game to load.
 (() => {
-  const VERSION = 'Lodestone 0.1.2 (P2 restructure)';
+  const VERSION = 'Lodestone 0.1.3 (P3 render scale)';
   const K_BACKUP = 'silkroad_bench_backup',
     K_RUN = 'silkroad_bench_run',
     K_RES = 'silkroad_bench_results';
@@ -557,7 +560,8 @@
     if (M.last) {
       const inf = r && r.info;
       const ft = now - M.last;
-      M.frames.push([ft, cpu, inf ? inf.render.calls : 0, inf ? inf.render.triangles : 0]);
+      const g = G();
+      M.frames.push([ft, cpu, inf ? inf.render.calls : 0, inf ? inf.render.triangles : 0, g && g.render ? g.render.scaleNow() : 1]);
       if (ft > 50) M.stut.push(stutterOf(ft, cpu, pf, heap, prog, M.last, now));
     }
     if (r) r.info.reset();
@@ -622,6 +626,9 @@
       tris: avg(3),
       trisMax: mx(3),
       stutter: ft.filter(t => t > 50).length,
+      scale: avg(4) || 1,
+      scaleMin: F.reduce((a, f) => Math.min(a, f[4] || 1), 1),
+      scaleMax: mx(4) || 1,
     };
   }
   // GPU ms per frame from the timer queries of one measured scene
@@ -681,11 +688,14 @@
     #bench-rep .ft { display:flex; gap:8px; padding:10px 16px; border-top:1px solid #b89a62 } #bench-rep button { font:14px Georgia, serif; padding:5px 14px; border:1px solid #8a6a3a; background:#f8eed6; cursor:pointer } #bench-rep button.p { background:#7a1f12; color:#fff3dc }`;
   document.head.appendChild(css);
   const PASSES = {
-    low: { q: 'low', deck: false, name: 'Low' },
-    medium: { q: 'medium', deck: false, name: 'Medium' },
-    high: { q: 'high', deck: false, name: 'High' },
-    deck: { q: 'low', deck: true, name: 'Deck (Low, 1280 x 800)' },
-    effects: { q: 'high', deck: false, name: 'Effects (High)', effects: true },
+    // rs = the render scale for the pass (0.1.3): a number = fixed, 'auto' = dynamic resolution
+    low: { q: 'low', deck: false, name: 'Low', short: 'Low', rs: 1 },
+    medium: { q: 'medium', deck: false, name: 'Medium', short: 'Medium', rs: 1 },
+    high100: { q: 'high', deck: false, name: 'High 100%', short: 'High 100%', rs: 1 },
+    high: { q: 'high', deck: false, name: 'High 75%', short: 'High 75%', rs: 0.75 },
+    highauto: { q: 'high', deck: false, name: 'High auto', short: 'High auto', rs: 'auto' },
+    deck: { q: 'low', deck: true, name: 'Deck (Low, 1280 x 800)', short: 'Deck', rs: 1 },
+    effects: { q: 'high', deck: false, name: 'Effects (High 100%)', short: 'Effects', effects: true, rs: 1 },
   };
   // the Effects pass: two scenes on High, each run with all effects, then with one switched off at a time, then all five off
   const FX_SCENES = ['forest', 'pass'];
@@ -745,6 +755,7 @@
     const ps = PASSES[run.passes[run.idx]];
     ls.set('silkroad_quality', run.quality || ps.q);
     ls.set('silkroad_deckview', ps.deck ? '1' : '0');
+    ls.set('silkroad_render', JSON.stringify({ scale: ps.rs === undefined ? 1 : ps.rs, cap: 0, sharp: 0.5 }));
     run.beat = Date.now();
     ls.set(K_RUN, JSON.stringify(run));
     location.reload();
@@ -884,6 +895,8 @@
       const res = {
         pass: run.passes[run.idx],
         name: ps.name,
+        short: ps.short,
+        rs: ps.rs,
         view: G().viewSize(),
         quality: G().quality,
         win: `${innerWidth} x ${innerHeight}`,
@@ -947,30 +960,40 @@
     const notFull = r.results.filter(p => p.full === false);
     if (notFull.length)
       L.push(
-        `NOT FULL SCREEN: ${notFull.map(p => p.name.split(' ')[0] + ' ran in a ' + p.win + ' window').join(', ')} (screen ${env.screen || '?'}). Only runs at the same window size compare; full screen is the standard since 0.1.2.`
+        `NOT FULL SCREEN: ${notFull.map(p => (p.short || p.name.split(' ')[0]) + ' ran in a ' + p.win + ' window').join(', ')} (screen ${env.screen || '?'}). Only runs at the same window size compare; full screen is the standard since 0.1.2.`
       );
     // summary: avg FPS / 1% low per scene and pass
     if (normal.length) {
       L.push('', 'SUMMARY  (average FPS / 1% low FPS)');
       const ids = [];
       for (const p of normal) for (const s of p.scenes) if (!ids.find(x => x.id === s.id)) ids.push({ id: s.id, name: s.name });
-      L.push(pad('', 20) + normal.map(p => lp(p.name.split(' ')[0], 14)).join(''));
+      L.push(pad('', 20) + normal.map(p => lp(p.short || p.name.split(' ')[0], 16)).join(''));
       for (const sc of ids)
         L.push(
           pad(sc.name, 20) +
             normal
               .map(p => {
                 const s = p.scenes.find(x => x.id === sc.id);
-                return lp(!s ? '' : s.error && !s.fps ? 'failed' : `${fmt(s.fps)} / ${fmt(s.low1)}`, 14);
+                return lp(
+                  !s
+                    ? ''
+                    : s.error && !s.fps
+                      ? 'failed'
+                      : `${fmt(s.fps)} / ${fmt(s.low1)}` + (p.rs === 'auto' ? ` ${Math.round(s.scale * 100)}%` : ''),
+                  16
+                );
               })
               .join('')
         );
-      L.push(pad('Load: ground ready', 20) + normal.map(p => lp(fmt(p.load.textures, 1) + ' s', 14)).join(''));
+      L.push(pad('Render size (start)', 20) + normal.map(p => lp(p.view.px || '', 16)).join(''));
+      L.push(pad('Load: ground ready', 20) + normal.map(p => lp(fmt(p.load.textures, 1) + ' s', 16)).join(''));
+      if (normal.some(p => p.rs === 'auto'))
+        L.push('(auto: the average render scale over the scene is after the FPS; it starts at 75% on High and follows the frame time)');
     }
     const head = p =>
       L.push(
         '',
-        `== ${p.name} · quality ${p.quality} · render ${p.view.px} (${p.view.w} x ${p.view.h} at pixel ratio ${p.view.pr})${p.win ? ' · window ' + p.win + (p.full ? ' (full screen)' : ' (NOT full screen)') : ''} ==`,
+        `== ${p.name} · quality ${p.quality} · render ${p.view.px} (${p.view.w} x ${p.view.h} at pixel ratio ${p.view.pr})${p.view.out ? ' → canvas ' + p.view.out + ' · render scale ' + (p.view.mode === 'auto' ? 'auto, started at ' : '') + Math.round((p.view.scale || 1) * 100) + '%' : ''}${p.win ? ' · window ' + p.win + (p.full ? ' (full screen)' : ' (NOT full screen)') : ''} ==`,
         `Load: world ${fmt(p.load.world, 1)} s · ground textures ${fmt(p.load.textures, 1)} s · journey started ${fmt(p.load.journey, 1)} s` +
           (p.gpuTimer ? ' · GPU timer: ' + p.gpuTimer : '')
       );
@@ -992,7 +1015,8 @@
           lp('heap MB', 9) +
           lp('geo', 6) +
           lp('tex', 5) +
-          lp('prog', 6)
+          lp('prog', 6) +
+          lp('scale', 7)
       );
       for (const s of p.scenes) {
         if (!s.fps) {
@@ -1016,6 +1040,7 @@
             lp(fmt(s.mem.geo), 6) +
             lp(fmt(s.mem.tex), 5) +
             lp(fmt(s.mem.prog), 6) +
+            lp(s.scale ? Math.round(s.scale * 100) + '%' : '-', 7) +
             (s.error ? '  (' + s.error + ')' : '')
         );
       }
@@ -1087,8 +1112,13 @@
       '',
       'Notes: FPS is capped by the display (120 on a ProMotion MacBook). "CPU ms" is the game\'s JavaScript per frame; if it is far below the frame time, the GPU is the limit.',
       '1% low = the average frame rate of the slowest 1% of frames. ">50ms" counts stutters. calls and tris are per frame, all passes (shadows, post, clouds) included.',
-      '"GPU ms" is measured by the GPU timer when the browser has one ("-" when not). Garbage collection is a guess from a drop in the JS heap.'
+      '"GPU ms" is measured by the GPU timer when the browser has one ("-" when not). Garbage collection is a guess from a drop in the JS heap.',
+      '"scale" is the average render scale (0.1.3): the scene is drawn at that share of the canvas width and height, then upscaled and sharpened. With auto, it moves with the frame time.'
     );
+    if (/ANGLE.*(Metal|Apple)|Apple M\d/i.test(env.gpu || ''))
+      L.push(
+        'GPU ms on this Mac (Chrome on ANGLE Metal) is not trustworthy: it reads higher than the frame time itself (the timer seems to include queued work). Compare it only between scenes of one run, never with frame times.'
+      );
     const scenes = SCENES.map(s => `  ${s.name}: ${s.where}`);
     L.push('Scenes:', ...scenes);
     return L.join('\n');
@@ -1142,7 +1172,7 @@
   }
 
   // ---------------------------------------------------------------- admin tab (Admin → Benchmark)
-  const UI = { passes: { low: false, medium: true, high: true, deck: false, effects: true }, dur: 10 }; // 0.1.2: Low and Deck sit at the Mac's 120 FPS cap, so they're off by default
+  const UI = { passes: { low: false, medium: true, high100: true, high: true, highauto: true, deck: false, effects: false }, dur: 10 }; // 0.1.2: Low and Deck sit at the Mac's 120 FPS cap, so they're off by default
   function adminHtml() {
     const all = jget(K_RES, []);
     const n = Object.values(UI.passes).filter(Boolean).length;
@@ -1152,7 +1182,7 @@
         .reduce((a, k) => a + 1.2 + ((PASSES[k].effects ? FX_SCENES.length * FX.length : SCENES.length) * (UI.dur + 7)) / 60, 0)
     );
     const full = isFull();
-    let h = `<h4>Benchmark</h4><p class="note">Flies through the six heaviest scenes (${SCENES.map(s => s.name.toLowerCase()).join(', ')}), ${UI.dur} s each, and records frame rate, 1% lows, frame times, CPU time, draw calls, triangles, memory and load time. Each pass reloads the page. <b>Your journey save is set aside and put back at the end.</b> Keep the window the same size and in front; don't touch the mouse. Esc stops.</p><p class="note"><b>Effects (High)</b> runs the forest and the pass ${FX.length} times each: with everything on, then with clouds, shadows, AO, reflections and sun rays switched off one at a time, then all five off, then everything on again (the gap between the two all-on runs is the noise), to show what each costs. Every pass also logs what ran in each frame over 50 ms (the stutter log), and GPU time per frame if the browser allows it.</p>`;
+    let h = `<h4>Benchmark</h4><p class="note">Flies through the six heaviest scenes (${SCENES.map(s => s.name.toLowerCase()).join(', ')}), ${UI.dur} s each, and records frame rate, 1% lows, frame times, CPU time, draw calls, triangles, memory and load time. Each pass reloads the page. <b>Your journey save is set aside and put back at the end.</b> Keep the window the same size and in front; don't touch the mouse. Esc stops.</p><p class="note"><b>High 100% / 75% / auto</b> run High at full resolution, at a fixed 75% render scale, and with dynamic resolution (0.1.3), so one run shows what render scale gains. <b>Effects (High 100%)</b> runs the forest and the pass ${FX.length} times each: with everything on, then with clouds, shadows, AO, reflections and sun rays switched off one at a time, then all five off, then everything on again (the gap between the two all-on runs is the noise), to show what each costs. Every pass also logs what ran in each frame over 50 ms (the stutter log), and GPU time per frame if the browser allows it.</p>`;
     h += `<p class="note">${full ? `Full screen (${innerWidth} x ${innerHeight}): good.` : `<b>Not full screen</b> (window ${innerWidth} x ${innerHeight}, screen ${screen.width} x ${screen.height}). Runs are compared full screen: press the green button or Ctrl+Cmd+F first.`}</p>`;
     h += `<div class="row"><label>Passes</label>${Object.keys(PASSES)
       .map(k => `<button class="b ${UI.passes[k] ? 'on' : ''}" data-a="bench" data-k="pass" data-v="${k}">${PASSES[k].name}</button>`)
@@ -1163,7 +1193,7 @@
     h +=
       `<h4>Results</h4>` +
       (all.length
-        ? `<table>${all.map(r => `<tr><td>${new Date(r.date).toLocaleString()}</td><td class="dim">${r.results.map(p => p.name.split(' ')[0]).join(', ') || 'no passes'}${r.aborted ? ' · incomplete' : ''}</td><td><button class="b" data-a="bench" data-k="show" data-v="${r.id}">Report</button></td></tr>`).join('')}</table><div class="row"><button class="b" data-a="bench" data-k="clear">Clear results</button></div>`
+        ? `<table>${all.map(r => `<tr><td>${new Date(r.date).toLocaleString()}</td><td class="dim">${r.results.map(p => p.short || p.name.split(' ')[0]).join(', ') || 'no passes'}${r.aborted ? ' · incomplete' : ''}</td><td><button class="b" data-a="bench" data-k="show" data-v="${r.id}">Report</button></td></tr>`).join('')}</table><div class="row"><button class="b" data-a="bench" data-k="clear">Clear results</button></div>`
         : '<p class="note">None yet.</p>');
     return h;
   }
